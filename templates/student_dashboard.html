@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header"
+    style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Student Dashboard</h1>
+        {% if section %}
+        <p style="color: var(--text-muted); font-size: 1.125rem;">
+            Welcome to <strong>Grade {{ section.grade_level }} &ndash; {{ section.name }}</strong> | {{ section.department }} Department
+        </p>
+        {% else %}
+        <p style="color: var(--text-muted); font-size: 1.125rem;">No section mapped to this account.</p>
+        {% endif %}
+    </div>
+</div>
+
+{% if section %}
+<!-- Timetable -->
+<div class="card">
+    <div class="card-title" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1.5rem;">
+        <div>
+            <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 1.25rem; font-weight: 700; margin-bottom: 0.75rem;">
+                <i data-lucide="calendar" style="width: 20px; color: var(--primary);"></i> Class Schedule
+            </div>
+            <div style="display: flex; gap: 1.5rem; color: var(--text-muted); font-size: 0.9375rem;">
+                <span style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="user" style="width: 16px;"></i> Adviser: <strong style="color: var(--text-main);">{{ section.adviser.name if section.adviser else '--' }}</strong></span>
+                {% if section.department == 'SHS' %}
+                <span style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="book-marked" style="width: 16px;"></i> Track: <strong style="color: var(--text-main);">{{ section.track or '--' }}</strong></span>
+                {% endif %}
+                {% if section.shift %}
+                <span style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="clock" style="width: 16px;"></i> Shift: <strong style="color: var(--text-main);">{{ section.shift }}</strong></span>
+                {% endif %}
+            </div>
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+            <a href="{{ url_for('export_image', view_type='section', id=section.id) }}" target="_blank" class="export-btn export-btn-image">
+                <i data-lucide="image" style="width: 16px;"></i> Image
+            </a>
+            <a href="{{ url_for('export_pdf', view_type='section', id=section.id) }}" target="_blank" class="export-btn export-btn-pdf">
+                <i data-lucide="file-text" style="width: 16px;"></i> PDF
+            </a>
+        </div>
+    </div>
+
+    {% if grid_data %}
+    {% with color_type='section' %}
+        {% include "_timetable_grid.html" %}
+    {% endwith %}
+    {% else %}
+    <div style="text-align: center; padding: 4rem 2rem; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1;">
+        <i data-lucide="clock-4" style="width: 48px; height: 48px; color: #94a3b8; margin-bottom: 1rem; opacity: 0.5;"></i>
+        <h3 style="color: #64748b; font-weight: 700;">Schedule Pending</h3>
+        <p style="color: #94a3b8; font-size: 0.875rem;">Your official class schedule has not been generated or deployed yet. Please check back later.</p>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+<style>
+    @media print {
+        body { background: white !important; }
+        .dashboard-header, .btn, .sidebar, .navbar { display: none !important; }
+        .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+    }
+</style>
+{% endblock %}

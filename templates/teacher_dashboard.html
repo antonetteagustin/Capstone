@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+    .teacher-2col-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+    @media (max-width: 768px) {
+        .teacher-2col-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+<div class="dashboard-header"
+    style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Teacher Dashboard</h1>
+        {% if teacher %}
+        <p style="color: var(--text-muted); font-size: 1.125rem;">
+            Welcome, <strong>{{ teacher.name }}</strong>
+            {% if teacher.is_master %}
+            <span class="badge badge-complete" style="margin-left: 0.5rem;">
+                Master Teacher
+            </span>
+            {% endif %}
+        </p>
+        {% else %}
+        <p style="color: var(--text-muted); font-size: 1.125rem;">No teacher profile mapped to this account.</p>
+        {% endif %}
+    </div>
+    {% if teacher %}
+    <div style="display: flex; gap: 0.75rem;">
+        <a href="{{ url_for('export_image', view_type='teacher', id=teacher.id) }}" target="_blank" class="export-btn export-btn-image">
+            <i data-lucide="image"></i> Export Image
+        </a>
+        <a href="{{ url_for('export_pdf', view_type='teacher', id=teacher.id) }}" target="_blank" class="export-btn export-btn-pdf">
+            <i data-lucide="file-text"></i> Export PDF
+        </a>
+        <a href="{{ url_for('export_excel', view_type='teacher', id=teacher.id) }}" class="export-btn export-btn-excel">
+            <i data-lucide="file-spreadsheet"></i> Export Excel
+        </a>
+        <a href="{{ url_for('export_word', view_type='teacher', id=teacher.id) }}" class="export-btn export-btn-word">
+            <i data-lucide="file-text"></i> Export Word
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+{% if teacher %}
+<div style="margin-bottom: 1.5rem;">
+    <!-- Profile Info -->
+    <div class="card" id="teach-overview-card">
+        <h3 style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="info" style="width: 20px; color: var(--primary);"></i> Overview
+        </h3>
+        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 1rem; padding: 1rem; background: rgba(0,0,0,0.02); border-radius: 8px; border: 1px solid var(--border);">
+                <div>
+                    <p style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+                        Department</p>
+                    <p style="font-weight: 600; margin: 0;">{{ teacher.department or 'N/A' }}</p>
+                </div>
+                <div>
+                    <p style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+                        Subjects Handled</p>
+                    <p style="font-weight: 600; margin: 0;">{{ teacher.subjects }}</p>
+                </div>
+                <div>
+                    <p style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.25rem;">
+                        Work Days</p>
+                    <p style="font-weight: 600; margin: 0;">{{ teacher.preferred_days }}</p>
+                </div>
+            </div>
+            <div>
+                {% set max_h = teacher.max_hours_per_day * school_days %}
+                {% set over_h = teacher_load - max_h %}
+                <p style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">
+                    Teaching Load (Max)</p>
+                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <div style="height: 8px; background: #e2e8f0; border-radius: 4px; flex: 1;">
+                            <div
+                                style="height: 100%; background: {{ 'var(--error)' if over_h > 0 else 'var(--primary)' }}; border-radius: 4px; width: {{ ([((teacher_load or 0) / max_h) * 100, 100]|min) if max_h > 0 else 0 }}%;">
+                            </div>
+                        </div>
+                        <span style="font-weight: 700; font-size: 0.875rem; color: {{ 'var(--error)' if over_h > 0 else 'var(--text-main)' }};">
+                            {{ teacher_load }}h / {{ max_h }}h
+                        </span>
+                    </div>
+                    {% if over_h > 0 %}
+                    <p style="font-size: 0.75rem; color: var(--error); font-weight: 800; text-transform: uppercase; margin: 0;">
+                        OVER +{{ over_h|round(1) }}h
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="teacher-2col-grid">
+        <!-- Advisees -->
+        <div class="card" id="teach-advisees-card">
+            <h3 style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="users" style="width: 20px; color: var(--primary);"></i> My Advisees
+            </h3>
+            {% if advisees %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Section</th>
+                            <th>Grade</th>
+                            <th>Track</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sec in advisees %}
+                        <tr>
+                            <td style="font-weight: 600;">{{ sec.name }}</td>
+                            <td>Grade {{ sec.grade_level }}</td>
+                            <td>{{ sec.track or 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-style: italic;">No sections assigned for advisership.</p>
+            {% endif %}
+        </div>
+
+        <!-- Handled Sections -->
+        <div class="card" id="teach-handled-card">
+            <h3 style="margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="book-open" style="width: 20px; color: var(--primary);"></i> Handled Sections
+            </h3>
+            {% if grid_data and grid_data.assigned_sections %}
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Section</th>
+                            <th>Grade</th>
+                            <th>Track</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sec in grid_data.assigned_sections %}
+                        <tr>
+                            <td style="font-weight: 600;">{{ sec.name }}</td>
+                            <td>Grade {{ sec.grade_level }}</td>
+                            <td>{{ sec.track or 'N/A' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <p style="color: var(--text-muted); font-style: italic;">No handled sections found.</p>
+            {% endif %}
+    </div>
+</div>
+
+<!-- Timetable -->
+<div class="card" id="teach-timetable-card">
+    <div class="card-title">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="calendar" style="width: 20px; color: var(--primary);"></i> Class Schedule
+        </div>
+    </div>
+
+    {% if grid_data %}
+    {% with color_type='teacher' %}
+        {% include "_timetable_grid.html" %}
+    {% endwith %}
+    {% else %}
+    <div style="text-align: center; padding: 4rem 2rem; background: #f8fafc; border-radius: 12px; border: 1px dashed #cbd5e1;">
+        <i data-lucide="clock-4" style="width: 48px; height: 48px; color: #94a3b8; margin-bottom: 1rem; opacity: 0.5;"></i>
+        <h3 style="color: #64748b; font-weight: 700;">Schedule Pending</h3>
+        <p style="color: #94a3b8; font-size: 0.875rem;">Your official schedule has not been generated or deployed yet. Please check back later.</p>
+    </div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% endblock %}

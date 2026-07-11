@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Scheduling System | {{ school_name }}</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Driver.js for Tutorial -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.css"/>
+    <script src="https://cdn.jsdelivr.net/npm/driver.js@1.0.1/dist/driver.js.iife.js"></script>
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="{% if not current_user.is_authenticated %}login-body{% endif %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div id="flash-trigger" style="display: none;">
+        {% for category, message in messages %}
+        <span class="flash-data" data-type="{{ category }}">{{ message }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <div id="toast-container" style="position: fixed; top: 24px; right: 24px; z-index: 1000;"></div>
+    {% if current_user.is_authenticated %}
+    <div class="app-wrapper">
+        <div class="sidebar-overlay" id="sidebar-overlay"></div>
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">AI</div>
+                <h2 style="color: white; font-size: 1.125rem;">Scheduler</h2>
+            </div>
+
+            <nav class="sidebar-nav">
+                <span class="nav-label">Core</span>
+                {% if current_user.role in ['admin', 'admin_jhs', 'admin_shs'] %}
+                    <a href="{{ url_for('admin_dashboard') }}" class="nav-item">
+                        <i data-lucide="layout-dashboard"></i> Dashboard
+                    </a>
+                    <span class="nav-label">Management</span>
+                    <a href="{{ url_for('admin_classrooms') }}" class="nav-item">
+                        <i data-lucide="building"></i> 1. Classrooms
+                    </a>
+                    <a href="{{ url_for('admin_subjects') }}" class="nav-item">
+                        <i data-lucide="book-open"></i> 2. Subjects
+                    </a>
+                    <a href="{{ url_for('admin_teachers') }}" class="nav-item">
+                        <i data-lucide="users"></i> 3. Teachers
+                    </a>
+                    <a href="{{ url_for('admin_sections') }}" class="nav-item">
+                        <i data-lucide="layers"></i> 4. Sections
+                    </a>
+                    <span class="nav-label">Scheduling</span>
+                    <a href="{{ url_for('admin_setup') }}" class="nav-item">
+                        <i data-lucide="calendar"></i> Generate & View
+                    </a>
+                    <span class="nav-label">System</span>
+                    <a href="{{ url_for('admin_settings') }}" class="nav-item">
+                        <i data-lucide="settings"></i> Settings
+                    </a>
+                    <a href="{{ url_for('admin_change_password') }}" class="nav-item">
+                        <i data-lucide="shield"></i> Access Management
+                    </a>
+                    <a href="{{ url_for('admin_activity_logs') }}" class="nav-item">
+                        <i data-lucide="file-text"></i> Activity Logs
+                    </a>
+                {% elif current_user.role == 'teacher' %}
+                    <a href="{{ url_for('teacher_dashboard') }}" class="nav-item">
+                        <i data-lucide="layout-dashboard"></i> Dashboard
+                    </a>
+                    <span class="nav-label">Security</span>
+                    <a href="{{ url_for('teacher_change_password') }}" class="nav-item">
+                        <i data-lucide="key-round"></i> Change Password
+                    </a>
+                {% elif current_user.role == 'student' %}
+                    <a href="{{ url_for('student_dashboard') }}" class="nav-item">
+                        <i data-lucide="layout-dashboard"></i> Dashboard
+                    </a>
+                {% endif %}
+            </nav>
+
+            <div style="margin-top: auto; padding-top: 2rem;">
+                <a href="{{ url_for('logout') }}" class="nav-item" style="color: #f87171;">
+                    <i data-lucide="log-out"></i> Logout
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <header class="topbar">
+                <div class="topbar-left" style="display: flex; align-items: center; gap: 1rem;">
+                    <button id="sidebar-toggle" class="btn btn-secondary" style="padding: 0.5rem; display: none;" aria-label="Toggle Sidebar">
+                        <i data-lucide="menu"></i>
+                    </button>
+                    <h3 style="font-size: 0.875rem; color: var(--text-muted);">{{ school_name }}</h3>
+                </div>
+                <div class="topbar-right" style="display: flex; align-items: center; gap: 1rem;">
+                    <button id="startTutorialBtn" class="btn btn-secondary" style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; font-size: 0.875rem; border-radius: 8px;">
+                        <i data-lucide="book-open-check" style="width: 16px; height: 16px;"></i> How to Use System
+                    </button>
+                    <div style="text-align: right;">
+                        <p style="font-size: 0.875rem; font-weight: 600;">{{ current_user.username }}</p>
+                        <p style="font-size: 0.75rem; color: var(--text-muted);">{{ current_user.role|capitalize }}</p>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-container" id="content">
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    {% else %}
+        {% block login_content %}{% endblock %}
+    {% endif %}
+
+    <!-- Back to Top Button -->
+    <button id="backToTopBtn" title="Back to Top" style="display: none; position: fixed; bottom: 30px; right: 30px; z-index: 1000; border: none; outline: none; background-color: var(--primary); color: white; cursor: pointer; padding: 12px; border-radius: 50%; box-shadow: var(--shadow-lg); transition: all 0.3s ease; align-items: center; justify-content: center; width: 48px; height: 48px;">
+        <i data-lucide="arrow-up" style="width: 24px; height: 24px;"></i>
+    </button>
+
+    <!-- Scroll to Bottom Button -->
+    <button id="scrollToBottomBtn" title="Scroll to Bottom" style="display: none; position: fixed; bottom: 30px; right: 30px; z-index: 1000; border: none; outline: none; background-color: var(--primary); color: white; cursor: pointer; padding: 12px; border-radius: 50%; box-shadow: var(--shadow-lg); transition: all 0.3s ease; align-items: center; justify-content: center; width: 48px; height: 48px;">
+        <i data-lucide="arrow-down" style="width: 24px; height: 24px;"></i>
+    </button>
+
+    <script>
+        // Init Lucide Icons
+        lucide.createIcons();
+
+        // Sidebar Toggle Logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+
+            if (sidebarToggle && sidebar && overlay) {
+                function toggleSidebar() {
+                    sidebar.classList.toggle('sidebar-open');
+                    overlay.classList.toggle('active');
+                }
+
+                sidebarToggle.addEventListener('click', toggleSidebar);
+                overlay.addEventListener('click', toggleSidebar);
+            }
+
+            const currentPath = window.location.pathname;
+            document.querySelectorAll('.nav-item').forEach(item => {
+                if (item.getAttribute('href') === currentPath) {
+                    item.classList.add('active');
+                    // Find parent group and mark as active or just the item
+                }
+            });
+
+            // Flash Message Toasts
+            const flashData = document.querySelectorAll('.flash-data');
+            flashData.forEach(msg => {
+                let type = msg.dataset.type;
+                if (!type || type === 'message') type = 'success';
+                showToast(msg.textContent, type);
+            });
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `card`;
+            toast.style.cssText = `
+                margin-bottom: 12px;
+                padding: 12px 20px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                box-shadow: var(--shadow-lg);
+                animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+                min-width: 320px;
+                background: white;
+                border-left: 4px solid var(--primary);
+            `;
+            
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            const color = type === 'success' ? 'var(--success)' : 'var(--error)';
+            toast.style.borderLeftColor = color;
+
+            toast.innerHTML = `
+                <div style="color: ${color}"><i data-lucide="${icon}" style="width: 20px; height: 20px;"></i></div>
+                <div style="font-size: 0.875rem; font-weight: 500;">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Add Keyframe for toast
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+                to { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            @keyframes pulseHighlight {
+                0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+                70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+            }
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            .pulse-highlight {
+                animation: pulseHighlight 2s infinite;
+            }
+            .spin {
+                animation: spin 1s linear infinite;
+            }
+            .preview-table-wrapper {
+                max-height: 350px;
+                overflow-y: auto;
+            }
+            .status-info { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+            .status-muted { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
+            .status-warning { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+            .preview-row-update { background-color: #f8fafc; }
+            .preview-row-skipped { background-color: #f9fafb; opacity: 0.8; }
+        `;
+        document.head.append(style);
+
+        // Global SweetAlert2 Confirmation Helper mimicking Manage TLE UI
+        window.systemConfirm = function(title, text, actionType, confirmText, confirmCallback) {
+            let btnColor = '#3b82f6';
+            let icon = 'warning';
+            let confirmBtnText = confirmText || 'Confirm';
+            
+            if (actionType === 'danger' || actionType === 'delete') {
+                btnColor = '#ef4444';
+            } else if (actionType === 'info') {
+                icon = 'info';
+            } else if (actionType === 'question') {
+                icon = 'question';
+            }
+
+            Swal.fire({
+                title: title || 'Are you absolutely sure?',
+                text: text,
+                icon: icon,
+                showCancelButton: true,
+                confirmButtonColor: btnColor,
+                cancelButtonColor: '#64748b',
+                confirmButtonText: confirmBtnText,
+                cancelButtonText: 'Cancel'
+            }).then((result) => {
+                if (result.isConfirmed && typeof confirmCallback === 'function') {
+                    confirmCallback();
+                }
+            });
+        };
+
+        // Standard Delete Handler
+        function deleteItem(module, id, name) {
+            window.systemConfirm(
+                'Are you absolutely sure?',
+                `Delete "${name}"? This action is irreversible!`,
+                'delete',
+                'Yes, delete it',
+                () => {
+                    const typeMap = { 'teachers': 'teacher', 'classrooms': 'classroom', 'sections': 'section', 'subjects': 'subject' };
+                    const rowId = `${typeMap[module] || 'item'}-row-${id}`;
+                    
+                    fetch(`/admin/${module}/delete/${id}`, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            const row = document.getElementById(rowId);
+                            if (row) {
+                                row.style.opacity = '0';
+                                row.style.transform = 'scale(0.95)';
+                                row.style.transition = 'all 0.3s ease';
+                                setTimeout(() => row.remove(), 300);
+                            }
+                            if(typeof showToast !== 'undefined') showToast(res.msg || 'Deleted successfully');
+                        } else {
+                            Swal.fire('Error', res.error || 'Operation failed', 'error');
+                        }
+                    })
+                    .catch(err => {
+                        console.error('Delete Error:', err);
+                        Swal.fire('Error', 'Communication error', 'error');
+                    });
+                }
+            );
+        }
+
+        // --- GLOBAL IMPORT LOGIC ---
+        let importMode = 'file';
+        let lastParsedData = [];
+        let importSuccessFlag = false;
+
+        function switchImportMode(mode, el) {
+            importMode = mode;
+            document.querySelectorAll('.import-tab').forEach(t => t.classList.remove('active'));
+            if(el) el.classList.add('active');
+            const fileSec = document.getElementById('fileImportSection');
+            const textSec = document.getElementById('textImportSection');
+            if(fileSec) fileSec.style.display = (mode === 'file') ? 'block' : 'none';
+            if(textSec) textSec.style.display = (mode === 'text') ? 'block' : 'none';
+            const previewSec = document.getElementById('previewSection');
+            if(previewSec) previewSec.style.display = 'none';
+            const confirmBtn = document.getElementById('confirmImportBtn');
+            if(confirmBtn) confirmBtn.style.display = 'none';
+            const previewBtn = document.getElementById('previewBtn');
+            if(previewBtn) {
+                previewBtn.style.display = 'block';
+                previewBtn.classList.remove('pulse-highlight');
+            }
+            updateImportSteps(1);
+        }
+
+        function getOrCreateImportStepTracker(modalContent) {
+            let tracker = modalContent.querySelector('.import-step-tracker');
+            if (!tracker) {
+                tracker = document.createElement('div');
+                tracker.className = 'import-step-tracker';
+                tracker.style.cssText = 'display: flex; justify-content: space-between; margin-bottom: 1.5rem; position: relative; padding: 0 1rem;';
+                
+                const line = document.createElement('div');
+                line.style.cssText = 'position: absolute; top: 12px; left: 15%; right: 15%; height: 2px; background: var(--border); z-index: 1;';
+                tracker.appendChild(line);
+
+                const steps = ['Select File', 'Preview Data', 'Confirm Import'];
+                steps.forEach((s, i) => {
+                    const step = document.createElement('div');
+                    step.className = `import-step import-step-${i + 1}`;
+                    step.style.cssText = 'position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 33%; gap: 0.5rem;';
+                    step.innerHTML = `
+                        <div class="step-circle" style="width: 24px; height: 24px; border-radius: 50%; background: white; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); transition: all 0.3s ease;">${i + 1}</div>
+                        <div class="step-label" style="font-size: 0.75rem; font-weight: 500; color: var(--text-muted); text-align: center;">${s}</div>
+                    `;
+                    tracker.appendChild(step);
+                });
+                
+                const tabs = modalContent.querySelector('.import-tabs');
+                if (tabs) {
+                    modalContent.insertBefore(tracker, tabs);
+                } else if (modalContent.children.length > 1) {
+                    modalContent.insertBefore(tracker, modalContent.children[1]);
+                }
+            }
+            return tracker;
+        }
+
+        function updateImportSteps(stepNumber) {
+            const modal = document.getElementById('importModal');
+            if (!modal) return;
+            const content = modal.querySelector('.modal-content');
+            if (!content) return;
+            const tracker = getOrCreateImportStepTracker(content);
+            
+            for (let i = 1; i <= 3; i++) {
+                const step = tracker.querySelector(`.import-step-${i}`);
+                if (!step) continue;
+                const circle = step.querySelector('.step-circle');
+                const label = step.querySelector('.step-label');
+                
+                if (i < stepNumber) {
+                    circle.style.background = 'var(--success)';
+                    circle.style.borderColor = 'var(--success)';
+                    circle.style.color = 'white';
+                    circle.innerHTML = '<i data-lucide="check" style="width: 14px;"></i>';
+                    label.style.color = 'var(--text)';
+                    label.style.fontWeight = '500';
+                } else if (i === stepNumber) {
+                    circle.style.background = 'var(--primary)';
+                    circle.style.borderColor = 'var(--primary)';
+                    circle.style.color = 'white';
+                    circle.innerHTML = i;
+                    label.style.color = 'var(--primary)';
+                    label.style.fontWeight = '700';
+                } else {
+                    circle.style.background = 'white';
+                    circle.style.borderColor = 'var(--border)';
+                    circle.style.color = 'var(--text-muted)';
+                    circle.innerHTML = i;
+                    label.style.color = 'var(--text-muted)';
+                    label.style.fontWeight = '500';
+                }
+            }
+            if(window.lucide) lucide.createIcons();
+        }
+
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const dropzone = input.closest('.import-dropzone');
+                if (dropzone) {
+                    const icon = dropzone.querySelector('i');
+                    if (icon) {
+                        icon.setAttribute('data-lucide', 'check-circle');
+                        icon.style.color = 'var(--success)';
+                    }
+                    const p1 = dropzone.querySelectorAll('p')[0];
+                    if (p1) p1.innerText = `File ready: ${file.name}`;
+                    
+                    const p2 = dropzone.querySelectorAll('p')[1];
+                    if (p2) {
+                        const sizeKB = (file.size / 1024).toFixed(1);
+                        p2.innerText = `Size: ${sizeKB} KB. Your file has NOT been imported yet. Please click Preview below.`;
+                        p2.style.color = 'var(--text)';
+                        p2.style.fontWeight = '500';
+                    }
+                    if(window.lucide) lucide.createIcons();
+                }
+
+                const previewBtn = document.getElementById('previewBtn');
+                if (previewBtn) {
+                    previewBtn.classList.add('pulse-highlight');
+                    setTimeout(() => previewBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+                }
+                updateImportSteps(2); // Waiting for preview click
+            }
+        }
+
+        // ============================================================
+        // DRAG-AND-DROP FILE UPLOAD ENHANCEMENT
+        // Enhances the existing .import-dropzone with full drag-and-drop
+        // support while keeping the existing file input + handleFileSelect
+        // workflow 100% intact. No backend changes required.
+        // ============================================================
+
+        let _dzDragCounter = 0; // Track nested drag-enter/leave events
+
+        /**
+         * Sets the visual state of a dropzone element.
+         * @param {Element} dropzone - The .import-dropzone element
+         * @param {'idle'|'dragover'|'success'|'error'} state
+         * @param {string} [message] - Optional status message text
+         */
+        function setDropzoneState(dropzone, state, message) {
+            if (!dropzone) return;
+
+            // Clean all state classes
+            dropzone.classList.remove('dz-dragover', 'dz-success', 'dz-error');
+
+            const iconWrap = dropzone.querySelector('.dz-icon-wrap');
+            const banner   = dropzone.querySelector('.dz-status-banner');
+            const icon     = dropzone.querySelector('.dz-icon-wrap i, i[data-lucide]');
+
+            if (iconWrap) {
+                iconWrap.classList.remove('dz-icon-dragover', 'dz-icon-success', 'dz-icon-error');
+            }
+            if (banner) {
+                banner.className = 'dz-status-banner';
+                banner.innerHTML = '';
+            }
+
+            const setIcon = (lucideName, color) => {
+                if (icon) {
+                    icon.setAttribute('data-lucide', lucideName);
+                    icon.style.color = color;
+                    if (window.lucide) lucide.createIcons();
+                }
+            };
+
+            const showBanner = (bannerClass, svgName, text) => {
+                if (!banner) return;
+                banner.classList.add(bannerClass);
+                banner.innerHTML = `<i data-lucide="${svgName}" style="width:14px;height:14px;flex-shrink:0;"></i><span>${text}</span>`;
+                if (window.lucide) lucide.createIcons();
+            };
+
+            if (state === 'dragover') {
+                dropzone.classList.add('dz-dragover');
+                if (iconWrap) iconWrap.classList.add('dz-icon-dragover');
+                setIcon('upload-cloud', 'var(--primary)');
+                showBanner('dz-banner-dragover', 'upload-cloud', 'Release to upload');
+
+            } else if (state === 'success') {
+                dropzone.classList.add('dz-success');
+                if (iconWrap) iconWrap.classList.add('dz-icon-success');
+                setIcon('check-circle-2', 'var(--success)');
+                showBanner('dz-banner-success', 'check-circle-2', message || 'File selected successfully');
+
+            } else if (state === 'error') {
+                dropzone.classList.add('dz-error');
+                if (iconWrap) iconWrap.classList.add('dz-icon-error');
+                setIcon('x-circle', 'var(--error)');
+                showBanner('dz-banner-error', 'alert-circle', message || 'Invalid file type. Please upload an Excel file.');
+                // Auto-recover to idle after 2.5 seconds
+                setTimeout(() => setDropzoneState(dropzone, 'idle'), 2500);
+
+            } else { // idle
+                setIcon('file-up', 'var(--primary)');
+                // Banner stays hidden (no modifier class added)
+            }
+        }
+
+        /**
+         * Upgrades an .import-dropzone with drag-and-drop event listeners.
+         * Safe to call multiple times (checks for already-initialized marker).
+         * @param {Element} dropzone
+         */
+        function initImportDropzone(dropzone) {
+            if (!dropzone || dropzone.dataset.dzInit) return;
+            dropzone.dataset.dzInit = '1';
+
+            // --- Inject .dz-icon-wrap around the existing icon -------
+            const existingIcon = dropzone.querySelector('label i[data-lucide]');
+            if (existingIcon && !existingIcon.closest('.dz-icon-wrap')) {
+                const wrap = document.createElement('div');
+                wrap.className = 'dz-icon-wrap';
+                existingIcon.parentNode.insertBefore(wrap, existingIcon);
+                wrap.appendChild(existingIcon);
+                existingIcon.style.width  = '28px';
+                existingIcon.style.height = '28px';
+                existingIcon.style.margin = '0';
+                if (window.lucide) lucide.createIcons();
+            }
+
+            // --- Inject status banner after the label ----------------
+            if (!dropzone.querySelector('.dz-status-banner')) {
+                const label = dropzone.querySelector('label');
+                const banner = document.createElement('div');
+                banner.className = 'dz-status-banner';
+                if (label && label.nextSibling) {
+                    dropzone.insertBefore(banner, label.nextSibling);
+                } else if (label) {
+                    dropzone.appendChild(banner);
+                } else {
+                    dropzone.appendChild(banner);
+                }
+            }
+
+            // --- Update default hint text ----------------------------
+            const p1 = dropzone.querySelectorAll('p')[0];
+            const p2 = dropzone.querySelectorAll('p')[1];
+            if (p1 && (p1.innerText === 'Choose CSV or Excel file' || p1.innerText === '')) {
+                p1.innerText = 'Drag & Drop or Click to Browse';
+            }
+            if (p2 && p2.innerText === 'Supported: .csv, .xlsx, .xls') {
+                p2.innerText = 'Supports .xlsx and .xls Excel files, plus .csv';
+            }
+
+            // --- Prevent browser defaults for drag events on the whole window
+            const preventDefaults = (e) => { e.preventDefault(); e.stopPropagation(); };
+
+            // --- Drag Enter ------------------------------------------
+            dropzone.addEventListener('dragenter', (e) => {
+                preventDefaults(e);
+                _dzDragCounter++;
+                setDropzoneState(dropzone, 'dragover');
+            });
+
+            // --- Drag Over -------------------------------------------
+            dropzone.addEventListener('dragover', (e) => {
+                preventDefaults(e);
+                e.dataTransfer.dropEffect = 'copy';
+            });
+
+            // --- Drag Leave ------------------------------------------
+            dropzone.addEventListener('dragleave', (e) => {
+                preventDefaults(e);
+                _dzDragCounter--;
+                if (_dzDragCounter <= 0) {
+                    _dzDragCounter = 0;
+                    const fileInput = dropzone.querySelector('input[type="file"]');
+                    // Only return to idle if no file is currently selected
+                    if (!fileInput || !fileInput.files.length) {
+                        setDropzoneState(dropzone, 'idle');
+                        const lp1 = dropzone.querySelectorAll('p')[0];
+                        const lp2 = dropzone.querySelectorAll('p')[1];
+                        if (lp1) lp1.innerText = 'Drag & Drop or Click to Browse';
+                        if (lp2) {
+                            lp2.innerText = 'Supports .xlsx and .xls Excel files, plus .csv';
+                            lp2.style.color = 'var(--text-muted)';
+                            lp2.style.fontWeight = '400';
+                        }
+                    } else {
+                        // A file is already selected; stay in success state
+                        setDropzoneState(dropzone, 'success', `File ready: ${fileInput.files[0].name}`);
+                    }
+                }
+            });
+
+            // --- Drop ------------------------------------------------
+            dropzone.addEventListener('drop', (e) => {
+                preventDefaults(e);
+                _dzDragCounter = 0;
+
+                const files = e.dataTransfer.files;
+                if (!files || files.length === 0) return;
+
+                const file = files[0];
+                const name = file.name.toLowerCase();
+                const validExtensions = ['.xlsx', '.xls', '.csv'];
+                const isValid = validExtensions.some(ext => name.endsWith(ext));
+
+                if (!isValid) {
+                    setDropzoneState(dropzone, 'error', 'Invalid file type. Please upload an Excel file (.xlsx or .xls).');
+                    return;
+                }
+
+                // Transfer the dropped file into the hidden file input
+                const fileInput = dropzone.querySelector('input[type="file"]');
+                if (fileInput) {
+                    try {
+                        const dt = new DataTransfer();
+                        dt.items.add(file);
+                        fileInput.files = dt.files;
+                    } catch (err) {
+                        console.warn('[DZ] DataTransfer assignment not supported:', err);
+                    }
+                }
+
+                // Show success state with file name
+                const sizeKB = (file.size / 1024).toFixed(1);
+                setDropzoneState(dropzone, 'success', `File selected: ${file.name} (${sizeKB} KB)`);
+
+                // Trigger the existing handleFileSelect to run downstream logic
+                // (updates dropzone text, step tracker, preview button pulse, etc.)
+                if (fileInput && fileInput.files && fileInput.files.length > 0) {
+                    handleFileSelect(fileInput);
+                }
+            });
+        }
+
+        /**
+         * Find and initialize every .import-dropzone visible in the import modal.
+         */
+        function initAllDropzones() {
+            _dzDragCounter = 0;
+            document.querySelectorAll('#importModal .import-dropzone').forEach(dz => {
+                // Remove init marker to allow re-initialization on re-open
+                delete dz.dataset.dzInit;
+                initImportDropzone(dz);
+            });
+        }
+
+        // ---- Watch for importModal becoming visible (display: flex) -------
+        // Covers all admin pages (teachers, classrooms, subjects, sections)
+        // since they all use #importModal rendered by this shared base template.
+        (function watchImportModal() {
+            let modalObserver = null;
+
+            function tryAttachObserver() {
+                const modal = document.getElementById('importModal');
+                if (!modal) return;
+                if (modalObserver) modalObserver.disconnect();
+                modalObserver = new MutationObserver((mutations) => {
+                    for (const m of mutations) {
+                        if (m.attributeName === 'style') {
+                            if (modal.style.display !== 'none' && modal.style.display !== '') {
+                                initAllDropzones();
+                            }
+                        }
+                    }
+                });
+                modalObserver.observe(modal, { attributes: true, attributeFilter: ['style'] });
+            }
+
+            // Attach immediately and after DOM ready
+            tryAttachObserver();
+            document.addEventListener('DOMContentLoaded', tryAttachObserver);
+
+            // Re-attach after SPA navigation replaces #content
+            const contentEl = document.getElementById('content');
+            if (contentEl) {
+                new MutationObserver(() => {
+                    tryAttachObserver();
+                }).observe(contentEl, { childList: true, subtree: false });
+            }
+        })();
+
+        function resetImportModal() {
+            clearImportAlert();
+            // Reset dropzone state
+            document.querySelectorAll('.import-dropzone').forEach(dz => {
+                setDropzoneState(dz, 'idle');
+            });
+            // Critical: purge parsed data so stale rows can never be committed after a cancel
+            lastParsedData = [];
+            const fileInput = document.getElementById('importFile');
+            const textInput = document.getElementById('importText');
+            if(fileInput) fileInput.value = '';
+            if(textInput) textInput.value = '';
+            const previewSec = document.getElementById('previewSection');
+            if(previewSec) previewSec.style.display = 'none';
+            const confirmBtn = document.getElementById('confirmImportBtn');
+            if(confirmBtn) {
+                confirmBtn.style.display = 'none';
+                confirmBtn.classList.remove('pulse-highlight');
+                confirmBtn.disabled = false;
+                confirmBtn.style.background = 'var(--success)';
+                confirmBtn.style.color = '';
+                confirmBtn.innerHTML = 'Confirm & Import';
+                // NOTE: do NOT touch confirmBtn.onclick — the inline HTML attribute is the
+                // permanent binding and must never be cleared or overridden here.
+            }
+            const previewBtn = document.getElementById('previewBtn');
+            if(previewBtn) {
+                previewBtn.style.display = 'block';
+                previewBtn.classList.remove('pulse-highlight');
+                previewBtn.disabled = false;
+                previewBtn.innerText = 'Preview Data';
+            }
+            // Restore Cancel button in case it was hidden/disabled
+            const cancelBtn = document.getElementById('importCancelBtn');
+            if(cancelBtn) {
+                cancelBtn.style.display = '';
+                cancelBtn.disabled = false;
+                cancelBtn.style.opacity = '';
+                cancelBtn.title = '';
+            }
+            // Reset dropzone UI (setDropzoneState handles class/icon; reset text labels too)
+            const dropzone = document.querySelector('.import-dropzone');
+            if (dropzone) {
+                const icon = dropzone.querySelector('i[data-lucide]');
+                if (icon) {
+                    icon.setAttribute('data-lucide', 'file-up');
+                    icon.style.color = 'var(--primary)';
+                }
+                const p1 = dropzone.querySelectorAll('p')[0];
+                if (p1) p1.innerText = 'Drag & Drop or Click to Browse';
+                const p2 = dropzone.querySelectorAll('p')[1];
+                if (p2) {
+                    p2.innerText = 'Supports .xlsx and .xls Excel files, plus .csv';
+                    p2.style.color = 'var(--text-muted)';
+                    p2.style.fontWeight = '400';
+                }
+                if(window.lucide) lucide.createIcons();
+            }
+
+            const firstTab = document.querySelector('.import-tab');
+            if (firstTab) switchImportMode('file', firstTab);
+            else updateImportSteps(1);
+        }
+
+        // --- GLOBAL IMPORT CANCEL / CLOSE FUNCTIONS ---
+        // Shared by all management pages (teachers, classrooms, subjects, sections)
+
+        function closeImportModal() {
+            // Pure close — no cancel logic. Reloads only if import was committed.
+            const modal = document.getElementById('importModal');
+            if (modal) modal.style.display = 'none';
+            if (importSuccessFlag) {
+                importSuccessFlag = false;
+                navigateTo(window.location.pathname, true);
+            }
+        }
+
+        function askCancelImport() {
+            // If import already committed, just close cleanly — cancel makes no sense
+            if (importSuccessFlag) { closeImportModal(); return; }
+            const overlay = document.getElementById('importCancelOverlay');
+            if (overlay) {
+                overlay.style.display = 'flex';
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function dismissCancelImport() {
+            // User chose to stay — hide overlay, return to import modal unchanged
+            const overlay = document.getElementById('importCancelOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        function confirmCancelImport() {
+            // User confirmed cancel — discard all data, close modal, NO API call made
+            const overlay = document.getElementById('importCancelOverlay');
+            if (overlay) overlay.style.display = 'none';
+            importSuccessFlag = false;
+            resetImportModal();
+            const modal = document.getElementById('importModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function showImportAlert(message, type = 'success') {
+            const modal = document.getElementById('importModal');
+            if (!modal) return showToast(message, type);
+            
+            const content = modal.querySelector('.modal-content');
+            let alertContainer = document.getElementById('importAlertContainer');
+            if (!alertContainer) {
+                alertContainer = document.createElement('div');
+                alertContainer.id = 'importAlertContainer';
+                alertContainer.style.marginBottom = '1.5rem';
+                content.insertBefore(alertContainer, content.children[1]);
+            }
+            
+            let color, bg, border, icon;
+            if (type === 'success') {
+                color = 'var(--success)'; bg = '#f0fdf4'; border = '#bbf7d0'; icon = 'check-circle';
+            } else if (type === 'error') {
+                color = 'var(--error)'; bg = '#fef2f2'; border = '#fecaca'; icon = 'alert-circle';
+            } else { // warning/partial
+                color = '#d97706'; bg = '#fffbeb'; border = '#fde68a'; icon = 'alert-triangle';
+            }
+            
+            alertContainer.innerHTML = `
+                <div style="background: ${bg}; border: 1px solid ${border}; color: ${color}; padding: 1rem; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+                    <i data-lucide="${icon}" style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px;"></i>
+                    <div style="font-weight: 500; font-size: 0.875rem; flex: 1;">${message}</div>
+                </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+            alertContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function clearImportAlert() {
+            const alertContainer = document.getElementById('importAlertContainer');
+            if (alertContainer) alertContainer.remove();
+        }
+
+        function processPreview(module) {
+            clearImportAlert();
+            const formData = new FormData();
+            if (importMode === 'file') {
+                const fileInput = document.getElementById('importFile');
+                if (!fileInput.files[0]) return showImportAlert('Please select a file first', 'error');
+                formData.append('file', fileInput.files[0]);
+            } else {
+                const text = document.getElementById('importText').value;
+                if (!text.trim()) return showImportAlert('Please paste some data', 'error');
+                formData.append('text_data', text);
+            }
+
+            const btn = document.getElementById('previewBtn');
+            btn.disabled = true;
+            btn.innerText = 'Processing...';
+
+            fetch(`/admin/import/${module}/preview`, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            })
+            .then(r => r.json())
+            .then(res => {
+                btn.disabled = false;
+                btn.innerText = 'Preview Data';
+                btn.classList.remove('pulse-highlight');
+
+                if (res.error) {
+                    showImportAlert(res.error, 'error');
+                    return;
+                }
+                lastParsedData = res.data || [];
+                renderPreview(lastParsedData, module);
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerText = 'Preview Data';
+                showImportAlert('Processing failed: ' + err, 'error');
+            });
+        }
+
+        function renderPreview(data, module) {
+            const body = document.getElementById('previewBody');
+            if(!body) return;
+            body.innerHTML = '';
+            
+            let stats = { new: 0, update: 0, duplicate: 0, conflict: 0, error: 0, completed: 0 };
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const st = row._status || 'error';
+                let conflictCount = (row._conflicts || []).length;
+
+                if (!row._is_complete) stats.error++;
+                else if (st === 'new') stats.new++;
+                else if (st === 'update') stats.update++;
+                else if (st === 'duplicate') stats.duplicate++;
+                else if (st === 'completed') stats.completed++;
+                
+                if (conflictCount > 0) stats.conflict++;
+
+                let badgeClass = 'status-error';
+                let badgeText = 'ERROR';
+                let rowClass = 'preview-row-invalid';
+                let detailText = (row._errors || []).join(', ');
+                
+                if (row._is_complete) {
+                    if (st === 'new') {
+                        badgeClass = 'status-valid';
+                        badgeText = 'NEW';
+                        rowClass = 'preview-row-valid';
+                        detailText = 'Will be inserted';
+                    } else if (st === 'update') {
+                        badgeClass = 'status-info';
+                        badgeText = 'UPDATED';
+                        rowClass = 'preview-row-update';
+                        detailText = `Updated fields: ${(row._updates || []).join(', ')}`;
+                    } else if (st === 'duplicate') {
+                        badgeClass = 'status-muted';
+                        badgeText = 'SKIPPED';
+                        rowClass = 'preview-row-skipped';
+                        detailText = 'Duplicate - No missing fields to update';
+                    } else if (st === 'completed') {
+                        badgeClass = 'status-valid';
+                        badgeText = 'COMPLETED';
+                        rowClass = 'preview-row-valid';
+                        detailText = 'Record is fully populated - No updates needed';
+                    }
+                }
+                
+                if (conflictCount > 0) {
+                    let conflictStr = `Skipped (conflict): ${(row._conflicts || []).join('; ')}`;
+                    if (st === 'update') {
+                        detailText = `Updated fields: ${(row._updates || []).join(', ')} | ${conflictStr}`;
+                        badgeClass = 'status-warning';
+                        badgeText = 'PARTIAL UPDATE';
+                    } else if (st === 'duplicate') {
+                        detailText = conflictStr;
+                        badgeClass = 'status-warning';
+                        badgeText = 'CONFLICTS';
+                    } else {
+                        detailText += (detailText ? ' | ' : '') + conflictStr;
+                    }
+                }
+                
+                let secParts = [];
+                if (row.department) secParts.push(row.department);
+                if (row.building) secParts.push(row.building);
+                if (row.room_type) secParts.push(row.room_type);
+                if (row.grade_level) secParts.push(`Gr ${row.grade_level}`);
+                if (row.track) secParts.push(row.track);
+                let secondaryInfo = secParts.length > 0 ? secParts.join(' • ') : '---';
+
+                tr.className = rowClass;
+                tr.innerHTML = `
+                    <td>${row.name || '---'}</td>
+                    <td>${secondaryInfo}</td>
+                    <td><span class="status-badge ${badgeClass}">${badgeText}</span></td>
+                    <td style="font-size: 0.75rem; color: ${!row._is_complete || conflictCount > 0 ? 'var(--warning)' : 'var(--text-muted)'}">${detailText}</td>
+                `;
+                body.appendChild(tr);
+            });
+
+            document.getElementById('previewSection').style.display = 'block';
+            
+            const totalValid = stats.new + stats.update + stats.completed;
+            document.getElementById('importStats').innerHTML = `
+                <span style="color:var(--success); font-weight:600;">${stats.new} new</span>, 
+                <span style="color:var(--primary); font-weight:600;">${stats.update} updates</span>, 
+                <span style="color:var(--success); font-weight:600;">${stats.completed} completed</span>, 
+                <span style="color:var(--text-muted);">${stats.duplicate} skipped</span>
+                ${stats.conflict > 0 ? `, <span style="color:var(--warning); font-weight:600;">${stats.conflict} conflicts</span>` : ''}
+            `;
+            
+            let warningEl = document.getElementById('importWarning');
+            if (!warningEl) {
+                warningEl = document.createElement('div');
+                warningEl.id = 'importWarning';
+                warningEl.style.cssText = 'margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; padding: 0.75rem; border-radius: 8px;';
+                document.getElementById('previewSection').appendChild(warningEl);
+            }
+            
+            if (stats.error > 0) {
+                warningEl.style.color = 'var(--error)';
+                warningEl.style.background = '#fef2f2';
+                warningEl.style.border = '1px solid #f87171';
+                warningEl.innerHTML = `<i data-lucide="alert-triangle" style="width: 16px; vertical-align: middle;"></i> <strong>Warning:</strong> ${stats.error} record(s) have errors and will be skipped.`;
+                warningEl.style.display = 'block';
+                lucide.createIcons();
+            } else if (totalValid === 0) {
+                warningEl.style.color = 'var(--error)';
+                warningEl.style.background = '#fef2f2';
+                warningEl.style.border = '1px solid #f87171';
+                warningEl.innerHTML = `<i data-lucide="x-circle" style="width: 16px; vertical-align: middle;"></i> <strong>Error:</strong> No valid records found to insert or update.`;
+                warningEl.style.display = 'block';
+                lucide.createIcons();
+            } else {
+                warningEl.style.display = 'none';
+            }
+
+            const confirmBtn = document.getElementById('confirmImportBtn');
+            const previewBtn = document.getElementById('previewBtn');
+            if (totalValid > 0) {
+                if(confirmBtn) {
+                    confirmBtn.style.display = 'block';
+                    confirmBtn.classList.add('pulse-highlight');
+                }
+                if(previewBtn) previewBtn.style.display = 'none';
+                updateImportSteps(3);
+                setTimeout(() => {
+                    if(confirmBtn) confirmBtn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 100);
+            } else {
+                if(confirmBtn) confirmBtn.style.display = 'none';
+                if(previewBtn) previewBtn.style.display = 'block';
+            }
+        }
+
+        function confirmImport(module) {
+            // If import was already committed, this button is now acting as "Close"
+            if (importSuccessFlag) { closeImportModal(); return; }
+            clearImportAlert();
+            const validData = lastParsedData.filter(r => r._is_complete);
+            if (validData.length === 0) return;
+
+            const btn = document.getElementById('confirmImportBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width:16px;"></i> Importing data, please wait...';
+            btn.classList.remove('pulse-highlight');
+
+            // Disable Cancel while import is running — data is being committed
+            const cancelBtnInFlight = document.getElementById('importCancelBtn');
+            if (cancelBtnInFlight) {
+                cancelBtnInFlight.disabled = true;
+                cancelBtnInFlight.style.opacity = '0.45';
+                cancelBtnInFlight.title = 'Import is in progress, please wait...';
+            }
+            if(window.lucide) lucide.createIcons();
+
+            fetch(`/admin/import/${module}/confirm`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ data: validData })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    importSuccessFlag = true;
+                    let type = 'success';
+                    let helperMsg = `<div style="margin-bottom: 0.75rem; font-weight: 600; color: #166534;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import completed successfully. Please click 'Close' to refresh and view the updated records.</div>`;
+                    let summaryStats = `Import Summary:<br/>
+                    - ${res.inserted || 0} Created<br/>
+                    - ${res.updated || 0} Updated<br/>
+                    - ${res.completed || 0} Completed<br/>
+                    - ${res.incomplete || 0} Incomplete<br/>
+                    - ${res.skipped || 0} Skipped`;
+                    
+                    if ((res.skipped && res.skipped > 0) || (res.error_count && res.error_count > 0) || (res.incomplete && res.incomplete > 0)) {
+                        type = 'warning';
+                        helperMsg = `<div style="margin-bottom: 0.75rem; font-weight: 600; color: #854d0e;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import completed with some skipped/incomplete rows. Please click 'Close' to refresh and review the records.</div>`;
+                        if (res.errors && res.errors.length > 0) {
+                            summaryStats += '<ul style="margin-top: 0.5rem; margin-bottom: 0; padding-left: 1.25rem; font-size: 0.8125rem;">';
+                            res.errors.forEach(err => {
+                                summaryStats += `<li style="margin-bottom: 0.25rem;">${err}</li>`;
+                            });
+                            summaryStats += '</ul>';
+                        }
+                    }
+                    
+                    let msg = helperMsg + summaryStats;
+                    showImportAlert(msg, type);
+                    
+                    // Import is committed — permanently remove Cancel button
+                    const cancelBtn = document.getElementById('importCancelBtn');
+                    if (cancelBtn) cancelBtn.style.display = 'none';
+                    
+                    // Replace Confirm button label with Close — the importSuccessFlag guard
+                    // at the top of confirmImport() handles the actual close action,
+                    // so we never need to override onclick here.
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="check" style="width:16px;"></i> Close';
+                    btn.style.background = 'var(--secondary)';
+                    btn.style.color = 'var(--text-main)';
+                    // btn.onclick is intentionally NOT changed — the flag guard handles routing.
+                    
+                    if(window.lucide) lucide.createIcons();
+                } else {
+                    let failMsg = `<div style="margin-bottom: 0.5rem; font-weight: 600; color: #991b1b;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import failed. Please review the errors below before closing.</div>`;
+                    showImportAlert(failMsg + (res.error || 'Import failed due to an error.'), 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = 'Confirm & Import';
+
+                    // Restore Cancel on failure — import did not commit, user can still abort
+                    const cancelBtnRestored = document.getElementById('importCancelBtn');
+                    if (cancelBtnRestored) {
+                        cancelBtnRestored.disabled = false;
+                        cancelBtnRestored.style.opacity = '';
+                        cancelBtnRestored.title = '';
+                    }
+                }
+            })
+            .catch(err => {
+                let failMsg = `<div style="margin-bottom: 0.5rem; font-weight: 600; color: #991b1b;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import failed. Please review the errors below before closing.</div>`;
+                showImportAlert(failMsg + 'Import failed: ' + err, 'error');
+                btn.disabled = false;
+                btn.innerHTML = 'Confirm & Import';
+
+                // Restore Cancel on network error — nothing was committed
+                const cancelBtnRestored = document.getElementById('importCancelBtn');
+                if (cancelBtnRestored) {
+                    cancelBtnRestored.disabled = false;
+                    cancelBtnRestored.style.opacity = '';
+                    cancelBtnRestored.title = '';
+                }
+            });
+        }
+        // --- INSTANT NAVIGATION (SPA-LIKE) ---
+        function attachSwapper() {
+            document.querySelectorAll('a').forEach(link => {
+                if (link.getAttribute('data-swapper-attached')) return;
+                const href = link.getAttribute('href');
+                if (!href) return;
+                
+                // Standardized bypass for binary/file endpoints or state-changing actions
+                const bypassKeywords = ['export', 'download', 'template', 'pdf', 'logout', 'zip', 'audit'];
+                const shouldBypass = bypassKeywords.some(kw => href.toLowerCase().includes(kw)) || link.hasAttribute('download') || link.getAttribute('target') === '_blank';
+                
+                // Only intercept local links that aren't flagged for bypass
+                if (href && href.startsWith('/') && !shouldBypass) {
+                    link.addEventListener('click', e => {
+                        e.preventDefault();
+                        navigateTo(href);
+                    });
+                    link.setAttribute('data-swapper-attached', 'true');
+                }
+            });
+        }
+
+        function navigateTo(url, preserveScroll = false) {
+            // Show a subtle progress indicator
+            const content = document.getElementById('content');
+            if (!content) return window.location.href = url; 
+            
+            content.style.opacity = '0.5';
+            content.style.transition = 'opacity 0.2s ease';
+            
+            fetch(url, { credentials: 'same-origin', cache: 'no-store', headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' } })
+                .then(r => r.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newContent = doc.getElementById('content');
+                    
+                    if (newContent) {
+                        content.innerHTML = newContent.innerHTML;
+                        content.style.opacity = '1';
+                        
+                        // Update UI state
+                        history.pushState({}, '', url);
+                        updateActiveSidebar(url);
+                        
+                        // Re-initialize Lucide icons
+                        if (window.lucide) lucide.createIcons();
+                        
+                        // Re-attach swapper to new links
+                        attachSwapper();
+                        
+                        // Handle scroll preservation
+                        if (!preserveScroll) {
+                            window.scrollTo(0, 0);
+                        }
+
+                        // Trigger any page-specific init (if we had a registry)
+                        // Re-run scripts in the new content to ensure they register correctly
+                        const scripts = content.querySelectorAll('script');
+                        scripts.forEach(oldScript => {
+                            const newScript = document.createElement("script");
+                            Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                            if (oldScript.src) {
+                                newScript.src = oldScript.src;
+                            } else {
+                                newScript.textContent = oldScript.textContent;
+                            }
+                            document.head.appendChild(newScript).parentNode.removeChild(newScript);
+                            oldScript.parentNode.removeChild(oldScript);
+                        });
+                    } else {
+                        window.location.href = url; // Fallback
+                    }
+                })
+                .catch(err => {
+                    console.error('Nav error:', err);
+                    window.location.href = url; // Fallback
+                });
+        }
+
+        function updateActiveSidebar(url) {
+            const path = new URL(url, window.location.origin).pathname;
+            document.querySelectorAll('.sidebar-nav a').forEach(link => {
+                const linkPath = new URL(link.getAttribute('href'), window.location.origin).pathname;
+                if (path === linkPath) {
+                    link.classList.add('active');
+                } else {
+                    link.classList.remove('active');
+                }
+            });
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            attachSwapper();
+            window.addEventListener('popstate', () => navigateTo(window.location.pathname));
+
+            // Force reload if restored from Back-Forward Cache (bfcache)
+            window.addEventListener('pageshow', (event) => {
+                if (event.persisted) {
+                    window.location.reload();
+                }
+            });
+
+            // Session Inactivity Tracker
+            let inactivityTimer;
+            function resetInactivityTimer() {
+                clearTimeout(inactivityTimer);
+                inactivityTimer = setTimeout(() => {
+                    window.location.href = "{{ url_for('auto_logout') }}";
+                }, 15 * 60 * 1000); // 15 minutes
+            }
+            
+            ['mousemove', 'keypress', 'click', 'scroll'].forEach(evt => {
+                document.addEventListener(evt, resetInactivityTimer, { passive: true });
+            });
+            resetInactivityTimer();
+
+            // Scroll Navigation Buttons Logic
+            const backToTopBtn = document.getElementById('backToTopBtn');
+            const scrollToBottomBtn = document.getElementById('scrollToBottomBtn');
+            const mainContent = document.querySelector('.main-content');
+            
+            function handleScroll() {
+                // If mainContent is scrollable use it, else fallback to window
+                const isMainScrollable = mainContent && mainContent.scrollHeight > mainContent.clientHeight;
+                const scrollTop = isMainScrollable ? mainContent.scrollTop : (window.scrollY || document.documentElement.scrollTop);
+                const maxScroll = isMainScrollable 
+                    ? (mainContent.scrollHeight - mainContent.clientHeight)
+                    : (document.documentElement.scrollHeight - window.innerHeight);
+
+                if (scrollTop > 150) {
+                    backToTopBtn.style.display = 'flex';
+                    if (scrollToBottomBtn) scrollToBottomBtn.style.display = 'none';
+                } else {
+                    backToTopBtn.style.display = 'none';
+                    if (scrollTop <= 50 && maxScroll > 150) {
+                        if (scrollToBottomBtn) scrollToBottomBtn.style.display = 'flex';
+                    } else {
+                        if (scrollToBottomBtn) scrollToBottomBtn.style.display = 'none';
+                    }
+                }
+            }
+
+            window.addEventListener('scroll', handleScroll);
+            if (mainContent) {
+                mainContent.addEventListener('scroll', handleScroll);
+            }
+            
+            // Run once on mount
+            setTimeout(handleScroll, 100);
+
+            backToTopBtn.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (mainContent) {
+                    mainContent.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+
+            if (scrollToBottomBtn) {
+                scrollToBottomBtn.addEventListener('click', () => {
+                    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+                    if (mainContent) {
+                        mainContent.scrollTo({ top: mainContent.scrollHeight, behavior: 'smooth' });
+                    }
+                });
+            }
+        });
+    </script>
+
+    <!-- Import Cancel Confirmation Overlay (shared across all management import modals) -->
+    <div id="importCancelOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1100; align-items:center; justify-content:center;">
+        <div style="background:var(--card-bg, #fff); border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.22); padding:2rem; max-width:400px; width:90%; text-align:center;">
+            <div style="margin-bottom:1rem;">
+                <i data-lucide="alert-triangle" style="width:40px; height:40px; color:var(--warning, #d97706);"></i>
+            </div>
+            <h4 style="margin:0 0 0.5rem; font-size:1.1rem; color:var(--text);">Cancel Import?</h4>
+            <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1.5rem;">Are you sure you want to cancel? All selected data and preview progress will be discarded.</p>
+            <div style="display:flex; gap:0.75rem; justify-content:center;">
+                <button type="button" onclick="dismissCancelImport()" class="btn btn-secondary" style="flex:1;">Go Back</button>
+                <button type="button" onclick="confirmCancelImport()" class="btn" style="flex:1; background:var(--error, #dc2626); color:#fff;">Yes, Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete All Modal -->
+    <div id="deleteAllModal" class="modal">
+        <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); max-width: 500px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="color: var(--error);"><i data-lucide="alert-triangle" style="width: 24px; vertical-align: text-bottom; margin-right: 8px;"></i> Delete All Records</h3>
+                <button type="button" onclick="closeDeleteAllModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div style="background: #fee2e2; border: 1px solid #f87171; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                <p style="color: #b91c1c; font-weight: 700; margin-top: 0; font-size: 0.9375rem;">WARNING: IRREVERSIBLE ACTION</p>
+                <p style="color: #991b1b; font-size: 0.875rem; margin-bottom: 0;" id="deleteAllWarningText">
+                    You are about to permanently delete all records.
+                </p>
+            </div>
+            
+
+
+            <div id="deleteAllResult" style="display: none; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 600; text-align: center;"></div>
+            
+            <p id="deleteAllConfirmLabel" style="font-size: 0.875rem; color: #475569; margin-bottom: 0.5rem; font-weight: 600;">
+                To confirm, type <span style="user-select: all; font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: var(--error);">DELETE ALL</span> below:
+            </p>
+            <input type="text" id="deleteAllConfirmInput" class="form-input" autocomplete="off" style="margin-bottom: 1.5rem; font-family: monospace; font-size: 1rem; text-align: center; letter-spacing: 2px;" placeholder="Type here...">
+            
+            <div id="deleteAllActionContainer" style="display: flex; gap: 1rem;">
+                <button type="button" id="deleteAllConfirmBtn" class="btn btn-primary" style="flex: 1; background: var(--error); border-color: var(--error); opacity: 0.5; pointer-events: none;">
+                    <i data-lucide="trash-2" style="width: 16px;"></i> Confirm Deletion
+                </button>
+                <button type="button" id="deleteAllCancelBtn" onclick="closeDeleteAllModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+            </div>
+            <div id="deleteAllCloseContainer" style="display: none; text-align: center;">
+                <button type="button" onclick="closeDeleteAllModal(true)" class="btn btn-secondary" style="width: 100%;">Close & Refresh</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let deleteSuccessState = false;
+
+    function openDeleteAllModal(module, count) {
+        currentDeleteModule = module;
+        deleteSuccessState = false;
+        const countText = count > 0 ? count : 'all';
+        const displayMod = module.charAt(0).toUpperCase() + module.slice(1);
+        
+        document.getElementById('deleteAllWarningText').innerText = `You are about to permanently delete ${countText} ${displayMod} records across every department. This cannot be undone.`;
+        document.getElementById('deleteAllConfirmInput').value = '';
+        document.getElementById('deleteAllConfirmInput').style.display = 'block';
+        document.getElementById('deleteAllConfirmLabel').style.display = 'block';
+        document.getElementById('deleteAllResult').style.display = 'none';
+        
+        document.getElementById('deleteAllActionContainer').style.display = 'flex';
+        document.getElementById('deleteAllCloseContainer').style.display = 'none';
+        
+        const btn = document.getElementById('deleteAllConfirmBtn');
+        btn.style.opacity = '0.5';
+        btn.style.pointerEvents = 'none';
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="trash-2" style="width: 16px;"></i> Confirm Deletion`;
+        
+
+
+        document.getElementById('deleteAllModal').style.display = 'flex';
+        lucide.createIcons();
+    }
+
+    function closeDeleteAllModal(forceRefresh) {
+        if (document.getElementById('deleteAllConfirmBtn').disabled && !deleteSuccessState) return; // Prevent closing while processing
+        document.getElementById('deleteAllModal').style.display = 'none';
+        currentDeleteModule = null;
+        if (deleteSuccessState || forceRefresh) {
+            window.location.reload();
+        }
+    }
+
+    document.getElementById('deleteAllConfirmInput').addEventListener('input', function(e) {
+        const btn = document.getElementById('deleteAllConfirmBtn');
+        if (e.target.value === 'DELETE ALL') {
+            btn.style.opacity = '1';
+            btn.style.pointerEvents = 'auto';
+        } else {
+            btn.style.opacity = '0.5';
+            btn.style.pointerEvents = 'none';
+        }
+    });
+
+    document.getElementById('deleteAllConfirmBtn').addEventListener('click', function() {
+        if (!currentDeleteModule) return;
+        
+        const btn = this;
+        const confirmVal = document.getElementById('deleteAllConfirmInput').value;
+        
+        if (confirmVal !== 'DELETE ALL') return;
+        
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width: 16px;"></i> Deleting records, please wait...';
+        document.getElementById('deleteAllConfirmInput').disabled = true;
+        lucide.createIcons();
+        
+        fetch(`/admin/${currentDeleteModule}/delete_all`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ confirmation: confirmVal })
+        })
+        .then(r => r.json())
+        .then(data => {
+            const resDiv = document.getElementById('deleteAllResult');
+            resDiv.style.display = 'block';
+            if (data.success) {
+                deleteSuccessState = true;
+                resDiv.style.background = '#dcfce7';
+                resDiv.style.color = '#166534';
+                resDiv.style.border = '1px solid #86efac';
+                resDiv.innerHTML = `<i data-lucide="check-circle" style="width: 18px; vertical-align: text-bottom; margin-right: 6px;"></i> ${data.msg}`;
+                
+                document.getElementById('deleteAllConfirmInput').style.display = 'none';
+                document.getElementById('deleteAllConfirmLabel').style.display = 'none';
+                document.getElementById('deleteAllActionContainer').style.display = 'none';
+                document.getElementById('deleteAllCloseContainer').style.display = 'block';
+                lucide.createIcons();
+            } else {
+                resDiv.style.background = '#fee2e2';
+                resDiv.style.color = '#b91c1c';
+                resDiv.style.border = '1px solid #f87171';
+                resDiv.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; vertical-align: text-bottom; margin-right: 6px;"></i> ${data.error || 'Failed to delete records.'}`;
+                resetDeleteAllModalBtn();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            const resDiv = document.getElementById('deleteAllResult');
+            resDiv.style.display = 'block';
+            resDiv.style.background = '#fee2e2';
+            resDiv.style.color = '#b91c1c';
+            resDiv.style.border = '1px solid #f87171';
+            resDiv.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; vertical-align: text-bottom; margin-right: 6px;"></i> Network error occurred.`;
+            resetDeleteAllModalBtn();
+        });
+    });
+    
+    function resetDeleteAllModalBtn() {
+        const btn = document.getElementById('deleteAllConfirmBtn');
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="trash-2" style="width: 16px;"></i> Confirm Deletion`;
+        document.getElementById('deleteAllConfirmInput').disabled = false;
+        document.getElementById('deleteAllConfirmInput').value = '';
+        btn.style.opacity = '0.5';
+        btn.style.pointerEvents = 'none';
+        lucide.createIcons();
+    }
+
+        // ================================================================
+        // PAGE-LEVEL IMPORT OVERLAY (Option A — Overlay then Modal)
+        //
+        // When a supported file is dragged anywhere onto Teachers,
+        // Classrooms, Sections, or Subjects pages, a fullscreen indigo
+        // overlay appears with a contextual label. Dropping the file
+        // opens the existing import modal with the file pre-loaded.
+        //
+        // Purely additive — zero changes to any existing import logic,
+        // backend routes, or page templates.
+        // ================================================================
+        (function initPageImportOverlay() {
+
+            // --- Module → human-readable label map ---------------------
+            const PIO_MODULES = {
+                teachers:   'Drop Teacher File to Import',
+                classrooms: 'Drop Classroom File to Import',
+                sections:   'Drop Section File to Import',
+                subjects:   'Drop Subject File to Import'
+            };
+
+            // Valid file extensions (must match backend preview route)
+            const PIO_VALID_EXT = ['.xlsx', '.xls', '.csv'];
+
+            // --- Detect which module is active from the current URL ----
+            // Called at drop-time so it's always correct after SPA nav.
+            function getImportModule() {
+                const path = window.location.pathname.toLowerCase();
+                for (const mod of Object.keys(PIO_MODULES)) {
+                    if (path.includes('/admin/' + mod)) return mod;
+                }
+                return null;
+            }
+
+            // --- Build and inject the overlay element into <body> ------
+            // Placed outside #content so it persists across navigateTo().
+            const overlay = document.createElement('div');
+            overlay.id  = 'pageImportOverlay';
+            overlay.className = 'page-import-overlay page-import-overlay--hidden';
+            overlay.setAttribute('aria-hidden', 'true');
+            overlay.innerHTML = `
+                <div class="pio-card">
+                    <div class="pio-icon-wrap">
+                        <i data-lucide="upload-cloud" style="width:40px;height:40px;color:white;"></i>
+                    </div>
+                    <p class="pio-label" id="pioLabel">Drop File to Import</p>
+                    <p class="pio-hint">Supports .xlsx, .xls and .csv &nbsp;·&nbsp; Release to open preview</p>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+            if (window.lucide) lucide.createIcons();
+
+            // --- State -----------------------------------------------
+            let _pioDragCounter  = 0;
+            let _pioErrorTimeout = null;
+
+            // --- Show / hide helpers ----------------------------------
+            function pioShow(module) {
+                const label = document.getElementById('pioLabel');
+                if (label) label.textContent = PIO_MODULES[module] || 'Drop File to Import';
+                overlay.classList.remove('page-import-overlay--hidden', 'page-import-overlay--error');
+                overlay.classList.add('page-import-overlay--visible');
+                overlay.setAttribute('aria-hidden', 'false');
+                if (window.lucide) lucide.createIcons();
+            }
+
+            function pioHide() {
+                _pioDragCounter = 0;
+                if (_pioErrorTimeout) { clearTimeout(_pioErrorTimeout); _pioErrorTimeout = null; }
+                overlay.classList.remove('page-import-overlay--visible', 'page-import-overlay--error');
+                overlay.classList.add('page-import-overlay--hidden');
+                overlay.setAttribute('aria-hidden', 'true');
+            }
+
+            function pioShowError(message) {
+                const label = document.getElementById('pioLabel');
+                if (label) label.textContent = message;
+                overlay.classList.add('page-import-overlay--error');
+                // Auto-hide after 1.5s
+                _pioErrorTimeout = setTimeout(pioHide, 1500);
+            }
+
+            // --- Prevent browser from navigating to dropped files ------
+            // Must call preventDefault() on BOTH dragover and drop at
+            // the window level to fully suppress the default behavior.
+            window.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+            }, false);
+
+            // --- dragenter on document --------------------------------
+            // Fires when the dragged item enters any element on the page.
+            // Counter tracks nesting depth; overlay appears when it
+            // transitions from 0 → 1 (i.e., first entry into the window).
+            document.addEventListener('dragenter', (e) => {
+                e.preventDefault();
+
+                // Only act on supported import pages
+                const module = getImportModule();
+                if (!module) return;
+
+                _pioDragCounter++;
+                if (_pioDragCounter === 1) {
+                    pioShow(module);
+                }
+            }, false);
+
+            // --- dragleave on document --------------------------------
+            // Fires when the dragged item leaves any element.
+            // relatedTarget === null means the cursor left the browser
+            // window entirely, so we immediately hide the overlay.
+            document.addEventListener('dragleave', (e) => {
+                _pioDragCounter--;
+
+                // Cursor left the viewport — immediate hide
+                if (e.relatedTarget === null || e.relatedTarget === document.documentElement) {
+                    _pioDragCounter = 0;
+                    pioHide();
+                    return;
+                }
+
+                // Counter reached zero through normal element traversal
+                if (_pioDragCounter <= 0) {
+                    _pioDragCounter = 0;
+                    pioHide();
+                }
+            }, false);
+
+            // --- drop on document ------------------------------------
+            document.addEventListener('drop', (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                _pioDragCounter = 0;
+
+                const module = getImportModule();
+                if (!module) {
+                    pioHide();
+                    return;
+                }
+
+                const files = e.dataTransfer && e.dataTransfer.files;
+                if (!files || files.length === 0) {
+                    pioHide();
+                    return;
+                }
+
+                const file = files[0];
+                const nameLower = file.name.toLowerCase();
+                const isValid = PIO_VALID_EXT.some(ext => nameLower.endsWith(ext));
+
+                // --- Invalid file type --------------------------------
+                if (!isValid) {
+                    pioShowError('Invalid file type — use .xlsx, .xls or .csv');
+                    if (typeof showToast === 'function') {
+                        showToast('Invalid file type. Please drop an Excel or CSV file.', 'error');
+                    }
+                    return;
+                }
+
+                // --- Valid file: hide overlay, open modal, inject file -
+                pioHide();
+
+                // If the modal is not already open, open it.
+                // openImportModal() is defined in each page's <script>
+                // and calls resetImportModal() + sets display:flex.
+                const importModal = document.getElementById('importModal');
+                if (!importModal) return;
+
+                const modalAlreadyOpen = importModal.style.display === 'flex';
+                if (!modalAlreadyOpen) {
+                    if (typeof openImportModal === 'function') {
+                        openImportModal();
+                    } else {
+                        // Fallback: manually open (should never be needed)
+                        importModal.style.display = 'flex';
+                    }
+                }
+
+                // Wait for two animation frames to let:
+                //   1. The modal become visible (display:flex triggers MutationObserver)
+                //   2. initAllDropzones() to run and attach the .dz-icon-wrap / banner
+                // Then inject the file and call handleFileSelect().
+                const injectFile = () => {
+                    const fileInput = document.getElementById('importFile');
+                    if (!fileInput) return;
+
+                    // Inject file into the hidden file input via DataTransfer
+                    try {
+                        const dt = new DataTransfer();
+                        dt.items.add(file);
+                        fileInput.files = dt.files;
+                    } catch (err) {
+                        console.warn('[PIO] DataTransfer not supported:', err);
+                        return;
+                    }
+
+                    // Trigger existing handleFileSelect() — updates dropzone
+                    // text, step tracker, and preview button pulse.
+                    if (typeof handleFileSelect === 'function') {
+                        handleFileSelect(fileInput);
+                    }
+
+                    // Also put the dropzone into its visual success state
+                    const dropzone = document.querySelector('#importModal .import-dropzone');
+                    if (dropzone && typeof setDropzoneState === 'function') {
+                        const sizeKB = (file.size / 1024).toFixed(1);
+                        setDropzoneState(dropzone, 'success', `File ready: ${file.name} (${sizeKB} KB)`);
+                    }
+                };
+
+                // Give the MutationObserver + initAllDropzones() time to run.
+                // Two rAF + 80ms covers even slower devices comfortably.
+                requestAnimationFrame(() => {
+                    requestAnimationFrame(() => {
+                        setTimeout(injectFile, 80);
+                    });
+                });
+
+            }, false);
+
+        })(); // end initPageImportOverlay
+
+        // Guided Tutorial (Driver.js) - Refactored for global execution
+        window._isTourActive = false;
+
+        window.startTutorial = function() {
+            console.group('📘 Driver.js Initialization Setup');
+            console.log('✅ startTutorial() invoked.');
+
+            if (window._isTourActive) {
+                console.warn('⚠️ Tour is already active, ignoring request.');
+                console.groupEnd();
+                return;
+            }
+
+            // Validate Driver.js is loaded and globally accessible
+            if (typeof window.driver === 'undefined' || !window.driver.js || typeof window.driver.js.driver !== 'function') {
+                console.error('❌ Driver.js is not loaded. Global namespace window.driver.js.driver is missing.');
+                console.groupEnd();
+                alert("Tutorial system is currently loading or unavailable. Please try again in a moment.");
+                return;
+            }
+            console.log('✅ Driver.js loaded successfully from CDN.');
+            
+            window._isTourActive = true;
+
+            setTimeout(() => {
+                // Deterministic element resolver
+                const resolveElement = (selectors) => {
+                    if (!Array.isArray(selectors)) return null;
+                    for (let sel of selectors) {
+                        const el = document.querySelector(sel);
+                        if (el) return sel;
+                    }
+                    return null;
+                };
+
+                const path = window.location.pathname;
+                let phases = [];
+
+                if (path.includes('/admin/classrooms')) {
+                    phases = [
+                        {
+                            name: "Classroom Management Setup",
+                            steps: [
+                                { id: 'c-intro', selectors: ['.dashboard-header'], popover: { title: 'Manage Classrooms', description: 'This section allows you to regulate physical rooms, laboratories, and shared facilities used for scheduling.', side: 'bottom' } },
+                                { id: 'c-form', selectors: ['#addSection'], popover: { title: 'Register New Facility', description: 'Use this form to register a new room or facility in the system.', side: 'right' } },
+                                { id: 'c-name', selectors: ['input[name="name"]'], popover: { title: 'Room Name / Identifier', description: 'Enter the exact room name or identifier (e.g., Science Lab 101).', side: 'bottom' } },
+                                { id: 'c-type', selectors: ['select[name="room_type"]'], popover: { title: 'Facility Type', description: 'Select whether this is a Room, Laboratory, or other facility type.', side: 'bottom' } },
+                                { id: 'c-building', selectors: ['select[name="building"]'], popover: { title: 'Building / Wing Assignment', description: 'Assign the correct building or wing for scheduling separation.', side: 'bottom' } },
+                                { id: 'c-submit', selectors: ['#addClassroomForm button[type="submit"]'], popover: { title: 'Register Facility', description: 'Click here to save and register the new classroom or facility.', side: 'top' } },
+                                { id: 'c-actions', selectors: ['button[onclick="openImportModal()"]'], popover: { title: 'Data Management Actions', description: 'Use these tools to bulk manage classroom data.', side: 'bottom' } },
+                                { id: 'c-filters', selectors: ['#classroomSearchFilter'], popover: { title: 'Search & Filters', description: 'Quickly find classrooms using search and filter options.', side: 'bottom' } },
+                                { id: 'c-tables', selectors: ['#jhsClassroomCard', '#shsClassroomCard', 'form#bulkForm'], popover: { title: 'Facility Tables Overview', description: 'Classrooms are grouped by category for easier management and scheduling control.', side: 'top' } }
+                            ]
+                        }
+                    ];
+                } else if (path.includes('/admin/subjects')) {
+                    phases = [
+                        {
+                            name: "Subject Management Setup",
+                            steps: [
+                                { id: 's-intro', selectors: ['.dashboard-header'], popover: { title: 'Manage Subjects', description: 'This section allows you to define the academic curriculum, subject structure, and scheduling requirements for both JHS and SHS.', side: 'bottom' } },
+                                { id: 's-form', selectors: ['#addSection'], popover: { title: 'Academic Subject Registration', description: 'Use this form to create a new subject in the system.', side: 'right' } },
+                                { id: 's-name', selectors: ['input[name="name"]'], popover: { title: 'Subject Name', description: 'Enter the official subject name (e.g., Advanced Mathematics). This will be used in schedules and reports.', side: 'bottom' } },
+                                { id: 's-dept', selectors: ['select[name="department"]'], popover: { title: 'Department Selection', description: 'Assign whether this subject belongs to Junior High (JHS) or Senior High (SHS).', side: 'bottom' } },
+                                { id: 's-grade', selectors: ['select[name="grade_level"]'], popover: { title: 'Grade Level Assignment', description: 'Define which grade levels this subject applies to. This ensures proper scheduling distribution.', side: 'bottom' } },
+                                { id: 's-duration', selectors: ['input[name="duration_mins"]'], popover: { title: 'Duration', description: 'Set the duration of each class session in minutes (e.g., 60 mins).', side: 'bottom' } },
+                                { id: 's-sessions', selectors: ['input[name="meetings_per_week"]'], popover: { title: 'Weekly Meetings / Sessions', description: 'Specify how many times per week the subject should be scheduled.', side: 'bottom' } },
+                                { id: 's-lab', selectors: ['input[name="requires_lab"]'], popover: { title: 'Laboratory Requirement', description: 'Indicate whether this subject requires a laboratory or special facility.', side: 'top' } },
+                                { id: 's-submit', selectors: ['#addSubjectForm button[type="submit"]'], popover: { title: 'Register Subject', description: 'Click here to save and register the subject into the curriculum system.', side: 'top' } },
+                                { id: 's-actions', selectors: ['.filter-group-left'], popover: { title: 'Data Management Tools', description: 'Use these tools for bulk importing or clearing subject records.', side: 'bottom' } },
+                                { id: 's-filters', selectors: ['.filter-bar-container'], popover: { title: 'Search & Filters', description: 'Quickly locate subjects by name, grade level, department, or track.', side: 'bottom' } },
+                                { id: 's-tables', selectors: ['form#bulkForm'], popover: { title: 'Curriculum Tables Overview', description: 'Subjects are grouped by curriculum level for better organization and scheduling clarity.', side: 'top' } }
+                            ]
+                        }
+                    ];
+                } else if (path.includes('/admin/teachers')) {
+                    phases = [
+                        {
+                            name: "Teacher Management Setup",
+                            steps: [
+                                { id: 't-intro', selectors: ['.dashboard-header'], popover: { title: 'Manage Teachers', description: 'This section allows you to add, configure, and manage faculty members, teaching loads, and subject expertise.', side: 'bottom' } },
+                                { id: 't-form', selectors: ['#addSection'], popover: { title: 'Register New Teacher', description: 'Use this form to register a new teacher into the system.', side: 'right' } },
+                                { id: 't-name', selectors: ['input[name="name"]'], popover: { title: 'Full Name', description: 'Enter the complete name of the teacher for identification in schedules and records.', side: 'bottom' } },
+                                { id: 't-dept', selectors: ['select[name="department"]'], popover: { title: 'Department Selection', description: 'Assign whether the teacher belongs to Junior High (JHS) or Senior High (SHS).', side: 'bottom' } },
+                                { id: 't-hours', selectors: ['input[name="max_hours_per_day"]'], popover: { title: 'Max Hours per Day', description: 'Defines the maximum teaching load a teacher can handle per day, used for scheduling constraints.', side: 'bottom' } },
+                                { id: 't-stay', selectors: ['input[name="stay_window_hours"]'], popover: { title: 'Stay Window', description: 'Defines how long a teacher can stay available in the school schedule window.', side: 'bottom' } },
+                                { id: 't-avail', selectors: ['input[name="preferred_days"]'], popover: { title: 'Role Type / Availability Plan', description: 'Defines teacher type and scheduling availability rules.', side: 'top' } },
+                                { id: 't-grade', selectors: ['input[name="grade_levels"]'], popover: { title: 'Grade Level Assignment', description: 'Assign which grade levels the teacher is allowed to handle (JHS 7–10, SHS 11–12).', side: 'top' } },
+                                { id: 't-subj', selectors: ['input[name="subjects"]'], popover: { title: 'Subject Expertise', description: 'Select subject expertise to match teachers with appropriate classes. This is essential for AI scheduling accuracy.', side: 'top' } },
+                                { id: 't-submit', selectors: ['#addTeacherForm button[type="submit"]'], popover: { title: 'Confirm Registration', description: 'Click here to save and register the teacher profile into the system.', side: 'top' } },
+                                { id: 't-actions', selectors: ['.filter-group-left'], popover: { title: 'Data Management Tools', description: 'Use these tools for bulk teacher management and configuration updates.', side: 'bottom' } },
+                                { id: 't-filters', selectors: ['.filter-bar-container'], popover: { title: 'Search & Filters', description: 'Quickly locate teachers by grade level, department, or status.', side: 'bottom' } },
+                                { id: 't-tables', selectors: ['form#bulkForm'], popover: { title: 'Faculty Tables Overview', description: 'Teachers are grouped by school level for easier management of teaching loads and assignments.', side: 'top' } }
+                            ]
+                        }
+                    ];
+                } else if (path.includes('/admin/sections')) {
+                    phases = [
+                        {
+                            name: "Section Management Setup",
+                            steps: [
+                                { id: 'sec-intro', selectors: ['.dashboard-header'], popover: { title: 'Manage Sections', description: 'This section allows you to configure class groups, grade levels, and academic tracks for scheduling organization.', side: 'bottom' } },
+                                { id: 'sec-tracks', selectors: ['button[onclick*="manageTracksModal"]'], popover: { title: 'Manage Tracks', description: 'Use this to define or organize academic tracks used by Senior High or specialized programs.', side: 'bottom' } },
+                                { id: 'sec-form', selectors: ['#addSection'], popover: { title: 'Register New Class Section', description: 'This form is used to create a new class section in the system.', side: 'right' } },
+                                { id: 'sec-name', selectors: ['input[name="name"]'], popover: { title: 'Section Name', description: 'Enter the official section name (e.g., 10-A Diamond). This will be used in schedules and reports.', side: 'bottom' } },
+                                { id: 'sec-dept', selectors: ['select[name="department"]'], popover: { title: 'Department Selection', description: 'Assign whether the section belongs to Junior High (JHS) or Senior High (SHS).', side: 'bottom' } },
+                                { id: 'sec-grade', selectors: ['select[name="grade_level"]'], popover: { title: 'Grade Level Selection', description: 'Define the grade level assigned to this section (e.g., Grade 7, Grade 10).', side: 'bottom' } },
+                                { id: 'sec-adviser', selectors: ['select[name="adviser_id"]'], popover: { title: 'Assigned Adviser', description: 'Optionally assign a class adviser responsible for this section.', side: 'bottom' } },
+                                { id: 'sec-room', selectors: ['select[name="room_id"]'], popover: { title: 'Home Room / Base Room', description: 'Assign the default classroom or laboratory for this section. This helps optimize scheduling placement.', side: 'top' } },
+                                { id: 'sec-priority', selectors: ['input[name="is_section_a"]'], popover: { title: 'Section Priority', description: 'Set scheduling priority for this section. Higher priority sections may be scheduled first during AI scheduling.', side: 'top' } },
+                                { id: 'sec-submit', selectors: ['#addSectionForm button[type="submit"]'], popover: { title: 'Save Section', description: 'Click here to register the section into the system.', side: 'top' } },
+                                { id: 'sec-actions', selectors: ['.filter-group-left'], popover: { title: 'Data Management Tools', description: 'Use these tools for bulk section management and cleanup.', side: 'bottom' } },
+                                { id: 'sec-filters', selectors: ['.filter-group-right'], popover: { title: 'Search & Filters', description: 'Quickly locate sections by grade level, department, or status.', side: 'bottom' } },
+                                { id: 'sec-tables', selectors: ['form#bulkForm'], popover: { title: 'Section Tables Overview', description: 'Sections are grouped by Junior High and Senior High for structured scheduling organization, including adviser and room assignments.', side: 'top' } }
+                            ]
+                        }
+                    ];
+                } else if (path.includes('/teacher')) {
+                    phases = [
+                        {
+                            name: "Teacher Dashboard Overview",
+                            steps: [
+                                { id: 'td-intro', selectors: ['.dashboard-header'], popover: { title: 'Teacher Dashboard', description: 'Welcome! This dashboard gives you a complete view of your teaching load, advisory sections, and class schedule.', side: 'bottom' } },
+                                { id: 'td-nav-dash', selectors: ['.sidebar-nav a[href="/teacher"]', '.sidebar-nav a[href="/teacher_dashboard"]'], popover: { title: 'Navigation: Dashboard', description: 'Return to this main overview anytime by clicking here.', side: 'right' } },
+                                { id: 'td-nav-sec', selectors: ['.sidebar-nav a[href*="change_password"]'], popover: { title: 'Navigation: Security', description: 'Manage your account password and security settings.', side: 'right' } },
+                                { id: 'td-nav-logout', selectors: ['a[href="/logout"]'], popover: { title: 'Navigation: Logout', description: 'Securely log out when you are done.', side: 'right' } },
+                                { id: 'td-overview', selectors: ['#teach-overview-card'], popover: { title: 'Workload Overview', description: 'Review your total handled subjects, work days, and your teaching load vs. maximum allowed hours.', side: 'right' } },
+                                { id: 'td-advisees', selectors: ['#teach-advisees-card'], popover: { title: 'My Advisees', description: 'View the specific sections assigned to you for advisory, along with their grade and track.', side: 'right' } },
+                                { id: 'td-handled', selectors: ['#teach-handled-card'], popover: { title: 'Handled Sections', description: 'This table lists all the sections where you are assigned as a subject teacher. It displays "No handled sections found" if none exist.', side: 'left' } },
+                                { id: 'td-timetable', selectors: ['#teach-timetable-card'], popover: { title: 'Class Schedule / Timetable', description: 'Your official weekly timetable is generated here. It includes all class sessions, breaks, and room assignments in a full grid view.', side: 'top' } }
+                            ]
+                        }
+                    ];
+                } else {
+                    phases = [
+                        {
+                            name: "Phase 1: Navigation Overview",
+                            steps: [
+                                { id: 'p1-welcome', popover: { title: 'Phase 1: Navigation', description: 'Welcome to the system! Let\'s get familiar with the sidebar navigation first.' } },
+                                { id: 'nav-dashboard', selectors: ['.sidebar-nav a[href="/admin/dashboard"]'], popover: { title: 'Dashboard', description: 'Return to the main command center at any time.', side: 'right' } },
+                                { id: 'nav-classrooms', selectors: ['.sidebar-nav a[href="/admin/classrooms"]'], popover: { title: 'Classrooms', description: 'Manage physical rooms and learning spaces.', side: 'right' } },
+                                { id: 'nav-subjects', selectors: ['.sidebar-nav a[href="/admin/subjects"]'], popover: { title: 'Subjects', description: 'Define the curriculum and subjects offered.', side: 'right' } },
+                                { id: 'nav-teachers', selectors: ['.sidebar-nav a[href="/admin/teachers"]'], popover: { title: 'Teachers', description: 'Manage faculty profiles, shifts, and advisory assignments.', side: 'right' } },
+                                { id: 'nav-sections', selectors: ['.sidebar-nav a[href="/admin/sections"]'], popover: { title: 'Sections', description: 'Organize student groups, tracks, and homerooms.', side: 'right' } },
+                                { id: 'nav-setup', selectors: ['.sidebar-nav a[href="/admin/setup"]'], popover: { title: 'AI Scheduling', description: 'The core engine: configure constraints and generate timetables here.', side: 'right' } },
+                                { id: 'nav-settings', selectors: ['.sidebar-nav a[href="/admin/settings"]'], popover: { title: 'System Settings', description: 'Adjust shift timings, break durations, and other global parameters.', side: 'right' } },
+                                { id: 'nav-access', selectors: ['.sidebar-nav a[href="/admin/change_password"]'], popover: { title: 'Access Management', description: 'Manage user credentials and reset passwords.', side: 'right' } },
+                                { id: 'nav-logs', selectors: ['.sidebar-nav a[href="/admin/activity_logs"]'], popover: { title: 'Activity Logs', description: 'Audit trail of system actions and data imports.', side: 'right' } },
+                                { id: 'nav-logout', selectors: ['a[href="/logout"]'], popover: { title: 'Logout', description: 'Securely sign out of your account when finished.', side: 'right' } }
+                            ]
+                        },
+                        {
+                            name: "Phase 2: Dashboard Overview",
+                            steps: [
+                                { id: 'p2-intro', popover: { title: 'Phase 2: Dashboard', description: 'Next, let\'s explore the main dashboard widgets and data overviews.' } },
+                                { id: 'super-admin-badge', selectors: ['.dashboard-header > div:nth-child(2)'], popover: { title: 'Role Status', description: 'Shows your current elevated privileges.', side: 'left' } },
+                                { id: 'stats', selectors: ['.stats-grid'], popover: { title: 'Statistics Overview', description: 'Quickly see the total count of registered entities at a glance.', side: 'bottom' } },
+                                { id: 'advisees', selectors: ['.teacher-2col-grid .card:first-child'], popover: { title: 'My Advisees', description: 'View and manage the sections you are directly advising.', side: 'right' } },
+                                { id: 'handled', selectors: ['.teacher-2col-grid .card:last-child'], popover: { title: 'Handled Sections', description: 'Access the list of all sections where you teach a subject.', side: 'left' } }
+                            ]
+                        },
+                        {
+                            name: "Phase 3: System Tools",
+                            steps: [
+                                { id: 'p3-intro', popover: { title: 'Phase 3: Tools & Actions', description: 'Finally, let\'s look at the functional tools and data actions available here.' } },
+                                { id: 'ai-scheduler-card', selectors: ['.page-container a[href="/admin/setup"]'], popover: { title: 'AI Scheduler (Action)', description: 'Quick action to jump straight into generating timetables.', side: 'right' } },
+                                { id: 'settings-card', selectors: ['.page-container a[href="/admin/settings"]'], popover: { title: 'System Configuration (Action)', description: 'Quick action to adjust global school scheduling parameters.', side: 'right' } },
+                                { id: 'access-card', selectors: ['.page-container a[href="/admin/change_password"]'], popover: { title: 'Access Management (Action)', description: 'Quick action for user management tasks.', side: 'right' } },
+                                { id: 'import', selectors: ['#openImportModalBtn', '.import-dropzone'], popover: { title: 'Import Data', description: 'Upload your Excel or CSV datasets to populate the system.', side: 'left' } },
+                                { id: 'filters', selectors: ['.filter-group-right'], popover: { title: 'Data Filters', description: 'Use these to quickly narrow down the list by Department or Grade.', side: 'bottom' } },
+                                { id: 'timetable', selectors: ['#timetableWrapper', '.card .table-wrapper'], popover: { title: 'Class Schedule', description: 'Your active timetable will be displayed here once generated.', side: 'top' } },
+                                { id: 'schedule-panel', selectors: ['details.schedule-item:first-child'], popover: { title: 'Timetable Panel', description: 'Expand any panel to see its full weekly schedule grid and export options.', side: 'right' } }
+                            ]
+                        }
+                    ];
+                }
+
+                const rawSteps = [];
+                console.log('✅ Generating steps based on current DOM state...');
+                
+                phases.forEach(phase => {
+                    const compiledSteps = [];
+                    phase.steps.forEach(step => {
+                        if (!step.selectors) {
+                            compiledSteps.push({ popover: step.popover });
+                            return;
+                        }
+                        const resolvedSelector = resolveElement(step.selectors);
+                        if (resolvedSelector) {
+                            compiledSteps.push({ element: resolvedSelector, popover: step.popover });
+                        }
+                    });
+                    if (compiledSteps.length > 1) {
+                        rawSteps.push(...compiledSteps);
+                    }
+                });
+
+                // Always inject a final completion step — applied globally to every tour
+                const _finalStep = { popover: { title: 'Tutorial Complete', description: 'You have successfully learned how to use this module.' } };
+
+                if (rawSteps.length === 0) {
+                    rawSteps.push({ popover: { title: 'Tour Unavailable', description: 'There are no interactive tutorial steps available for this specific page.' } });
+                } else {
+                    rawSteps.push(_finalStep);
+                }
+
+                console.log('✅ Final Validated Steps Array:', rawSteps);
+
+                try {
+                    // Safe execution wrapper to support driver.js v1 API explicitly
+                    const driverObj = window.driver.js.driver({
+                        showProgress: true,
+                        animate: true,
+                        steps: rawSteps,
+                        onDestroyed: () => {
+                            window._isTourActive = false;
+                        }
+                    });
+                    
+                    const originalDestroy = driverObj.destroy;
+                    driverObj.destroy = function() {
+                        window._isTourActive = false;
+                        if (originalDestroy) originalDestroy.apply(this, arguments);
+                    };
+
+                    console.log('✅ Executing driverObj.drive()...');
+                    driverObj.drive();
+                } catch (e) {
+                    console.error('❌ Critical failure during Driver.js rendering engine:', e);
+                    window._isTourActive = false;
+                }
+                
+                console.groupEnd();
+            }, 150);
+        };
+
+        // Attach globally available listener for TLE batch modal
+        document.addEventListener('click', function(e) {
+            // Open modal (from either the button or the icon)
+            const openBtn = e.target.closest('.view-specializations-btn') || e.target.closest('.tle-icon-badge');
+            if (openBtn) {
+                e.preventDefault();
+                console.log('TLE Modal opened via event delegation');
+                let container = openBtn.closest('td') || openBtn.parentElement.parentElement;
+                let modal = container.querySelector('.tle-modal');
+                if (modal) {
+                    modal._originalParent = modal.parentElement;
+                    document.body.appendChild(modal);
+                    modal.style.display = 'flex';
+                }
+            }
+
+            // Close modal (clicking X button, or clicking the modal wrapper backdrop itself)
+            const closeBtn = e.target.closest('.tle-close-btn');
+            const isBackdropClick = e.target.classList.contains('tle-modal');
+            
+            if (closeBtn || isBackdropClick) {
+                if (closeBtn) e.preventDefault();
+                console.log('TLE Modal closed via event delegation');
+                let modal = e.target.closest('.tle-modal');
+                if (!modal && closeBtn) {
+                    let container = closeBtn.closest('td') || closeBtn.parentElement.parentElement.parentElement.parentElement;
+                    modal = container.querySelector('.tle-modal');
+                }
+                if (modal) {
+                    modal.style.display = 'none';
+                    if (modal._originalParent) {
+                        modal._originalParent.appendChild(modal);
+                    }
+                }
+            }
+
+            const btn = e.target.closest('#startTutorialBtn');
+            if (btn) {
+                e.preventDefault();
+                console.log('🔘 Button clicked! Firing window.startTutorial()...');
+                window.startTutorial();
+            }
+        });
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</body>
+
+</html>

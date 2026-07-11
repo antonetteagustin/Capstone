@@ -1,0 +1,608 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">System Configuration</h1>
+        <p style="color: var(--text-muted); font-size: 1.125rem;">Global school settings, shifts, and special scheduling overrides.</p>
+    </div>
+</div>
+
+<form id="settingsForm" action="{{ url_for('admin_settings') }}" method="POST">
+    <!-- Top Tab Navigation -->
+    <div style="display: flex; gap: 1rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; overflow-x: auto; padding-bottom: 0.5rem;">
+        <button type="button" class="tab-btn active" onclick="switchTab('tab-profile')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid var(--primary); color: var(--primary);">Institution Profile</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-scheduling')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);">Scheduling</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-shifts')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);">Shift Assignments</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-special')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);">Special Modes (JHS & SHS)</button>
+    </div>
+
+    <!-- Tab Contents -->
+    <div id="tab-profile" class="tab-content" style="display: block;">
+    <!-- General Information Section -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
+            <i data-lucide="info" style="width: 20px; color: var(--primary);"></i> Institution Profile
+        </h3>
+        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Official School Name</label>
+                <input type="text" name="school_name" value="{{ settings.get('school_name', 'Andres M. Luciano High School') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 1rem;" {% if current_user_department() != 'ALL' %}disabled{% endif %}>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Displayed on login, headers, and all official reports.</p>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">S.Y.</label>
+                <input type="text" name="school_year" value="{{ settings.get('school_year', '') }}" placeholder="e.g. 2024-2025" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 1rem;" {% if current_user_department() != 'ALL' %}disabled{% endif %}>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Format: YYYY-YYYY</p>
+            </div>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">JHS Standard Weekly Teaching Load (minutes)</label>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="number" name="jhs_standard_weekly_load" value="{{ settings.get('jhs_standard_weekly_load', '1800') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 1rem;" {% if current_user_department() != 'ALL' and current_user_department() != 'JHS' %}disabled{% endif %}>
+                    <span style="font-size: 0.875rem; color: var(--text-muted);">mins</span>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Global benchmark for JHS.</p>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">SHS Standard Weekly Teaching Load (minutes)</label>
+                <div style="display: flex; align-items: center; gap: 0.5rem;">
+                    <input type="number" name="shs_standard_weekly_load" value="{{ settings.get('shs_standard_weekly_load', '1800') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; font-family: inherit; font-size: 1rem;" {% if current_user_department() != 'ALL' and current_user_department() != 'SHS' %}disabled{% endif %}>
+                    <span style="font-size: 0.875rem; color: var(--text-muted);">mins</span>
+                </div>
+                <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Global benchmark for SHS.</p>
+            </div>
+        </div>
+    </div>
+    </div> <!-- End Tab Profile -->
+
+    <div id="tab-scheduling" class="tab-content" style="display: none;">
+    <!-- Active Days Section -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 1rem; display: flex; align-items: center; gap: 0.75rem;">
+            <i data-lucide="calendar" style="width: 20px; color: var(--secondary);"></i> Operational Calendar
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">Select days available for schedule allocation.</p>
+        
+        <div style="display: flex; gap: 1rem; flex-wrap: wrap; background: var(--bg-main); padding: 1.25rem; border-radius: 16px;">
+            {% set active_days = settings.get('active_days', 'Monday,Tuesday,Wednesday,Thursday,Friday').split(',') %}
+            {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] %}
+                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; background: white; padding: 0.75rem 1.25rem; border: 1px solid var(--border); border-radius: 12px; transition: var(--transition); flex: 1; min-width: 140px; justify-content: center;">
+                    <input type="checkbox" name="active_days" value="{{ day }}" {{ 'checked' if day in active_days }} style="width: 20px; height: 20px; accent-color: var(--primary);" {% if current_user_department() != 'ALL' %}disabled{% endif %}> 
+                    <span style="font-weight: 700; font-size: 0.875rem;">{{ day }}</span>
+                </label>
+            {% endfor %}
+        </div>
+    </div>
+    </div> <!-- End Tab Scheduling -->
+
+    <div id="tab-special" class="tab-content" style="display: none;">
+    <!-- Special Schedule Overrides -->
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem; margin-bottom: 2rem;">
+        <!-- JHS Special -->
+        <div class="card" style="border-top: 4px solid #10b981;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="color: #047857; margin: 0;"><i data-lucide="stars" style="width: 20px; vertical-align: middle;"></i> JHS Special Mode</h3>
+                <label class="switch-premium">
+                    <input type="checkbox" name="jhs_special_enabled" value="yes" {{ 'checked' if settings.get('jhs_special_enabled') == 'yes' }} {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.75rem;">Target Days</label>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    {% set j_days = settings.get('jhs_special_days', 'Friday').split(',') %}
+                    {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] %}
+                        <label style="font-size: 0.75rem; font-weight: 600; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <input type="checkbox" name="jhs_special_days" value="{{ day }}" {{ 'checked' if day in j_days }} style="accent-color: #10b981;" {% if current_user_department() == 'SHS' %}disabled{% endif %}> {{ day[:3] }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #1e40af; margin-bottom: 0.5rem;">AM Shift Start</label>
+                    <input type="time" name="jhs_special_am_start" value="{{ settings.get('jhs_special_am_start', '07:00') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #1e40af; margin-bottom: 0.5rem;">AM Shift End</label>
+                    <input type="time" name="jhs_special_am_end" value="{{ settings.get('jhs_special_am_end', '12:15') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #9a3412; margin-bottom: 0.5rem;">PM Shift Start</label>
+                    <input type="time" name="jhs_special_pm_start" value="{{ settings.get('jhs_special_pm_start', '12:15') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #9a3412; margin-bottom: 0.5rem;">PM Shift End</label>
+                    <input type="time" name="jhs_special_pm_end" value="{{ settings.get('jhs_special_pm_end', '17:30') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">Global Duration</label>
+                    <input type="number" name="jhs_special_duration" value="{{ settings.get('jhs_special_duration', '40') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">Mode Position</label>
+                    <select name="jhs_special_position" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                        <option value="first" {{ 'selected' if settings.get('jhs_special_position') == 'first' }}>Start of Day</option>
+                        <option value="last" {{ 'selected' if settings.get('jhs_special_position') == 'last' }}>End of Day</option>
+                        <option value="random" {{ 'selected' if settings.get('jhs_special_position') == 'random' }}>Random</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Global JHS Special Break settings hidden; configured per-grade instead -->
+
+            <div>
+                <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">Injected Template Subject</label>
+                <input type="text" name="jhs_special_extra_subject" value="{{ settings.get('jhs_special_extra_subject', 'Homeroom') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 1rem;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                <select name="jhs_special_teacher" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                    <option value="none" {{ 'selected' if settings.get('jhs_special_teacher') == 'none' }}>None / No Teacher Required</option>
+                    <option value="adviser" {{ 'selected' if settings.get('jhs_special_teacher', 'adviser') == 'adviser' }}>Section Adviser</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- SHS Special -->
+        <div class="card" style="border-top: 4px solid #a855f7;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="color: #7e22ce; margin: 0;"><i data-lucide="sparkles" style="width: 20px; vertical-align: middle;"></i> SHS Special Mode</h3>
+                <label class="switch-premium purple">
+                    <input type="checkbox" name="shs_special_enabled" value="yes" {{ 'checked' if settings.get('shs_special_enabled') == 'yes' }} {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                    <span class="slider"></span>
+                </label>
+            </div>
+            
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.75rem;">Target Days</label>
+                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                    {% set s_days = settings.get('shs_special_days', 'Friday').split(',') %}
+                    {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] %}
+                        <label style="font-size: 0.75rem; font-weight: 600; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <input type="checkbox" name="shs_special_days" value="{{ day }}" {{ 'checked' if day in s_days }} style="accent-color: #a855f7;" {% if current_user_department() == 'JHS' %}disabled{% endif %}> {{ day[:3] }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #7e22ce; margin-bottom: 0.5rem;">Day Start Window</label>
+                    <input type="time" name="shs_special_start" value="{{ settings.get('shs_special_start', '07:30') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: #7e22ce; margin-bottom: 0.5rem;">Day End Window</label>
+                    <input type="time" name="shs_special_end" value="{{ settings.get('shs_special_end', '15:30') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">Global Duration</label>
+                    <input type="number" name="shs_special_duration" value="{{ settings.get('shs_special_duration', '40') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">Mode Position</label>
+                    <select name="shs_special_position" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                        <option value="first" {{ 'selected' if settings.get('shs_special_position') == 'first' }}>Start of Day</option>
+                        <option value="last" {{ 'selected' if settings.get('shs_special_position') == 'last' }}>End of Day</option>
+                        <option value="random" {{ 'selected' if settings.get('shs_special_position') == 'random' }}>Random</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Global SHS Special Break settings hidden; configured per-grade instead -->
+
+            <div>
+                <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); margin-bottom: 0.5rem;">Injected Template Subject</label>
+                <input type="text" name="shs_special_extra_subject" value="{{ settings.get('shs_special_extra_subject', 'Homeroom') }}" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 1rem;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                <select name="shs_special_teacher" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                    <option value="none" {{ 'selected' if settings.get('shs_special_teacher') == 'none' }}>None / No Teacher Required</option>
+                    <option value="adviser" {{ 'selected' if settings.get('shs_special_teacher', 'adviser') == 'adviser' }}>Section Adviser</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grade-Specific Special Breaks Header -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0; margin-bottom: -0.5rem;">
+        <h3 style="color: #047857; margin: 0; display: flex; align-items: center; gap: 0.75rem;">
+            <i data-lucide="coffee" style="width: 20px;"></i> Grade-Specific Special Breaks
+        </h3>
+        <button type="button" onclick="copyNormalBreaksToSpecial()" style="padding: 0.5rem 1rem; background: white; border: 1px solid var(--border); border-radius: 8px; font-size: 0.8125rem; font-weight: 600; cursor: pointer; color: var(--text-main); display: flex; align-items: center; gap: 0.5rem; transition: background 0.2s; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+            <i data-lucide="copy" style="width: 14px; height: 14px;"></i> Copy Normal Breaks to Special
+        </button>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 2rem; margin-top: 1.5rem;">
+        
+        <!-- JHS Grade-Specific Special Breaks -->
+        <div style="background: var(--bg-main); padding: 1.5rem; border-radius: 16px; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h4 style="margin: 0; color: #047857;">JHS Special Breaks</h4>
+                <span style="font-size: 0.8125rem; color: var(--text-muted);">Grades 7–10</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-content: start; flex-grow: 1;">
+                {% for g in [7, 8, 9, 10] %}
+                <div style="background: white; border: 1px solid var(--border); padding: 1rem; border-radius: 12px;">
+                    <h5 style="margin-top: 0; margin-bottom: 1rem; color: var(--text-main); font-size: 0.875rem;">Grade {{ g }}</h5>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Start</label>
+                            <input type="time" name="grade_{{ g }}_special_break_start" value="{{ settings.get('grade_' ~ g ~ '_special_break_start', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">End</label>
+                            <input type="time" name="grade_{{ g }}_special_break_end" value="{{ settings.get('grade_' ~ g ~ '_special_break_end', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- SHS Grade-Specific Special Breaks -->
+        <div style="background: var(--bg-main); padding: 1.5rem; border-radius: 16px; display: flex; flex-direction: column;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h4 style="margin: 0; color: #047857;">SHS Special Breaks</h4>
+                <span style="font-size: 0.8125rem; color: var(--text-muted);">Grades 11–12</span>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-content: start; flex-grow: 1;">
+                {% for g in [11, 12] %}
+                <div style="background: white; border: 1px solid var(--border); padding: 1rem; border-radius: 12px;">
+                    <h5 style="margin-top: 0; margin-bottom: 1rem; color: var(--text-main); font-size: 0.875rem;">Grade {{ g }}</h5>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Start</label>
+                            <input type="time" name="grade_{{ g }}_special_break_start" value="{{ settings.get('grade_' ~ g ~ '_special_break_start', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">End</label>
+                            <input type="time" name="grade_{{ g }}_special_break_end" value="{{ settings.get('grade_' ~ g ~ '_special_break_end', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                <h5 style="margin-top: 0; margin-bottom: 1rem; color: var(--text-main); font-size: 0.875rem;">SHS Lunch Break</h5>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                    <div>
+                        <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Lunch Start</label>
+                        <input type="time" name="shs_special_lunch_start" value="{{ settings.get('shs_special_lunch_start', '12:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Lunch End</label>
+                        <input type="time" name="shs_special_lunch_end" value="{{ settings.get('shs_special_lunch_end', '13:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+        
+        <script>
+        function copyNormalBreaksToSpecial() {
+            const grades = [7, 8, 9, 10, 11, 12];
+            grades.forEach(g => {
+                const normStart = document.querySelector(`input[name="grade_${g}_break_start"]`);
+                const normEnd = document.querySelector(`input[name="grade_${g}_break_end"]`);
+                const specStart = document.querySelector(`input[name="grade_${g}_special_break_start"]`);
+                const specEnd = document.querySelector(`input[name="grade_${g}_special_break_end"]`);
+                
+                if(normStart && specStart && !specStart.disabled) specStart.value = normStart.value;
+                if(normEnd && specEnd && !specEnd.disabled) specEnd.value = normEnd.value;
+            });
+        }
+        </script>
+    </div>
+    <!-- End Tab Special -->
+
+    <div id="tab-shifts" class="tab-content" style="display: none;">
+    <div class="card" style="margin-bottom: 2rem;">
+        <h3 style="margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem;">
+            <i data-lucide="clock" style="width: 20px; color: var(--error);"></i> Shift Assignments
+        </h3>
+
+        <!-- JHS AM Shift -->
+        <div style="background: var(--bg-main); padding: 1.5rem; border-radius: 16px; margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h4 style="margin: 0; color: #1e40af;">JHS Morning (AM) Shift</h4>
+                <div style="display: flex; gap: 1rem;">
+                    {% for g in [7, 8, 9, 10] %}
+                        <label style="font-size: 0.8125rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <input type="checkbox" name="jhs_am_grade_{{ g }}" {{ 'checked' if settings.get('jhs_am_grade_' ~ g) }} style="accent-color: #1e40af;" {% if current_user_department() == 'SHS' %}disabled{% endif %}> G{{ g }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Start</label>
+                    <input type="time" name="jhs_am_start" value="{{ settings.get('jhs_am_start', '06:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">End</label>
+                    <input type="time" name="jhs_am_end" value="{{ settings.get('jhs_am_end', '12:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+                <!-- Global break settings hidden; configured per-grade instead -->
+            </div>
+        </div>
+
+        <!-- JHS PM Shift -->
+        <div style="background: var(--bg-main); padding: 1.5rem; border-radius: 16px; margin-bottom: 1.5rem;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h4 style="margin: 0; color: #9a3412;">JHS Afternoon (PM) Shift</h4>
+                <div style="display: flex; gap: 1rem;">
+                    {% for g in [7, 8, 9, 10] %}
+                        <label style="font-size: 0.8125rem; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 4px;">
+                            <input type="checkbox" name="jhs_pm_grade_{{ g }}" {{ 'checked' if settings.get('jhs_pm_grade_' ~ g) }} style="accent-color: #9a3412;" {% if current_user_department() == 'SHS' %}disabled{% endif %}> G{{ g }}
+                        </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Start</label>
+                    <input type="time" name="jhs_pm_start" value="{{ settings.get('jhs_pm_start', '12:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">End</label>
+                    <input type="time" name="jhs_pm_end" value="{{ settings.get('jhs_pm_end', '18:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                </div>
+                <!-- Global break settings hidden; configured per-grade instead -->
+            </div>
+        </div>
+
+        <!-- SHS Integrated Shift -->
+        <div style="background: white; border: 2px solid var(--border); padding: 1.5rem; border-radius: 16px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h4 style="margin: 0; color: #7e22ce;">SHS Integrated Shift (Whole Day)</h4>
+            </div>
+
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Day Start</label>
+                    <input type="time" name="shs_start" value="{{ settings.get('shs_start', '07:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Day End</label>
+                    <input type="time" name="shs_end" value="{{ settings.get('shs_end', '17:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                </div>
+                <!-- SHS Break hidden; configured per-grade instead -->
+            </div>
+        </div>
+
+        <!-- Grade-Specific Breaks -->
+        <div style="display: flex; flex-direction: column; gap: 2rem; margin-top: 1.5rem;">
+            
+            <!-- JHS Grade-Specific Breaks -->
+            <div style="background: var(--bg-main); padding: 1.5rem; border-radius: 16px; display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h4 style="margin: 0; color: #047857;">JHS Grade-Specific Breaks</h4>
+                    <span style="font-size: 0.8125rem; color: var(--text-muted);">Replaces global breaks</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-content: start; flex-grow: 1;">
+                    {% for g in [7, 8, 9, 10] %}
+                    <div style="background: white; border: 1px solid var(--border); padding: 1rem; border-radius: 12px;">
+                        <h5 style="margin-top: 0; margin-bottom: 1rem; color: var(--text-main); font-size: 0.875rem;">Grade {{ g }}</h5>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                            <div>
+                                <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Start</label>
+                                <input type="time" name="grade_{{ g }}_break_start" value="{{ settings.get('grade_' ~ g ~ '_break_start', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">End</label>
+                                <input type="time" name="grade_{{ g }}_break_end" value="{{ settings.get('grade_' ~ g ~ '_break_end', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- SHS Grade-Specific Breaks -->
+            <div style="background: var(--bg-main); padding: 1.5rem; border-radius: 16px; display: flex; flex-direction: column;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h4 style="margin: 0; color: #047857;">SHS Grade-Specific Breaks</h4>
+                    <span style="font-size: 0.8125rem; color: var(--text-muted);">Replaces global breaks</span>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; align-content: start; flex-grow: 1;">
+                    {% for g in [11, 12] %}
+                    <div style="background: white; border: 1px solid var(--border); padding: 1rem; border-radius: 12px;">
+                        <h5 style="margin-top: 0; margin-bottom: 1rem; color: var(--text-main); font-size: 0.875rem;">Grade {{ g }}</h5>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                            <div>
+                                <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Start</label>
+                                <input type="time" name="grade_{{ g }}_break_start" value="{{ settings.get('grade_' ~ g ~ '_break_start', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                            </div>
+                            <div>
+                                <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">End</label>
+                                <input type="time" name="grade_{{ g }}_break_end" value="{{ settings.get('grade_' ~ g ~ '_break_end', '') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                <div style="margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1px solid var(--border);">
+                    <h5 style="margin-top: 0; margin-bottom: 1rem; color: var(--text-main); font-size: 0.875rem;">SHS Lunch Break</h5>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <div>
+                            <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Lunch Start</label>
+                            <input type="time" name="shs_lunch_start" value="{{ settings.get('shs_lunch_start', '12:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                        </div>
+                        <div>
+                            <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem;">Lunch End</label>
+                            <input type="time" name="shs_lunch_end" value="{{ settings.get('shs_lunch_end', '13:00') }}" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 8px;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+    </div> <!-- End Tab Shifts -->
+
+
+
+    <!-- Sticky Save Bar -->
+    <div style="position: sticky; bottom: 2rem; background: rgba(255,255,255,0.7); backdrop-filter: blur(12px); padding: 1rem 2rem; border-radius: 20px; box-shadow: var(--shadow-lg); display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); z-index: 100;">
+        <p style="margin: 0; color: var(--text-muted); font-size: 0.875rem;"><i data-lucide="info" style="width: 16px; vertical-align: middle;"></i> These settings apply school-wide and affect the AI scheduler immediately.</p>
+        <button type="submit" id="saveBtn" class="btn btn-primary" style="padding: 0.75rem 2.5rem; font-size: 1rem;">
+            <i data-lucide="check-circle-2"></i> Deploy Settings
+        </button>
+    </div>
+</form>
+
+<style>
+    /* Custom switches for settings mode */
+    .switch-premium {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 24px;
+    }
+    .switch-premium input { opacity: 0; width: 0; height: 0; }
+    .slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0; left: 0; right: 0; bottom: 0;
+        background-color: #cbd5e1;
+        transition: .4s;
+        border-radius: 34px;
+    }
+    .slider:before {
+        position: absolute;
+        content: "";
+        height: 18px; width: 18px;
+        left: 3px; bottom: 3px;
+        background-color: white;
+        transition: .4s;
+        border-radius: 50%;
+    }
+    input:checked + .slider { background-color: #10b981; }
+    .purple input:checked + .slider { background-color: #a855f7; }
+    input:checked + .slider:before { transform: translateX(20px); }
+</style>
+
+<script>
+    console.log("[Settings Diagnostics] Script execution started.");
+    
+    window.switchTab = function(tabId) {
+        console.log("[Settings Diagnostics] switchTab called with tabId:", tabId);
+        // Hide all contents
+        document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+        
+        // Show target content
+        document.getElementById(tabId).style.display = 'block';
+        
+        // Update tab buttons styling
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.style.borderBottom = '3px solid transparent';
+            btn.style.color = 'var(--text-muted)';
+            btn.classList.remove('active');
+        });
+        
+        const activeBtn = document.querySelector(`.tab-btn[onclick="switchTab('${tabId}')"]`);
+        if (activeBtn) {
+            activeBtn.style.borderBottom = '3px solid var(--primary)';
+            activeBtn.style.color = 'var(--primary)';
+            activeBtn.classList.add('active');
+        }
+    };
+
+    function initSettings() {
+        console.log("[Settings Diagnostics] initSettings() running.");
+        const form = document.getElementById('settingsForm');
+        if (form && !form.dataset.initialized) {
+            form.dataset.initialized = 'true';
+            console.log("[Settings Diagnostics] Form bound.");
+            form.addEventListener('submit', function(e) {
+                e.preventDefault(); // Prevent full page reload
+                
+                const btn = document.getElementById('saveBtn');
+                const originalHtml = btn.innerHTML;
+                btn.innerHTML = '<i data-lucide="loader-2" style="animation: spin 2s linear infinite;"></i> Saving...';
+                btn.disabled = true;
+                lucide.createIcons();
+
+                const formData = new FormData(form);
+                
+                fetch(form.action, {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    },
+                    body: formData
+                })
+                .then(async response => {
+                    if (!response.ok) {
+                        let errorMsg = 'Network response was not ok';
+                        try {
+                            const errData = await response.json();
+                            if (errData.error) errorMsg = errData.error;
+                        } catch (e) {} // Not JSON
+                        throw new Error(errorMsg);
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                    lucide.createIcons();
+                    
+                    if (data.success) {
+                        if (typeof showToast === 'function') {
+                            showToast(data.message || 'Settings saved successfully!', 'success');
+                        } else {
+                            alert('Settings saved successfully!');
+                        }
+                    } else {
+                        if (typeof showToast === 'function') {
+                            showToast(data.error || 'Failed to save settings.', 'error');
+                        } else {
+                            alert(data.error || 'Failed to save settings.');
+                        }
+                    }
+                })
+                .catch(error => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                    lucide.createIcons();
+                    console.error('Error:', error);
+                    
+                    const msg = error.message && error.message !== 'Network response was not ok' 
+                                ? error.message 
+                                : 'An error occurred while saving settings.';
+                                
+                    if (typeof showToast === 'function') {
+                        showToast(msg, 'error');
+                    } else {
+                        alert(msg);
+                    }
+                });
+            });
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        console.log("[Settings Diagnostics] DOM is loading. Attaching DOMContentLoaded listener.");
+        document.addEventListener('DOMContentLoaded', initSettings);
+    } else {
+        console.log("[Settings Diagnostics] DOM already loaded. Calling initSettings() immediately.");
+        initSettings();
+    }
+</script>
+{% endblock %}

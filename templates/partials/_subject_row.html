@@ -1,0 +1,89 @@
+{% set complete = (s.data_status == 'Complete') %}
+<tr id="subject-row-{{ s.id }}" class="subject-row {% if not complete %}tr-incomplete{% endif %}" data-status="{{ 'complete' if complete else 'incomplete' }}" data-grade="{{ s.grade_level|e }}" data-track="{{ s.tracks|map(attribute='name')|join(',') if s.tracks else '' }}" data-name="{{ s.name|e }}" data-dept="{{ s.department|e }}">
+    <td>
+        <input type="checkbox" name="selected_ids" value="{{ s.id }}" onchange="updateBulkButton()" style="width: 16px; height: 16px; accent-color: var(--primary);">
+        <input type="hidden" name="versions_{{ s.id }}" value="{{ s.data_version|default(1) }}" form="bulkForm">
+    </td>
+    <td>
+        <div style="font-weight: 600; color: var(--text-main);">{{ s.name }}</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted);">{{ s.department }} Department</div>
+    </td>
+    <td>
+        {% set missing = get_missing_fields(s) %}
+        <span class="badge {{ 'badge-complete' if complete else 'badge-incomplete' }}" 
+              {% if not complete %}title="Missing: {{ missing }}" style="cursor: help;"{% endif %}>
+            {% if not complete %}<i data-lucide="alert-circle" style="width: 12px; height: 12px; margin-right: 4px; display: inline-block; vertical-align: text-top;"></i>{% endif %}
+            {{ 'Complete' if complete else 'Incomplete' }}
+        </span>
+    </td>
+    <td>
+        <div style="display: flex; gap: 4px; align-items: center; flex-wrap: wrap;">
+            <span style="background: var(--primary-light); color: var(--primary); padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;">{{ s.grade_level|format_gl }}</span>
+            {% if s.tracks %}
+              {% for t in s.tracks %}
+              <span style="background: #f1f5f9; color: #475569; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;">{{ t.name }}</span>
+              {% endfor %}
+            {% endif %}
+            {% if s.category %}
+            <span style="background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600;">{{ s.category }}</span>
+            {% endif %}
+        </div>
+    </td>
+    <td>
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+            <div style="font-size: 0.8125rem; font-weight: 600; color: var(--text-main);">{{ s.duration_mins }} <span style="font-weight: 400; color: var(--text-muted);">mins</span></div>
+            <div style="font-size: 0.75rem; color: var(--primary); font-weight: 500;">
+                {% if s.meetings_per_week is none %}—{% else %}{{ s.meetings_per_week }}x per week{% endif %}
+            </div>
+        </div>
+    </td>
+    <td>
+        {% if s.requires_lab %}
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="color: #8b5cf6; font-weight: 600; font-size: 0.75rem; display: flex; align-items: center; gap: 4px;">
+                <i data-lucide="beaker" style="width: 14px;"></i> Lab Required
+            </span>
+            <span style="color: var(--text-muted); font-size: 0.75rem;">
+                {% if s.lecture_sessions is none and s.lab_sessions is none %}—{% else %}{{ s.lecture_sessions|default(0) }} Lec / {{ s.lab_sessions|default(0) }} Lab{% endif %}
+            </span>
+        </div>
+        {% else %}
+        <div style="display: flex; flex-direction: column; gap: 2px;">
+            <span style="color: var(--text-muted); font-size: 0.75rem;">Lecture Only</span>
+            <span style="color: var(--text-muted); font-size: 0.75rem;">
+                {% if s.lecture_sessions is none %}—{% else %}{{ s.lecture_sessions }} Lec / {{ s.lab_sessions|default(0) }} Lab{% endif %}
+            </span>
+        </div>
+        {% endif %}
+        {% if s.is_tle_specialization %}
+        <div style="margin-top: 4px;">
+            <span style="background: #fef3c7; color: #d97706; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; font-weight: 700;">TLE System</span>
+        </div>
+        {% endif %}
+    </td>
+    <td>
+        <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-secondary edit-subject-btn" style="padding: 4px 8px; font-size: 0.75rem;" 
+                data-id="{{ s.id }}" 
+                data-name="{{ s.name|e }}" 
+                data-department="{{ s.department|e }}" 
+                data-category="{{ s.category|e if s.category else '' }}"
+                data-grade_level="{{ s.grade_level|e }}" 
+                data-track="{{ s.tracks|map(attribute='id')|join(',') if s.tracks else '' }}" 
+                data-duration="{{ s.duration_mins }}" 
+                data-meetings="{{ s.meetings_per_week }}" 
+                data-lecture-sessions="{{ s.lecture_sessions|default(0) }}"
+                data-lab-sessions="{{ s.lab_sessions|default(0) }}"
+                data-requires_lab="{{ 'true' if s.requires_lab else 'false' }}"
+                data-is_tle_specialization="{{ 'true' if s.is_tle_specialization else 'false' }}"
+                data-lab-room-id="{{ s.lab_room_id|default('') }}"
+                data-version="{{ s.data_version|default(1) }}">
+                <i data-lucide="edit-2" style="width: 12px;"></i> Edit
+            </button>
+            <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.75rem; color: var(--error); border-color: #fee2e2;" 
+                onclick="deleteItem('subjects', {{ s.id }}, '{{ s.name }}')">
+                <i data-lucide="trash-2" style="width: 12px;"></i>
+            </button>
+        </div>
+    </td>
+</tr>

@@ -1,0 +1,761 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Manage Classrooms</h1>
+        <p style="color: var(--text-muted); font-size: 1.125rem;">Regulate physical spaces, laboratories, and rooms.</p>
+    </div>
+
+</div>
+
+<!-- Add New Facility Card -->
+<div id="addSection" class="form-container">
+    <div style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem;">
+        <h3 style="margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.75rem; font-size: 1.5rem; color: var(--text-main); font-weight: 700;">
+            <i data-lucide="building" style="width: 24px; height: 24px; color: var(--primary);"></i> Register New Facility
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin: 0;">Fill in the facility details below. Ensure correct building assignment for scheduling separation.</p>
+    </div>
+    
+    <form id="addClassroomForm" action="{{ url_for('admin_classrooms') }}" method="POST">
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Room Name / Identifier <span style="color: #ef4444;">*</span></label>
+                <input type="text" name="name" required placeholder="e.g. Science Lab 101" class="form-input">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Facility Type <span style="color: #ef4444;">*</span></label>
+                <select name="room_type" required class="form-select">
+                    <option value="" selected disabled>-- Select --</option>
+                    <option value="Room">Room</option>
+                    <option value="Laboratory">Laboratory</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Building / Wing <span style="color: #ef4444;">*</span></label>
+                <select name="building" required class="form-select">
+                    <option value="" selected disabled>-- Select --</option>
+                    <option value="JHS">Junior High Building</option>
+                    <option value="SHS">Senior High Building</option>
+                    <option value="Both">Shared / Both Complexes</option>
+                </select>
+            </div>
+        </div>
+        
+        <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2.5rem; font-size: 0.9375rem; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-sm);">
+                <i data-lucide="save" style="width: 18px; height: 18px;"></i> Register Facility
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Actions & Filters -->
+<div class="card" style="padding: 1rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(8px);">
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <button type="button" class="btn btn-secondary" onclick="openImportModal()">
+            <i data-lucide="upload"></i> Import Data
+        </button>
+        {% if current_user.role == 'admin' %}
+        <button type="button" class="btn btn-secondary" onclick="openDeleteAllModal('classrooms', {{ classrooms|length }})" style="background: #fee2e2; color: #ef4444; border: 1px solid #f87171;">
+            <i data-lucide="trash-2"></i> Delete All
+        </button>
+        {% endif %}
+    </div>
+    <div style="display: flex; gap: 1rem; align-items: center;">
+        <div style="position: relative;">
+            <i data-lucide="search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
+            <input type="text" id="classroomSearchFilter" onkeyup="filterTable()" placeholder="Search classrooms..." style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white; min-width: 200px;">
+        </div>
+        <div style="position: relative;">
+            <select id="deptFilter" onchange="filterTable()" style="padding: 0.5rem 1rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white;">
+                <option value="all">All Depts</option>
+                <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>JHS</option>
+                <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>SHS</option>
+                <option value="Both">Both</option>
+            </select>
+        </div>
+        <div style="position: relative;">
+            <i data-lucide="filter" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
+            <select id="statusFilter" onchange="filterTable()" style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white;">
+                <option value="all">All Status</option>
+                <option value="complete">Complete Only</option>
+                <option value="incomplete">Incomplete</option>
+
+            </select>
+        </div>
+    </div>
+</div>
+
+<form id="bulkForm" action="{{ url_for('admin_bulk_edit', module='classrooms') }}" method="POST" onsubmit="event.preventDefault(); confirmBulkEdit();">
+    <!-- JHS Building Table -->
+    <div class="card" id="jhsClassroomCard" style="margin-bottom: 2rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #1e40af;"><i data-lucide="building-2" style="width: 20px; vertical-align: text-bottom;"></i> JHS Complex Facilities</h3>
+                <span class="badge" style="background: #e0f2fe; color: #1e40af;">JHS Complex</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Room Identity</th>
+                        <th>Data Status</th>
+                        <th>Classification</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in classrooms if c.building == 'JHS' %}
+                        {% include 'partials/_classroom_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SHS Building Table -->
+    <div class="card" id="shsClassroomCard" style="margin-bottom: 2rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #b91c1c;"><i data-lucide="building-2" style="width: 20px; vertical-align: text-bottom;"></i> SHS Complex Facilities</h3>
+                <span class="badge" style="background: #fee2e2; color: #b91c1c;">SHS Complex</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Room Identity</th>
+                        <th>Data Status</th>
+                        <th>Classification</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in classrooms if c.building == 'SHS' %}
+                        {% include 'partials/_classroom_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Both Buildings Table -->
+    <div class="card" id="bothClassroomCard">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #059669;"><i data-lucide="layout" style="width: 20px; vertical-align: text-bottom;"></i> Multi-Use / Shared Facilities</h3>
+                <span class="badge" style="background: #dcfce7; color: #059669;">Universal</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Room Identity</th>
+                        <th>Data Status</th>
+                        <th>Classification</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in classrooms if c.building == 'Both' %}
+                        {% include 'partials/_classroom_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Unassigned Classrooms Table -->
+    {% set unassigned = classrooms | selectattr('building', 'in', [none, '']) | list %}
+    {% if unassigned %}
+    <div class="card" id="unassignedClassroomCard" style="margin-top: 2rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #92400e;"><i data-lucide="alert-triangle" style="width: 20px; vertical-align: text-bottom;"></i> Unassigned Classrooms</h3>
+                <span class="badge" style="background: #fef3c7; color: #92400e;">No Building Set</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Room Identity</th>
+                        <th>Data Status</th>
+                        <th>Classification</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for c in classrooms if not c.building %}
+                        {% include 'partials/_classroom_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+<!-- Bulk Edit Modal -->
+<div id="bulkEditModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3><i data-lucide="edit-3" style="width: 20px; vertical-align: middle;"></i> Bulk Edit Facilities</h3>
+            <button type="button" onclick="closeBulkEditModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Building / Wing</label>
+                <select form="bulkForm" name="building" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
+                    <option value="">(No Change)</option>
+                    <option value="JHS">Junior High Building</option>
+                    <option value="SHS">Senior High Building</option>
+                    <option value="Both">Shared / Both Complexes</option>
+                </select>
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Facility Type</label>
+                <select form="bulkForm" name="room_type" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
+                    <option value="">(No Change)</option>
+                    <option value="Room">Room</option>
+                    <option value="Laboratory">Laboratory</option>
+                </select>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 1rem;">
+            <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+            <button type="button" onclick="closeBulkEditModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+        </div>
+    </div>
+</div>
+</form>
+
+<!-- Edit Classroom Modal -->
+<div id="editClassroomModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3><i data-lucide="edit-2" style="width: 20px; vertical-align: middle;"></i> Edit Facility Details</h3>
+            <button onclick="closeEditModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+        </div>
+        
+        <form id="editClassroomForm" method="POST">
+            <input type="hidden" name="id" id="edit_id">
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Room Name / Identifier</label>
+                <input type="text" name="name" id="edit_name" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 2rem;">
+                <div>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Facility Type</label>
+                    <select name="room_type" id="edit_room_type" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
+                        <option value="" selected disabled>-- Select --</option>
+                        <option value="Room">Room</option>
+                        <option value="Laboratory">Laboratory</option>
+                    </select>
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Building / Wing</label>
+                    <select name="building" id="edit_building" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
+                        <option value="" selected disabled>-- Select --</option>
+                        <option value="JHS">Junior High Building</option>
+                        <option value="SHS">Senior High Building</option>
+                        <option value="Both">Shared / Both Complexes</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">Update Facility</button>
+                <button type="button" onclick="closeEditModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div id="importModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); max-width: 800px;">
+        <div style="margin-bottom: 1.5rem;">
+            <h3><i data-lucide="upload" style="width: 20px; vertical-align: middle;"></i> Bulk Import Facilities</h3>
+        </div>
+
+        <div class="import-tabs">
+            <div class="import-tab active" onclick="switchImportMode('file', this)">File Upload</div>
+            <div class="import-tab" onclick="switchImportMode('text', this)">Paste Text</div>
+        </div>
+
+        <div id="fileImportSection">
+            <div class="import-dropzone">
+                <input type="file" id="importFile" accept=".csv, .xlsx, .xls" style="display: none;" onchange="handleFileSelect(this)">
+                <label for="importFile" style="cursor: pointer;">
+                    <i data-lucide="file-up" style="width: 48px; height: 48px; color: var(--primary); margin-bottom: 1rem;"></i>
+                    <p style="font-weight: 600;">Choose CSV or Excel file</p>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Supported: .csv, .xlsx, .xls</p>
+                </label>
+            </div>
+            <div style="margin-top: 1rem; text-align: center; display: flex; justify-content: center; gap: 0.5rem;">
+                <a href="{{ url_for('download_import_template', module='classrooms') }}" class="btn btn-secondary" style="font-size: 0.875rem;">
+                    <i data-lucide="download" style="width: 16px;"></i> Download Excel Template
+                </a>
+                <a href="{{ url_for('download_live_data', module='classrooms') }}" class="btn btn-primary" style="font-size: 0.875rem;">
+                    <i data-lucide="download" style="width: 16px;"></i> Download Live Data
+                </a>
+            </div>
+        </div>
+
+        <div id="textImportSection" style="display: none;">
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Format: Name | Building (JHS/SHS/Both) | Type (Room/Laboratory)</p>
+            <textarea id="importText" class="import-textarea" placeholder="Example: Science Lab 1 | JHS | Laboratory"></textarea>
+        </div>
+
+        <div id="previewSection" style="display: none;">
+            <div class="preview-table-wrapper">
+                <table class="preview-table" id="previewTable">
+                    <thead>
+                        <tr>
+                            <th>Room Info</th>
+                            <th>Type/Building</th>
+                            <th>Status</th>
+                            <th>Details / Errors</th>
+                        </tr>
+                    </thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+            <div id="importStats" style="margin-top: 1rem; font-size: 0.875rem; font-weight: 600;"></div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+            <button type="button" id="previewBtn" onclick="processPreview('classrooms')" class="btn btn-primary" style="flex: 1;">Preview Data</button>
+            <button type="button" id="confirmImportBtn" onclick="confirmImport('classrooms')" class="btn btn-primary" style="flex: 1; display: none; background: var(--success);">Confirm & Import</button>
+            <button type="button" id="importCancelBtn" onclick="askCancelImport()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+function closeBulkEditModal() {
+    document.getElementById('bulkEditModal').style.display = 'none';
+}
+
+function confirmBulkEdit() {
+    const form = document.getElementById('bulkForm');
+    const formData = new FormData(form);
+    const scrollPos = window.scrollY;
+    
+    // UI Feedback
+    const submitBtn = document.querySelector('#bulkEditModal .btn-primary');
+    const origText = submitBtn ? submitBtn.innerHTML : 'Save Changes';
+    if(submitBtn) { submitBtn.innerHTML = 'Saving...'; submitBtn.disabled = true; }
+
+    fetch(form.action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => {
+        closeBulkEditModal();
+        if(submitBtn) { submitBtn.innerHTML = origText; submitBtn.disabled = false; }
+        if (typeof showToast === 'function') showToast('Bulk update successful!');
+        
+        // Dynamically refresh the page content while preserving scroll
+        navigateTo(window.location.pathname, true);
+    })
+    .catch(err => {
+        console.error(err);
+        if(submitBtn) { submitBtn.innerHTML = origText; submitBtn.disabled = false; }
+        if (typeof showToast === 'function') showToast('Error saving updates.', 'error');
+    });
+}
+
+function handleBulkEditClick(btn) {
+    const card = btn.closest('.card');
+    const checked = card.querySelectorAll('input[name="selected_ids"]:checked');
+    if (checked.length === 0) return;
+    
+    // Clear all other checkboxes
+    document.querySelectorAll('input[name="selected_ids"]').forEach(cb => {
+        if (!cb.closest('.card').contains(btn)) cb.checked = false;
+    });
+    
+    document.getElementById('bulkEditModal').style.display = 'flex';
+}
+
+function handleBulkDeleteClick(btn) {
+    const card = btn.closest('.card');
+    const checked = card.querySelectorAll('input[name="selected_ids"]:checked');
+    if (checked.length === 0) return;
+    
+    window.systemConfirm(
+        'Are you absolutely sure?',
+        `Delete ${checked.length} selected items? This action is irreversible!`,
+        'delete',
+        'Yes, delete',
+        () => {
+            const selectedIds = Array.from(checked).map(cb => cb.value);
+            
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Deleting...';
+            if (window.lucide) lucide.createIcons();
+
+            fetch("{{ url_for('admin_bulk_delete', module='classrooms') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ selected_ids: selectedIds })
+            })
+            .then(response => response.json().catch(() => ({ success: false, error: 'Invalid server response.' })))
+            .then(data => {
+                if (data.success || (data.success_count !== undefined && data.success_count > 0)) {
+                    if (data.success_ids) {
+                        data.success_ids.forEach(id => {
+                            const cb = card.querySelector(`input[name="selected_ids"][value="${id}"]`);
+                            if (cb) {
+                                const row = cb.closest('tr');
+                                if (row) row.remove();
+                            }
+                        });
+                    }
+                    
+                    if (typeof showToast === 'function') {
+                        showToast(`Successfully deleted ${data.success_count || checked.length} items.`, 'success');
+                    }
+                    
+                    document.querySelectorAll('input[name="selectAll"]').forEach(cb => cb.checked = false);
+                    updateBulkButton();
+                } else {
+                    if (typeof showToast === 'function') {
+                        showToast(data.error || 'Failed to delete items.', 'error');
+                    } else {
+                        alert(data.error || 'Failed to delete items.');
+                    }
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                if (typeof showToast === 'function') {
+                    showToast('Communication error while deleting.', 'error');
+                } else {
+                    alert('Communication error while deleting.');
+                }
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+    );
+}
+
+
+
+// Individual Edit Modal Logic
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.edit-classroom-btn')) {
+        const btn = e.target.closest('.edit-classroom-btn');
+        const data = btn.dataset;
+        
+        document.getElementById('edit_id').value = data.id;
+        document.getElementById('edit_name').value = data.name;
+        document.getElementById('edit_room_type').value = data.room_type;
+        document.getElementById('edit_building').value = data.building;
+        
+        document.getElementById('editClassroomModal').style.display = 'flex';
+        document.getElementById('editClassroomForm').action = `/admin/classrooms/edit/${data.id}`;
+    }
+});
+
+function closeEditModal() {
+    document.getElementById('editClassroomModal').style.display = 'none';
+}
+
+function openImportModal() {
+    importSuccessFlag = false;
+    resetImportModal();
+    document.getElementById('importModal').style.display = 'flex';
+}
+
+
+
+function filterTable() {
+    document.querySelectorAll('th input[type="checkbox"]').forEach(cb => cb.checked = false);
+    const searchEl = document.getElementById('classroomSearchFilter');
+    const query = searchEl ? searchEl.value.trim().toLowerCase() : '';
+    const status = document.getElementById('statusFilter').value;
+    const deptFilter = document.getElementById('deptFilter');
+    const dept = deptFilter ? deptFilter.value : 'all';
+
+    // Hide/show cards based on department
+    const jhsCard = document.getElementById('jhsClassroomCard');
+    const shsCard = document.getElementById('shsClassroomCard');
+    const bothCard = document.getElementById('bothClassroomCard');
+
+    if (jhsCard) jhsCard.style.display = (dept === 'all' || dept === 'JHS') ? '' : 'none';
+    if (shsCard) shsCard.style.display = (dept === 'all' || dept === 'SHS') ? '' : 'none';
+    if (bothCard) bothCard.style.display = (dept === 'all' || dept === 'Both') ? '' : 'none';
+
+    const rows = document.querySelectorAll('.classroom-row');
+    rows.forEach(row => {
+        let show = false;
+        if (status === 'all') {
+            show = true;
+        } else {
+            show = (row.dataset.status === status);
+        }
+        
+        // Apply department filter
+        if (dept !== 'all' && row.dataset.dept !== dept) {
+            show = false;
+        }
+        
+        const rowText = row.textContent.toLowerCase();
+        if (query && !rowText.includes(query)) {
+            show = false;
+        }
+        
+        row.style.display = show ? '' : 'none';
+        if (!show) {
+            const cb = row.querySelector('input[name="selected_ids"]');
+            if (cb) cb.checked = false;
+        }
+    });
+    if (typeof updateBulkButton === 'function') updateBulkButton();
+}
+
+document.getElementById('addClassroomForm').onsubmit = function(e) {
+    e.preventDefault();
+    const form = this;
+    const existingAlert = form.querySelector('.form-error-alert');
+    if (existingAlert) existingAlert.remove();
+
+    const formData = new FormData(form);
+    fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.success) {
+            const bldg = formData.get('building');
+            const bldgTables = { 'JHS': 0, 'SHS': 1, 'Both': 2 };
+            const tbodies = document.querySelectorAll('tbody');
+            const targetTbody = tbodies[bldgTables[bldg]];
+            if (targetTbody) {
+                targetTbody.insertAdjacentHTML('afterbegin', res.row_html);
+                lucide.createIcons();
+            }
+            form.reset();
+            showToast(res.msg || 'Facility successfully registered!');
+        } else {
+            const alertBox = document.createElement('div');
+            alertBox.className = 'form-error-alert';
+            alertBox.style.cssText = 'background: #fef2f2; border: 1px solid #f87171; color: #b91c1c; padding: 0.75rem; margin-bottom: 1rem; border-radius: 8px; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;';
+            alertBox.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i> <span>${res.error || 'Failed to register facility'}</span>`;
+            form.insertBefore(alertBox, form.firstChild);
+            if (window.lucide) lucide.createIcons();
+        }
+    })
+    .catch(err => showToast('Network Error: ' + err, 'error'));
+};
+
+document.getElementById('editClassroomForm').onsubmit = function(e) {
+    e.preventDefault();
+    const form = this;
+    const existingAlert = form.querySelector('.form-error-alert');
+    if (existingAlert) existingAlert.remove();
+
+    const formData = new FormData(form);
+    fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.success) {
+            const id = formData.get('id');
+            const row = document.getElementById(`classroom-row-${id}`);
+            if (row && res.row_html) {
+                row.outerHTML = res.row_html;
+            }
+            closeEditModal();
+            lucide.createIcons();
+            showToast(res.msg || res.message || 'Facility updated successfully!');
+        } else {
+            const alertBox = document.createElement('div');
+            alertBox.className = 'form-error-alert';
+            alertBox.style.cssText = 'background: #fef2f2; border: 1px solid #f87171; color: #b91c1c; padding: 0.75rem; margin-bottom: 1rem; border-radius: 8px; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;';
+            alertBox.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i> <span>${res.error || 'Failed to update facility'}</span>`;
+            form.insertBefore(alertBox, form.firstChild);
+            if (window.lucide) lucide.createIcons();
+        }
+    })
+    .catch(err => showToast('Network Error: ' + err, 'error'));
+};
+
+function toggleSelectAll(source) {
+    const table = source.closest('table');
+    const checkboxes = table.querySelectorAll('input[name="selected_ids"]');
+    checkboxes.forEach(cb => {
+        const row = cb.closest('.classroom-row');
+        if (row && row.style.display !== 'none') {
+            cb.checked = source.checked;
+        }
+    });
+    updateBulkButton();
+}
+
+function updateBulkButton() {
+    document.querySelectorAll('.card').forEach(card => {
+        const selected = card.querySelectorAll('input[name="selected_ids"]:checked');
+        const headerActions = card.querySelector('.header-bulk-actions');
+        if (!headerActions) return;
+        
+        const count = selected.length;
+        headerActions.querySelectorAll('button').forEach(btn => {
+            const isEdit = btn.innerHTML.includes('edit-3');
+            const text = isEdit ? 'Edit' : 'Delete';
+            
+            if (count > 0) {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+                btn.innerHTML = `<i data-lucide="${isEdit ? 'edit-3' : 'trash-2'}" style="width: 14px;"></i> Bulk ${text} (${count})`;
+            } else {
+                btn.style.opacity = '0.5';
+                btn.style.pointerEvents = 'none';
+                btn.innerHTML = `<i data-lucide="${isEdit ? 'edit-3' : 'trash-2'}" style="width: 14px;"></i> Bulk ${text}`;
+            }
+        });
+    });
+    lucide.createIcons();
+
+    document.querySelectorAll('.classroom-row').forEach(row => {
+        const cb = row.querySelector('input[name="selected_ids"]');
+        if (cb && cb.checked) row.style.background = 'rgba(37, 99, 235, 0.05)';
+        else row.style.background = 'transparent';
+    });
+}
+</script>
+
+<style>
+/* Form UI Redesign Styles */
+.form-container {
+    width: 100%;
+    margin-bottom: 2.5rem;
+    padding: 2rem;
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    transition: var(--transition);
+}
+
+.form-container:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569; /* slate-600 */
+    display: block;
+}
+
+.form-input, .form-select {
+    height: 48px;
+    width: 100%;
+    padding: 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    color: var(--text-main);
+    background-color: white;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.form-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.form-input:focus, .form-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+}
+
+.form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1.25rem;
+    padding-right: 2.5rem !important;
+}
+</style>
+{% endblock %}

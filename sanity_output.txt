@@ -1,0 +1,64 @@
+﻿[Env Config] Loaded environment variables from .env file.
+Startup: Orphaned accounts cleaned up.
+
+==============================================================
+  CHECK 1: document.querySelectorAll('#bulkEditModal form').length
+==============================================================
+  Modal HTML span: chars 17954û19385
+  <form> opening tags found inside #bulkEditModal: 1
+  </form> closing tags found inside #bulkEditModal: 1
+  CHECK 1: PASS ù exactly 1 <form> inside #bulkEditModal
+  => document.querySelectorAll('#bulkEditModal form').length == 1
+  Outer </form> at line 323, #bulkEditModal div at line 328
+  => Outer form is fully closed BEFORE the modal div: True
+
+  Original blank hidden field at line 337:
+  ...ions">             <input type="hidden" name="selected_ids" id="bulk_selected_ids">             {% with mode='bulk' %}...
+  NOTE: This field has name='selected_ids' and no value attribute.
+  The fix removes it via querySelectorAll('input[type=hidden][name=selected_ids]')
+  BEFORE any new IDs are injected, so it will not appear in the payload.
+
+  Admin: id=1, role=admin
+  Test sections: [39, 40, 41]
+
+==============================================================
+  CHECK 2: Actual network payload ù 3 sections selected
+==============================================================
+  Payload (matching what fixed JS injects into modal form):
+    selected_ids='39'
+    selected_ids='40'
+    selected_ids='41'
+    grade_level='9'
+REQUEST FORM: {'selected_ids': '39', 'grade_level': '9'}
+
+  HTTP: 200
+  Response JSON: {'errors': [], 'failed_count': 0, 'success': True, 'success_count': 3}
+  CHECK 2: PASS ù success_count=3 (expected 3)
+  DB grade_level after: ['9', '9', '9']
+
+==============================================================
+  CHECK 3: No blank selected_ids entry in payload
+==============================================================
+  Sub-test A: payload WITH blank selected_ids='' (what old bug sent)
+    selected_ids=''
+    selected_ids='39'
+    selected_ids='40'
+    selected_ids='41'
+    grade_level='9'
+REQUEST FORM: {'selected_ids': '', 'grade_level': '9'}
+  HTTP: 200, success_count=3
+  (Blank entry is harmless to DB but would be unexpected in payload)
+
+  Sub-test B: CLEAN payload ù no blank entry (what fixed JS sends)
+    selected_ids='39'
+    selected_ids='40'
+    selected_ids='41'
+    grade_level='9'
+REQUEST FORM: {'selected_ids': '39', 'grade_level': '9'}
+  HTTP: 200, success_count=3
+  getlist('selected_ids') contains blank: False
+  CHECK 3: PASS ù clean payload, no blank, 3 updated
+
+==============================================================
+  CHECK 4: Consecutive bulk edits ù no hidden input accumulation
+==============================================================

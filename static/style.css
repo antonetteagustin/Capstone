@@ -1,0 +1,1026 @@
+:root {
+    /* Color Palette - Soft & Modern */
+    --primary: #6366f1;
+    --primary-hover: #4f46e5;
+    --primary-light: #e0e7ff;
+    --secondary: #64748b;
+    --bg-main: #f8fafc;
+    --sidebar-bg: #1e293b;
+    --card-bg: rgba(255, 255, 255, 0.95);
+    --border: #e2e8f0;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --success: #10b981;
+    --error: #ef4444;
+    --warning: #f59e0b;
+
+    /* Shadows */
+    --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+    --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+    --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+    --glass-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.07);
+
+    /* Transitions */
+    --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: 'Outfit', 'Inter', sans-serif;
+    background-color: var(--bg-main);
+    color: var(--text-main);
+    line-height: 1.6;
+    overflow-x: hidden;
+}
+
+img, video, canvas, svg {
+    max-width: 100%;
+}
+
+/* Typography Hierarchy */
+h1, h2, h3, h4 {
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: var(--text-main);
+}
+
+/* Layout Shell */
+.app-wrapper {
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar - Premium Dark Mode */
+.sidebar {
+    width: 280px;
+    background: var(--sidebar-bg);
+    color: white;
+    padding: 1.5rem;
+    position: fixed;
+    height: 100vh;
+    z-index: 50;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+}
+
+.sidebar-header {
+    padding: 1rem 0.5rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+.sidebar-logo {
+    width: 32px;
+    height: 32px;
+    background: var(--primary);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+}
+
+.nav-section {
+    margin-bottom: 2rem;
+}
+
+.nav-label {
+    text-transform: uppercase;
+    font-size: 0.75rem;
+    font-weight: 700;
+    color: var(--secondary);
+    letter-spacing: 0.1em;
+    padding-left: 0.75rem;
+    margin-bottom: 1rem;
+    display: block;
+}
+
+.sidebar-nav {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 0.5rem;
+    margin-right: -0.5rem;
+}
+
+/* Custom Scrollbar for Sidebar */
+.sidebar-nav::-webkit-scrollbar {
+    width: 4px;
+}
+
+.sidebar-nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 10px;
+}
+
+.sidebar-nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.nav-item {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    color: #94a3b8;
+    text-decoration: none;
+    padding: 0.75rem 1rem;
+    border-radius: 12px;
+    font-weight: 500;
+    transition: var(--transition);
+    margin-bottom: 0.25rem;
+}
+
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.05);
+    color: white;
+}
+
+.nav-item.active {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+/* Main Content Area */
+.main-content {
+    flex: 1;
+    margin-left: 280px;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Topbar */
+.topbar {
+    height: 72px;
+    background: rgba(255, 255, 255, 0.8);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 40;
+}
+
+/* Content Container */
+.page-container {
+    padding: 2.5rem;
+    max-width: 1400px;
+    margin: 0 auto;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Cards & Components */
+.card {
+    background: var(--card-bg);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 1.5rem;
+    box-shadow: var(--shadow-sm);
+    transition: var(--transition);
+    min-width: 0;
+}
+
+.card:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.card-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 1.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+/* Buttons */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1.25rem;
+    border-radius: 12px;
+    font-weight: 600;
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: var(--transition);
+    border: none;
+    text-decoration: none;
+    min-height: 44px;
+    touch-action: manipulation;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-primary:hover {
+    background: var(--primary-hover);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+}
+
+.btn-secondary {
+    background: white;
+    border: 1px solid var(--border);
+    color: var(--text-main);
+}
+
+.btn-secondary:hover {
+    background: var(--bg-main);
+    border-color: var(--secondary);
+}
+
+/* Tables */
+.table-wrapper {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid var(--border);
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-top: 1rem;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background: #f8fafc;
+    padding: 1rem;
+    text-align: left;
+    font-size: 0.75rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--secondary);
+    border-bottom: 1px solid var(--border);
+}
+
+td {
+    padding: 1.25rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.875rem;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+tr:hover td {
+    background: #fdfdfd;
+}
+
+/* Quick Stats Bar */
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    padding: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.stat-icon {
+    width: 48px;
+    height: 48px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+}
+
+/* Login mesh background */
+.login-body {
+    background: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.1) 0px, transparent 50%);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+/* Mobile Responsiveness */
+@media (max-width: 1024px) {
+    .sidebar {
+        transform: translateX(-100%);
+        box-shadow: 4px 0 24px rgba(0,0,0,0.15);
+    }
+    .sidebar.sidebar-open {
+        transform: translateX(0);
+    }
+    .main-content {
+        margin-left: 0;
+    }
+    #sidebar-toggle {
+        display: inline-flex !important;
+    }
+
+    .topbar {
+        padding: 0 1.25rem;
+    }
+
+    .page-container {
+        padding: 1.5rem;
+    }
+
+    /* Inline grid layouts in templates: stack on smaller screens */
+    .page-container [style*="display: grid"][style*="grid-template-columns"]:not(.dashboard-3col) {
+        grid-template-columns: 1fr !important;
+    }
+
+    /* Tablet fix: allow toolbars/option rows (e.g. Grouped Data Export) to wrap */
+    .page-container [style*="display: flex"] {
+        flex-wrap: wrap;
+        min-width: 0;
+    }
+
+    /* Tablet-only: Grouped Data Export panel containment + wrapping
+       This panel is a `.card` with inline `min-height: 280px; justify-content: center;` in `admin_setup.html`.
+       On tablets, its internal `justify-content: space-between` rows can overflow when controls don't wrap. */
+    .page-container .card[style*="min-height: 280px"][style*="justify-content: center"] {
+        max-width: 100%;
+        overflow-x: hidden;
+    }
+
+    .page-container .card[style*="min-height: 280px"][style*="justify-content: center"] [style*="display: flex"] {
+        flex-wrap: wrap;
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .page-container .card[style*="min-height: 280px"][style*="justify-content: center"] label,
+    .page-container .card[style*="min-height: 280px"][style*="justify-content: center"] button,
+    .page-container .card[style*="min-height: 280px"][style*="justify-content: center"] small,
+    .page-container .card[style*="min-height: 280px"][style*="justify-content: center"] span {
+        min-width: 0;
+        max-width: 100%;
+        white-space: normal;
+    }
+}
+
+@media (max-width: 768px) {
+    .topbar {
+        padding: 0 1rem;
+    }
+
+    .page-container {
+        padding: 1rem;
+    }
+
+    .card {
+        padding: 1rem;
+        border-radius: 16px;
+    }
+
+    .dashboard-3col {
+        grid-template-columns: 1fr !important;
+    }
+
+    .btn {
+        width: 100%;
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+    }
+
+    /* Timetable/table previews: inline styles set overflow:hidden; force scroll instead */
+    .table-wrapper {
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        max-width: 100%;
+    }
+
+    /* Tables (including timetable previews): scroll instead of squish */
+    .table-wrapper table {
+        min-width: 720px;
+    }
+
+    /* If a table is using fixed layout inline (e.g. timetable preview), keep natural width */
+    .table-wrapper table[style*="table-layout: fixed"] {
+        width: max-content;
+        table-layout: auto;
+    }
+
+    /* Toasts: avoid forcing horizontal overflow on small screens */
+    #toast-container {
+        left: 16px !important;
+        right: 16px !important;
+        top: 16px !important;
+    }
+
+    #toast-container .card {
+        min-width: 0 !important;
+        width: 100%;
+        max-width: 100%;
+    }
+
+    /* Make search inputs and form controls behave on narrow screens */
+    input, select, textarea {
+        max-width: 100%;
+    }
+}
+
+.sidebar-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(4px);
+    z-index: 45;
+}
+
+.sidebar-overlay.active {
+    display: block;
+}
+
+/* Modals - Premium Centered Overlay */
+.modal {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+}
+
+.modal-content {
+    background: white;
+    border-radius: 20px;
+    width: 100%;
+    max-width: 500px;
+    max-height: calc(100vh - 3rem);
+    overflow-y: auto;
+    position: relative;
+    animation: modalSlideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    box-shadow: var(--shadow-lg);
+}
+
+@keyframes modalSlideUp {
+    from { opacity: 0; transform: translateY(20px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Enhanced Import UI */
+.import-tabs {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+}
+
+.import-tab {
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    transition: var(--transition);
+}
+
+.import-tab.active {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.import-textarea {
+    width: 100%;
+    min-height: 200px;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.875rem;
+    resize: vertical;
+}
+
+.preview-table-wrapper {
+    margin-top: 1.5rem;
+    max-height: 400px;
+    overflow-y: auto;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.preview-table {
+    width: 100%;
+    font-size: 0.8125rem;
+}
+
+.preview-row-invalid {
+    background-color: #fef2f2;
+}
+
+.preview-row-valid {
+    background-color: #f0fdf4;
+}
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: 0.625rem;
+}
+
+.status-valid {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.status-error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* Common Badges */
+.badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 9999px;
+    font-weight: 700;
+    font-size: 0.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.badge-complete {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.badge-incomplete {
+    background-color: #fee2e2;
+    color: #991b1b;
+}
+
+.import-dropzone {
+    padding: 2rem;
+    border: 2px dashed var(--border);
+    border-radius: 16px;
+    text-align: center;
+    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    cursor: pointer;
+    background: white;
+    user-select: none;
+}
+
+.import-dropzone:hover {
+    border-color: var(--primary);
+    background: var(--primary-light);
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(99, 102, 241, 0.12);
+}
+
+/* Drag-over active state */
+.import-dropzone.dz-dragover {
+    border-color: var(--primary);
+    border-style: solid;
+    background: linear-gradient(135deg, rgba(99, 102, 241, 0.06) 0%, rgba(99, 102, 241, 0.12) 100%);
+    transform: scale(1.01) translateY(-2px);
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15), 0 8px 24px rgba(99, 102, 241, 0.15);
+    animation: dzPulse 1.2s ease-in-out infinite;
+}
+
+/* File selected / success state */
+.import-dropzone.dz-success {
+    border-color: var(--success);
+    border-style: solid;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.04) 0%, rgba(16, 185, 129, 0.09) 100%);
+    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15);
+}
+
+/* Invalid file type error state */
+.import-dropzone.dz-error {
+    border-color: var(--error);
+    border-style: solid;
+    background: linear-gradient(135deg, rgba(239, 68, 68, 0.04) 0%, rgba(239, 68, 68, 0.09) 100%);
+    box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.15);
+    animation: dzShake 0.4s ease;
+}
+
+/* Drag-and-drop status banner inside the dropzone */
+.dz-status-banner {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+    padding: 0.5rem 1rem;
+    border-radius: 8px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    transition: all 0.25s ease;
+    animation: fadeInUp 0.25s ease;
+}
+
+.dz-status-banner.dz-banner-dragover {
+    display: flex;
+    background: rgba(99, 102, 241, 0.1);
+    color: var(--primary);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+.dz-status-banner.dz-banner-success {
+    display: flex;
+    background: rgba(16, 185, 129, 0.1);
+    color: #059669;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.dz-status-banner.dz-banner-error {
+    display: flex;
+    background: rgba(239, 68, 68, 0.1);
+    color: var(--error);
+    border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* Dropzone upload icon ring animation during drag-over */
+.import-dropzone.dz-dragover .dz-icon-wrap::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
+    border: 2px solid var(--primary);
+    opacity: 0.4;
+    animation: dzRing 1.4s ease-out infinite;
+}
+
+.dz-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 0.75rem;
+    border-radius: 50%;
+    background: var(--primary-light);
+    transition: all 0.25s ease;
+}
+
+.dz-icon-wrap.dz-icon-success {
+    background: rgba(16, 185, 129, 0.12);
+}
+
+.dz-icon-wrap.dz-icon-error {
+    background: rgba(239, 68, 68, 0.1);
+}
+
+.dz-icon-wrap.dz-icon-dragover {
+    background: rgba(99, 102, 241, 0.15);
+    transform: scale(1.1);
+}
+
+/* Keyframes */
+@keyframes dzPulse {
+    0%, 100% { box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.15), 0 8px 24px rgba(99, 102, 241, 0.15); }
+    50% { box-shadow: 0 0 0 8px rgba(99, 102, 241, 0.08), 0 8px 24px rgba(99, 102, 241, 0.25); }
+}
+
+@keyframes dzShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+}
+
+@keyframes dzRing {
+    0% { transform: scale(1); opacity: 0.4; }
+    100% { transform: scale(1.6); opacity: 0; }
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* Generator Progress UI */
+.progress-container {
+    width: 100%;
+    height: 12px;
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 6px;
+    overflow: hidden;
+    margin: 1rem 0;
+}
+
+.progress-bar {
+    height: 100%;
+    background: #ffffff;
+    width: 0%;
+    transition: width 0.3s ease;
+}
+
+.generator-status {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    opacity: 0.9;
+}
+
+#generatorOverlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: var(--primary);
+    padding: 2rem;
+    display: none;
+    flex-direction: column;
+    justify-content: center;
+    border-radius: 16px;
+    z-index: 10;
+}
+
+
+/* Shared Export Buttons */
+.export-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.875rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    font-weight: 600;
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    color: white;
+}
+.export-btn:hover { opacity: 0.9; }
+.export-btn-image { background: #eab308; color: #000; }
+.export-btn-pdf { background: #ef4444; }
+.export-btn-excel { background: #16a34a; }
+.export-btn-word { background: #2b579a; }
+.export-btn-print { background: var(--bg-light); color: var(--text-main); border: 1px solid var(--border); }
+
+/* ================================================================
+   PAGE-LEVEL IMPORT OVERLAY
+   Fullscreen drag target shown when a file is dragged onto a
+   supported management page (Teachers / Classrooms / Sections /
+   Subjects). Sits above everything else via z-index: 9999.
+   The overlay is PURELY additive — it does not replace the modal.
+   ================================================================ */
+
+.page-import-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* Deep indigo semi-transparent backdrop */
+    background: linear-gradient(
+        135deg,
+        rgba(49, 46, 129, 0.93) 0%,
+        rgba(67, 56, 202, 0.90) 50%,
+        rgba(79, 70, 229, 0.93) 100%
+    );
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    /* Transition shared by both hidden→visible and visible→hidden */
+    transition: opacity 0.18s ease, visibility 0.18s ease;
+}
+
+/* Hidden state — invisible and non-interactive */
+.page-import-overlay--hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+/* Visible state — fully opaque and interactive */
+.page-import-overlay--visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: all;
+}
+
+/* Centered card */
+.pio-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    padding: 3rem 4rem;
+    border: 2.5px dashed rgba(255, 255, 255, 0.55);
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.06);
+    text-align: center;
+    /* Slide up from slightly below on entry */
+    transform: translateY(0);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    pointer-events: none; /* Card itself should not absorb drop — pass to overlay */
+    min-width: 360px;
+    max-width: 520px;
+}
+
+/* When overlay is shown, animate card entry */
+.page-import-overlay--visible .pio-card {
+    transform: translateY(0);
+    animation: piocardEntry 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Upload cloud icon wrapper */
+.pio-icon-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.12);
+    color: white;
+}
+
+/* Pulsing ring around the icon — only fires when overlay is visible */
+.page-import-overlay--visible .pio-icon-wrap::after {
+    content: '';
+    position: absolute;
+    inset: -10px;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    animation: pioRing 1.8s ease-out infinite;
+}
+
+/* Contextual label ("Drop Teacher File to Import") */
+.pio-label {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: white;
+    margin: 0;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+}
+
+/* Subtitle hint */
+.pio-hint {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.65);
+    margin: 0;
+}
+
+/* Error variation — briefly shown for invalid file type */
+.page-import-overlay--error {
+    background: linear-gradient(
+        135deg,
+        rgba(127, 29, 29, 0.93) 0%,
+        rgba(185, 28, 28, 0.90) 100%
+    );
+}
+
+/* Keyframes */
+@keyframes piocardEntry {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    to   { opacity: 1; transform: translateY(0)   scale(1);    }
+}
+
+@keyframes pioRing {
+    0%   { transform: scale(1);   opacity: 0.4; }
+    60%  { transform: scale(1.5); opacity: 0;   }
+    100% { transform: scale(1.5); opacity: 0;   }
+}
+
+/* =========================================
+   DRIVER.JS UI REFACTOR (SYSTEM MATCH)
+   ========================================= */
+.driver-popover {
+    font-family: 'Outfit', 'Inter', sans-serif !important;
+    border-radius: 20px !important;
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--border) !important;
+    box-shadow: var(--shadow-lg) !important;
+    padding: 1.5rem !important;
+    color: var(--text-main) !important;
+    min-width: 320px !important;
+}
+
+.driver-popover-title {
+    font-size: 1.25rem !important;
+    font-weight: 700 !important;
+    color: var(--text-main) !important;
+    margin-bottom: 0.5rem !important;
+}
+
+.driver-popover-description {
+    font-size: 0.9375rem !important;
+    font-weight: 400 !important;
+    color: var(--text-muted) !important;
+    line-height: 1.5 !important;
+    margin-bottom: 1.25rem !important;
+}
+
+.driver-popover-footer {
+    margin-top: 1.25rem !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+/* Button overrides */
+.driver-popover-footer button {
+    font-family: 'Outfit', 'Inter', sans-serif !important;
+    border-radius: 8px !important;
+    padding: 0.5rem 1rem !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    border: none !important;
+    cursor: pointer !important;
+    transition: var(--transition) !important;
+    text-shadow: none !important;
+}
+
+.driver-popover-next-btn {
+    background-color: var(--primary) !important;
+    color: white !important;
+}
+
+.driver-popover-next-btn:hover {
+    background-color: var(--primary-hover) !important;
+}
+
+.driver-popover-prev-btn {
+    background-color: #f1f5f9 !important;
+    color: var(--text-main) !important;
+}
+
+.driver-popover-prev-btn:hover {
+    background-color: #e2e8f0 !important;
+}
+
+.driver-popover-close-btn {
+    background-color: transparent !important;
+    color: var(--text-muted) !important;
+    position: absolute !important;
+    top: 1rem !important;
+    right: 1rem !important;
+    padding: 4px !important;
+}
+
+.driver-popover-close-btn:hover {
+    color: var(--error) !important;
+}
+
+.driver-popover-progress-text {
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: var(--text-muted) !important;
+}
+
+/* Overlay & Glow */
+div#driver-page-overlay {
+    background-color: rgba(30, 41, 59, 0.75) !important;
+}
+
+.driver-active-element {
+    box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.25), 0 0 0 1px var(--primary) !important;
+    border-radius: 8px !important;
+}

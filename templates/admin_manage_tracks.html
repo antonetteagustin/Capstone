@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Manage SHS Tracks</h1>
+        <p style="color: var(--text-muted); font-size: 1.125rem;">Delete or rename the academic tracks available for Senior High School sections.</p>
+    </div>
+    <div>
+        <a href="{{ url_for('admin_sections') }}" class="btn btn-secondary" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="arrow-left" style="width: 18px; height: 18px;"></i> Back to Sections
+        </a>
+    </div>
+</div>
+
+<div class="form-container" style="margin-bottom: 2rem;">
+    <div style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem;">
+        <h3 style="margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.75rem; font-size: 1.5rem; color: var(--text-main);">
+            <i data-lucide="layers" style="width: 24px; height: 24px; color: var(--primary);"></i> Create New Track
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin: 0;">Define a new track name that will be available for Senior High School sections.</p>
+    </div>
+    
+    <form id="addTrackForm" action="{{ url_for('admin_track_add') }}" method="POST" onsubmit="handleTrackAction(event, this)">
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Track Name <span style="color: #ef4444;">*</span></label>
+                <input type="text" name="new_track" required placeholder="e.g. STEM" class="form-input">
+            </div>
+        </div>
+        
+        <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2.5rem; font-size: 0.9375rem; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-sm);">
+                <i data-lucide="plus" style="width: 18px; height: 18px;"></i> Add Track
+            </button>
+        </div>
+    </form>
+</div>
+
+<div>
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: var(--primary); margin: 0;"><i data-lucide="book-open" style="width: 20px; vertical-align: text-bottom;"></i> Configured Tracks</h3>
+            </div>
+            {% if tracks %}
+            <button type="button" class="btn btn-secondary" onclick="confirmDeleteAllTracks('{{ url_for('admin_track_delete_all') }}')" style="background: #fee2e2; color: #ef4444; border: 1px solid #f87171;">
+                <i data-lucide="trash-2" style="width: 18px; height: 18px;"></i> Delete All
+            </button>
+            {% endif %}
+        </div>
+        
+        {% if tracks %}
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;" id="tracks-grid">
+                {% for t in tracks %}
+                <div style="border: 1px solid var(--border); border-radius: 12px; padding: 1.25rem; background: #f8fafc; display: flex; flex-direction: column;" id="track-card-{{ loop.index }}">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--border);">
+                        <h4 style="margin: 0; font-size: 1.1rem; color: var(--text-main);">{{ t.name }}</h4>
+                        <div style="display: flex; gap: 0.5rem;">
+                            <button type="button" onclick="promptEditTrack('{{ t.name|escape }}', '{{ url_for('admin_track_edit', track_id=t.id) }}')" style="background: #e0f2fe; border: 1px solid #7dd3fc; color: #0284c7; cursor: pointer; padding: 0.4rem; border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;" title="Edit Track">
+                                <i data-lucide="edit-3" style="width: 16px; height: 16px;"></i>
+                            </button>
+                            <button type="button" onclick="confirmDeleteTrack('{{ t.name|escape }}', '{{ url_for('admin_track_delete', track_id=t.id) }}')" style="background: #fee2e2; border: 1px solid #f87171; color: #ef4444; cursor: pointer; padding: 0.4rem; border-radius: 8px; display: flex; align-items: center; justify-content: center; transition: all 0.2s ease;" title="Delete Track">
+                                <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: flex-start; gap: 0.4rem; background: white; padding: 0.75rem; border-radius: 8px; border: 1px dashed var(--border);">
+                        <i data-lucide="info" style="width: 14px; height: 14px; margin-top: 1px; color: var(--primary); flex-shrink: 0;"></i>
+                        <em>Detaching or deleting this track removes it from all existing mappings.</em>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div style="padding: 2rem; text-align: center; background: #f8fafc; border-radius: 12px; border: 1px dashed var(--border);">
+                <i data-lucide="inbox" style="width: 32px; height: 32px; color: #cbd5e1; margin-bottom: 0.5rem; display: inline-block;"></i>
+                <p style="color: var(--text-muted); margin: 0;">No tracks configured.</p>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+
+
+
+<style>
+/* Form UI Redesign Styles */
+.form-container {
+    width: 100%;
+    margin-bottom: 2.5rem;
+    padding: 2rem;
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    transition: var(--transition);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 1.5rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-label {
+    font-weight: 600;
+    font-size: 0.9375rem;
+    color: var(--text-main);
+}
+
+.form-input {
+    padding: 0.75rem 1rem;
+    border-radius: 10px;
+    border: 1px solid #cbd5e1;
+    font-size: 0.9375rem;
+    background: #f8fafc;
+    transition: all 0.2s ease;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--primary);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+</style>
+
+<script>
+// Adapted from admin_sections.html to handle standard page reload
+async function handleTrackAction(event, form, urlOverride = null) {
+    if (event) event.preventDefault();
+    const url = urlOverride || (form ? form.action : '');
+    let data = new FormData();
+    if (form) data = new FormData(form);
+    
+    try {
+        const res = await fetch(url, {
+            method: 'POST',
+            body: data,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        }).then(r => r.json());
+        
+        if (res.success) {
+            if(typeof showToast !== 'undefined') {
+                showToast(res.msg || 'Success!');
+            }
+            window.location.reload();
+        } else {
+            Swal.fire('Error', res.error || 'Operation failed', 'error');
+        }
+    } catch (err) {
+        console.error('AJAX Error:', err);
+        Swal.fire('Error', 'Communication error', 'error');
+    }
+}
+
+function confirmDeleteTrack(trackName, url) {
+    Swal.fire({
+        title: 'Are you absolutely sure?',
+        text: `Delete track ${trackName}? This action is irreversible!`,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Yes, delete it',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(url, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire('Deleted!', data.msg, 'success').then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', data.error || 'Failed to delete records.', 'error');
+                }
+            })
+            .catch(err => {
+                Swal.fire('Error', 'Network or server error occurred.', 'error');
+            });
+        }
+    });
+}
+
+function confirmDeleteAllTracks(url) {
+    Swal.fire({
+        title: 'Are you absolutely sure?',
+        text: 'Delete all configured tracks and their section mappings? This action is irreversible!',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#ef4444',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Yes, delete all',
+        cancelButtonText: 'Cancel'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            fetch(url, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(data => {
+                if (data.success) {
+                    Swal.fire('Deleted!', data.msg, 'success').then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', data.error || 'Failed to delete records.', 'error');
+                }
+            })
+            .catch(err => {
+                Swal.fire('Error', 'Network or server error occurred.', 'error');
+            });
+        }
+    });
+}
+
+function promptEditTrack(oldTrackName, editUrl) {
+    Swal.fire({
+        title: 'Rename Track',
+        input: 'text',
+        inputValue: oldTrackName,
+        inputPlaceholder: 'New Track Name',
+        showCancelButton: true,
+        confirmButtonColor: '#3b82f6',
+        cancelButtonColor: '#64748b',
+        confirmButtonText: 'Save Changes'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            let formData = new FormData();
+            formData.append('new_track', result.value);
+            
+            fetch(editUrl, {
+                method: 'POST',
+                body: formData,
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    if(typeof showToast !== 'undefined') showToast(res.msg);
+                    window.location.reload();
+                } else {
+                    Swal.fire('Error', res.error || 'Operation failed', 'error');
+                }
+            })
+            .catch(err => {
+                Swal.fire('Error', 'Communication error', 'error');
+            });
+        }
+    });
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+{% endblock %}

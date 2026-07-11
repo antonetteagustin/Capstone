@@ -1,0 +1,1199 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Manage Subjects</h1>
+        <p style="color: var(--text-muted); font-size: 1.125rem;">Define academic curriculum, subject durations, and specialized requirements.</p>
+    </div>
+    <div>
+        {% if current_user.role in ['admin', 'admin_jhs'] %}
+        <a href="{{ url_for('manage_tle') }}" class="btn btn-primary" style="display: inline-flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="layers"></i> Manage TLE
+        </a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add New Subject Card -->
+<div id="addSection" class="form-container">
+    <div style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem;">
+        <h3 style="margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.75rem; font-size: 1.5rem; color: var(--text-main);">
+            <i data-lucide="book-open" style="width: 24px; height: 24px; color: var(--primary);"></i> Academic Subject Registration
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin: 0;">Fill in the subject details below. Grade level and track assignments will adapt to the department.</p>
+    </div>
+    
+    <form id="addSubjectForm" action="{{ url_for('admin_subjects') }}" method="POST" onsubmit="window.submitAdminForm(event, this, 'subject')">
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Subject Name <span style="color: #ef4444;">*</span></label>
+                <input type="text" name="name" required placeholder="e.g. Advanced Mathematics" class="form-input">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Department <span style="color: #ef4444;">*</span></label>
+                <select name="department" id="deptSelect" required class="form-select">
+                    <option value="" selected disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
+                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                </select>
+            </div>
+            
+            <div class="form-group" id="gradeContainer" style="grid-column: 1 / -1;">
+                <label class="form-label">Grade Level Assignment <span style="color: #ef4444;">*</span></label>
+                <div class="checkbox-group" id="gradeSelect" style="display: flex; flex-wrap: wrap; gap: 0.5rem; border: 1px solid var(--border); padding: 0.75rem; border-radius: 12px; background: white;">
+                    {% for g in [7, 8, 9, 10, 11, 12] %}
+                    <label style="display: flex; flex: 1; justify-content: center; align-items: center; gap: 0.25rem; font-size: 0.875rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0; white-space: nowrap;">
+                        <input type="checkbox" name="grade_level" value="{{ g }}" class="grade-checkbox" style="accent-color: var(--primary);" {% if (g <= 10 and current_user.role == 'admin_shs') or (g > 10 and current_user.role == 'admin_jhs') %}disabled{% endif %}> Grade {{ g }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Duration <span style="color: #ef4444;">*</span></label>
+                <div class="form-input-wrapper">
+                    <input type="number" name="duration_mins" value="0" required class="form-input form-input-suffix form-input-suffix-mins">
+                    <span class="form-input-suffix-tag">MINS</span>
+                </div>
+            </div>
+            
+            <div class="form-group" id="regularMeetingsGroup">
+                <label class="form-label">Weekly Meetings <span style="color: #ef4444;">*</span></label>
+                <div class="form-input-wrapper">
+                    <input type="number" name="meetings_per_week" id="meetings_per_week" value="0" class="form-input form-input-suffix form-input-suffix-sessions">
+                    <span class="form-input-suffix-tag">SESSIONS</span>
+                </div>
+            </div>
+
+            <div class="form-group" id="labSessionsGroup" style="display:none;">
+                <label class="form-label">Sessions Split <span style="color: #ef4444;">*</span></label>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <div class="form-input-wrapper" style="flex: 1;">
+                        <input type="number" name="lecture_sessions" id="lecture_sessions" value="0" class="form-input form-input-suffix" style="padding-right: 3.5rem !important;">
+                        <span class="form-input-suffix-tag">LEC</span>
+                    </div>
+                    <div class="form-input-wrapper" style="flex: 1;">
+                        <input type="number" name="lab_sessions" id="lab_sessions" value="0" class="form-input form-input-suffix" style="padding-right: 3.5rem !important;">
+                        <span class="form-input-suffix-tag">LAB</span>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: 1rem; margin-bottom: 0;">
+                    <label class="form-label" style="font-size: 0.8rem; margin-bottom: 0.25rem;">Specific Laboratory</label>
+                    <select name="lab_room_id" id="lab_room_id" class="form-select lab-room-select" style="padding: 0.5rem; font-size: 0.875rem;">
+                        <option value="">-- Any Lab in Department --</option>
+                        {% for l in laboratories %}
+                        <option value="{{ l.id }}" data-dept="{{ l.building|default('Both') }}">{{ l.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+            
+            <div id="trackContainer" class="form-group" style="display:none;">
+                <label class="form-label">SHS Academic Track</label>
+                <div class="checkbox-group" id="trackSelect" style="display: flex; flex-wrap: wrap; gap: 0.5rem; border: 1px solid var(--border); padding: 0.75rem; border-radius: 12px; background: white;">
+                    {% for t in tracks %}
+                    <label style="display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <input type="checkbox" name="track_select" value="{{ t.id }}" class="track-checkbox" style="accent-color: var(--primary);"> {{ t.name }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            
+            <div class="form-group" style="grid-column: 1 / -1;">
+                <label class="form-label">Laboratory Requirement</label>
+                <div style="display: flex; gap: 1rem;">
+                    <label class="form-checkbox-card" style="flex: 1; margin-bottom: 0;">
+                        <input type="checkbox" name="requires_lab" onchange="toggleLabInputs(this.checked, '')">
+                        <span class="form-checkbox-text">Requires laboratory room?</span>
+                    </label>
+                    <label class="form-checkbox-card" style="flex: 1; margin-bottom: 0;">
+                        <input type="checkbox" name="is_tle_specialization" value="1">
+                        <span class="form-checkbox-text">TLE Specialization</span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        
+        <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 0.5rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2.5rem; font-size: 0.9375rem; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-sm);">
+                <i data-lucide="save" style="width: 18px; height: 18px;"></i> Register Subject
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Actions Bar -->
+<div class="card" style="padding: 1rem; margin-bottom: 1.5rem; display: flex; align-items: center; justify-content: space-between; background: rgba(255, 255, 255, 0.5); backdrop-filter: blur(8px);">
+    <div style="display: flex; gap: 0.75rem; align-items: center;">
+        <button type="button" class="btn btn-secondary" onclick="openImportModal()">
+            <i data-lucide="upload"></i> Import Data
+        </button>
+        {% if current_user.role == 'admin' %}
+        <button type="button" class="btn btn-secondary" onclick="openDeleteAllModal('subjects', {{ subjects|length }})" style="background: #fee2e2; color: #ef4444; border: 1px solid #f87171;">
+            <i data-lucide="trash-2"></i> Delete All
+        </button>
+        {% endif %}
+    </div>
+    <div style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+        <div style="position: relative;">
+            <i data-lucide="search" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
+            <input type="text" id="subjectSearch" onkeyup="filterTable()" placeholder="Search subjects..." style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white; min-width: 200px;">
+        </div>
+        <div style="position: relative;">
+            <i data-lucide="filter" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
+            <select id="gradeFilter" onchange="filterTable()" style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white;">
+                <option value="all">All Grades</option>
+                <option value="7" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Grade 7</option>
+                <option value="8" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Grade 8</option>
+                <option value="9" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Grade 9</option>
+                <option value="10" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Grade 10</option>
+                <option value="11" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Grade 11</option>
+                <option value="12" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Grade 12</option>
+            </select>
+        </div>
+        <div style="position: relative;">
+            <i data-lucide="filter" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
+            <select id="trackFilter" onchange="filterTable()" style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white;">
+                <option value="all">All Tracks</option>
+                {% for t in tracks %}
+                <option value="{{ t.name }}" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div style="position: relative;">
+            <i data-lucide="filter" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
+            <select id="statusFilter" onchange="filterTable()" style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white;">
+                <option value="all">All Status</option>
+                <option value="complete">Complete Only</option>
+                <option value="incomplete">Incomplete</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<form id="bulkForm" action="{{ url_for('admin_bulk_edit', module='subjects') }}" method="POST">
+    <!-- JHS Subjects Table -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #1e40af;"><i data-lucide="book" style="width: 20px; vertical-align: text-bottom;"></i> Junior High Curriculum</h3>
+                <span class="badge" style="background: #e0f2fe; color: #1e40af;">JHS Curriculum</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Subject Name / Dept</th>
+                        <th>Data Status</th>
+                        <th>Level Assignment</th>
+                        <th>Configuration</th>
+                        <th>Requirement</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in subjects if s.department == 'JHS' %}
+                        {% include 'partials/_subject_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- SHS Subjects Table -->
+    <div class="card" style="margin-bottom: 2.5rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #b91c1c;"><i data-lucide="book-copy" style="width: 20px; vertical-align: text-bottom;"></i> Senior High Curriculum</h3>
+                <span class="badge" style="background: #fee2e2; color: #b91c1c;">SHS Curriculum</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem; align-items: center;">
+
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Subject Name / Dept</th>
+                        <th>Data Status</th>
+                        <th>Level & Track</th>
+                        <th>Configuration</th>
+                        <th>Requirement</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for s in subjects if s.department == 'SHS' %}
+                        {% include 'partials/_subject_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</form>
+
+<!-- Bulk Edit Modal -->
+<div id="bulkEditModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3><i data-lucide="edit-3" style="width: 20px; vertical-align: middle;"></i> Bulk Edit Subjects</h3>
+            <button type="button" onclick="closeBulkEditModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+        </div>
+        
+        <input type="hidden" name="dirty_fields" id="bulk_dirty_fields" value="[]" form="bulkForm">
+
+        <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
+            <select name="department" id="bulk_department" form="bulkForm" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;" onchange="updateGradeOptions(this.value, 'bulk_grade_level', 'bulkTrackContainer'); updateLabOptions(this.value, 'bulk_lab_room_id')">
+                <option value="">-- No Change --</option>
+                <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High School (JHS)</option>
+                <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High School (SHS)</option>
+            </select>
+        </div>
+        <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Subject Name</label>
+            <input type="text" name="name" id="bulk_name" form="bulkForm" placeholder="Leave empty for no change" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Duration (Mins)</label>
+                <input type="number" name="duration_mins" id="bulk_duration" form="bulkForm" placeholder="No Change" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+            </div>
+            
+            <div id="bulkRegularMeetingsGroup">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Weekly Sessions</label>
+                <input type="number" name="meetings_per_week" id="bulk_meetings" form="bulkForm" placeholder="No Change" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+            </div>
+
+            <div id="bulkLabSessionsGroup" style="display:none; grid-column: span 1;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Sessions Split</label>
+                <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                    <input type="number" name="lecture_sessions" id="bulk_lecture_sessions" form="bulkForm" placeholder="Lec" style="width: 50%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                    <input type="number" name="lab_sessions" id="bulk_lab_sessions" form="bulkForm" placeholder="Lab" style="width: 50%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                </div>
+                <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Specific Laboratory</label>
+                <select name="lab_room_id" id="bulk_lab_room_id" form="bulkForm" class="form-select lab-room-select" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                    <option value="">-- No Change --</option>
+                    <option value="none">-- Any Lab in Department --</option>
+                    {% for l in laboratories %}
+                    <option value="{{ l.id }}" data-dept="{{ l.building|default('Both') }}">{{ l.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Grade Level</label>
+                <div class="checkbox-group" id="bulk_grade_level" style="display: flex; flex-wrap: wrap; gap: 0.5rem; border: 1px solid var(--border); padding: 0.75rem; border-radius: 12px; background: white;">
+                    {% for g in [7, 8, 9, 10, 11, 12] %}
+                    <label style="display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <input type="checkbox" name="grade_level" form="bulkForm" value="{{ g }}" class="bulk-grade-checkbox" style="accent-color: var(--primary);" {% if (g <= 10 and current_user.role == 'admin_shs') or (g > 10 and current_user.role == 'admin_jhs') %}disabled{% endif %}> Grade {{ g }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            <div id="bulkTrackContainer">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Academic Track</label>
+                <div class="checkbox-group" id="bulk_track_select" style="display: flex; flex-wrap: wrap; gap: 0.5rem; border: 1px solid var(--border); padding: 0.75rem; border-radius: 12px; background: white;">
+                    <label style="display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; background: #fef2f2; border: 1px solid #fecaca; color: #b91c1c; width: 100%; margin-bottom: 0.25rem;">
+                        <input type="checkbox" name="track_select" form="bulkForm" value="clear_all" class="bulk-track-checkbox" style="accent-color: #ef4444;" onchange="if(this.checked){document.querySelectorAll('.bulk-track-item').forEach(cb => cb.checked = false)}"> Clear All Tracks
+                    </label>
+                    {% for t in tracks %}
+                    <label style="display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                        <input type="checkbox" name="track_select" form="bulkForm" value="{{ t.id }}" class="bulk-track-checkbox bulk-track-item" style="accent-color: var(--primary);" onchange="if(this.checked){document.querySelector('input[value=\'clear_all\'].bulk-track-checkbox').checked = false}"> {{ t.name }}
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 2rem;">
+            <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Laboratory Requirement</label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%; margin-bottom: 0.5rem;">
+                <input type="checkbox" name="requires_lab" id="bulk_requires_lab" form="bulkForm" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);" onchange="toggleLabInputs(this.checked, 'bulk')">
+                <span style="font-size: 0.875rem; font-weight: 600;">Requires laboratory room</span>
+            </label>
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%;">
+                <input type="checkbox" name="is_tle_specialization" id="bulk_is_tle_specialization" form="bulkForm" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                <span style="font-size: 0.875rem; font-weight: 600;">TLE Specialization</span>
+            </label>
+        </div>
+
+        <div style="display: flex; gap: 1rem;">
+            <button type="button" onclick="confirmBulkEdit()" class="btn btn-primary" style="flex: 1;">Update Subjects</button>
+            <button type="button" onclick="closeBulkEditModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let bulkDirtyFields = new Set();
+    document.addEventListener('DOMContentLoaded', () => {
+        const modal = document.getElementById('bulkEditModal');
+        const inputs = modal.querySelectorAll('input, select');
+        inputs.forEach(input => {
+            if (input.name && input.name !== 'dirty_fields') {
+                const markDirty = () => {
+                    bulkDirtyFields.add(input.name);
+                    document.getElementById('bulk_dirty_fields').value = JSON.stringify(Array.from(bulkDirtyFields));
+                };
+                input.addEventListener('change', markDirty);
+                input.addEventListener('input', markDirty);
+            }
+        });
+    });
+
+    const originalHandleBulkEditClick = window.handleBulkEditClick;
+    window.handleBulkEditClick = function(btn) {
+        bulkDirtyFields.clear();
+        document.getElementById('bulk_dirty_fields').value = "[]";
+        
+        const modal = document.getElementById('bulkEditModal');
+        modal.querySelectorAll('input[type="text"], input[type="number"]').forEach(el => el.value = '');
+        modal.querySelectorAll('input[type="checkbox"]').forEach(el => el.checked = false);
+        modal.querySelectorAll('select').forEach(el => el.value = '');
+        
+        if (typeof toggleLabInputs === 'function') toggleLabInputs(false, 'bulk');
+        
+        if (originalHandleBulkEditClick) originalHandleBulkEditClick(btn);
+    };
+</script>
+
+<!-- Edit Subject Modal -->
+<div id="editSubjectModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3><i data-lucide="edit-2" style="width: 20px; vertical-align: middle;"></i> Edit Subject</h3>
+            <button onclick="closeEditModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+        </div>
+        
+        <form id="editSubjectForm" method="POST" onsubmit="window.submitAdminForm(event, this, 'subject')">
+            <input type="hidden" name="id" id="edit_id">
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
+                <select name="department" id="edit_department" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;" onchange="updateGradeOptions(this.value, 'edit_grade_level', 'editTrackContainer')">
+                    <option value="" selected disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High School (JHS)</option>
+                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High School (SHS)</option>
+                </select>
+            </div>
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Subject Name</label>
+                <input type="text" name="name" id="edit_name" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Duration (Mins)</label>
+                    <input type="number" name="duration_mins" id="edit_duration" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                </div>
+                
+                <div id="editRegularMeetingsGroup">
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Weekly Sessions</label>
+                    <input type="number" name="meetings_per_week" id="edit_meetings" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                </div>
+
+                <div id="editLabSessionsGroup" style="display:none; grid-column: span 1;">
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Sessions Split</label>
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
+                        <input type="number" name="lecture_sessions" id="edit_lecture_sessions" placeholder="Lec" style="width: 50%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                        <input type="number" name="lab_sessions" id="edit_lab_sessions" placeholder="Lab" style="width: 50%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                    </div>
+                    <label style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.25rem;">Specific Laboratory</label>
+                    <select name="lab_room_id" id="edit_lab_room_id" class="form-select lab-room-select" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;">
+                        <option value="">-- Any Lab in Department --</option>
+                        {% for l in laboratories %}
+                        <option value="{{ l.id }}" data-dept="{{ l.building|default('Both') }}">{{ l.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+                <div>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Grade Level</label>
+                    <div class="checkbox-group" id="edit_grade_level" style="display: flex; flex-wrap: wrap; gap: 0.5rem; border: 1px solid var(--border); padding: 0.75rem; border-radius: 12px; background: white;">
+                        {% for g in [7, 8, 9, 10, 11, 12] %}
+                        <label style="display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                            <input type="checkbox" name="grade_level" value="{{ g }}" class="edit-grade-checkbox" style="accent-color: var(--primary);" {% if (g <= 10 and current_user.role == 'admin_shs') or (g > 10 and current_user.role == 'admin_jhs') %}disabled{% endif %}> Grade {{ g }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div id="editTrackContainer">
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Academic Track</label>
+                    <div class="checkbox-group" id="edit_track_select" style="display: flex; flex-wrap: wrap; gap: 0.5rem; border: 1px solid var(--border); padding: 0.75rem; border-radius: 12px; background: white;">
+                        {% for t in tracks %}
+                        <label style="display: flex; align-items: center; gap: 0.25rem; font-size: 0.875rem; cursor: pointer; padding: 0.25rem 0.5rem; border-radius: 6px; background: #f8fafc; border: 1px solid #e2e8f0;">
+                            <input type="checkbox" name="track_select" value="{{ t.id }}" class="edit-track-checkbox" style="accent-color: var(--primary);"> {{ t.name }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 2rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Laboratory Requirement</label>
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%; margin-bottom: 0.5rem;">
+                    <input type="checkbox" name="requires_lab" id="edit_requires_lab" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);" onchange="toggleLabInputs(this.checked, 'edit')">
+                    <span style="font-size: 0.875rem; font-weight: 600;">Requires laboratory room</span>
+                </label>
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%;">
+                    <input type="checkbox" name="is_tle_specialization" id="edit_is_tle_specialization" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                    <span style="font-size: 0.875rem; font-weight: 600;">TLE Specialization</span>
+                </label>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">Update Subject</button>
+                <button type="button" onclick="closeEditModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div id="importModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); max-width: 800px;">
+        <div style="margin-bottom: 1.5rem;">
+            <h3><i data-lucide="upload" style="width: 20px; vertical-align: middle;"></i> Bulk Import Curriculum</h3>
+        </div>
+
+        <div class="import-tabs">
+            <div class="import-tab active" onclick="switchImportMode('file', this)">File Upload</div>
+            <div class="import-tab" onclick="switchImportMode('text', this)">Paste Text</div>
+        </div>
+
+        <div id="fileImportSection">
+            <div class="import-dropzone">
+                <input type="file" id="importFile" accept=".csv, .xlsx, .xls" style="display: none;" onchange="handleFileSelect(this)">
+                <label for="importFile" style="cursor: pointer;">
+                    <i data-lucide="file-up" style="width: 48px; height: 48px; color: var(--primary); margin-bottom: 1rem;"></i>
+                    <p style="font-weight: 600;">Choose CSV or Excel file</p>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Supported: .csv, .xlsx, .xls</p>
+                </label>
+            </div>
+            <div style="margin-top: 1rem; text-align: center; display: flex; justify-content: center; gap: 0.5rem;">
+                <a href="{{ url_for('download_import_template', module='subjects') }}" class="btn btn-secondary" style="font-size: 0.875rem;">
+                    <i data-lucide="download" style="width: 16px;"></i> Download Excel Template
+                </a>
+                <a href="{{ url_for('download_live_data', module='subjects') }}" class="btn btn-primary" style="font-size: 0.875rem;">
+                    <i data-lucide="download" style="width: 16px;"></i> Download Live Data
+                </a>
+            </div>
+        </div>
+
+        <div id="textImportSection" style="display: none;">
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Format: Name | Dept | Duration | Lab Required | TLE Specialization | Meetings per Week | Grade | Track</p>
+            <textarea id="importText" class="import-textarea" placeholder="Example: Gen Math | SHS | 60 | No | No | 4 | 11 | STEM"></textarea>
+        </div>
+
+        <div id="previewSection" style="display: none;">
+            <div class="preview-table-wrapper">
+                <table class="preview-table" id="previewTable">
+                    <thead>
+                        <tr>
+                            <th>Subject Name</th>
+                            <th>Grade/Dept</th>
+                            <th>Status</th>
+                            <th>Details / Errors</th>
+                        </tr>
+                    </thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+            <div id="importStats" style="margin-top: 1rem; font-size: 0.875rem; font-weight: 600;"></div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+            <button type="button" id="previewBtn" onclick="processPreview('subjects')" class="btn btn-primary" style="flex: 1;">Preview Data</button>
+            <button type="button" id="confirmImportBtn" onclick="confirmImport('subjects')" class="btn btn-primary" style="flex: 1; display: none; background: var(--success);">Confirm & Import</button>
+            <button type="button" id="importCancelBtn" onclick="askCancelImport()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<script>
+window.submitAdminForm = function(event, form, type) {
+    if (event) event.preventDefault();
+    
+    const existingAlert = form.querySelector('.form-error-alert');
+    if (existingAlert) existingAlert.remove();
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const originalHtml = submitBtn.innerHTML;
+    
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Saving...';
+    lucide.createIcons();
+    
+    const formData = new FormData(form);
+    fetch(form.action || window.location.href, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+    })
+    .then(r => r.json().catch(() => ({ success: false, error: 'Server returned an invalid response. Please refresh.' })))
+    .then(res => {
+        if (res.success) {
+            if (form.getAttribute('id').includes('add')) {
+                const deptTables = { 'JHS': 0, 'SHS': 1 };
+                const tbodies = document.querySelectorAll('tbody');
+                const idx = deptTables[res.dept] || 0;
+                if (tbodies[idx]) {
+                    tbodies[idx].insertAdjacentHTML('afterbegin', res.row_html);
+                }
+                form.reset();
+                if (form.getAttribute('id') === 'addSubjectForm') {
+                    toggleLabInputs(false, '');
+                }
+            } else {
+                const id = form.querySelector('[name="id"]').value;
+                const row = document.getElementById(`${type}-row-${id}`);
+                if (row && res.row_html) {
+                    row.outerHTML = res.row_html;
+                }
+                if (window.closeEditModal) window.closeEditModal();
+            }
+            lucide.createIcons();
+            showToast(res.msg || res.message || 'Success!');
+        } else {
+            const alertBox = document.createElement('div');
+            alertBox.className = 'form-error-alert';
+            alertBox.style.cssText = 'background: #fef2f2; border: 1px solid #f87171; color: #b91c1c; padding: 0.75rem; margin-bottom: 1rem; border-radius: 8px; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;';
+            alertBox.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i> <span>${res.error || 'Operation failed'}</span>`;
+            form.insertBefore(alertBox, form.firstChild);
+            if (window.lucide) lucide.createIcons();
+        }
+    })
+    .catch(err => {
+        console.error('AJAX Error:', err);
+        const alertBox = document.createElement('div');
+        alertBox.className = 'form-error-alert';
+        alertBox.style.cssText = 'background: #fef2f2; border: 1px solid #f87171; color: #b91c1c; padding: 0.75rem; margin-bottom: 1rem; border-radius: 8px; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;';
+        alertBox.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i> <span>Communication error: ${err.message || err}</span>`;
+        form.insertBefore(alertBox, form.firstChild);
+        if (window.lucide) lucide.createIcons();
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+        lucide.createIcons();
+    });
+};
+
+document.addEventListener('DOMContentLoaded', function() {
+    lucide.createIcons();
+    
+    const deptSelect = document.getElementById('deptSelect');
+    if (deptSelect) {
+        deptSelect.addEventListener('change', function() {
+            updateGradeOptions(this.value, 'gradeSelect', 'trackContainer');
+        });
+    }
+    
+    // Apply filters on load to preserve state after refresh if browser keeps select values
+    if (typeof filterTable === 'function') {
+        filterTable();
+    }
+});
+
+function handleBulkEditClick(btn) {
+    const card = btn.closest('.card');
+    const checked = card.querySelectorAll('input[name="selected_ids"]:checked');
+    if (checked.length === 0) return;
+    
+    // Clear all other checkboxes
+    document.querySelectorAll('input[name="selected_ids"]').forEach(cb => {
+        if (!cb.closest('.card').contains(btn)) cb.checked = false;
+    });
+    
+    document.getElementById('bulkEditModal').style.display = 'flex';
+}
+
+function handleBulkDeleteClick(btn) {
+    const card = btn.closest('.card');
+    const checked = card.querySelectorAll('input[name="selected_ids"]:checked');
+    if (checked.length === 0) return;
+    
+    window.systemConfirm(
+        'Are you absolutely sure?',
+        `Delete ${checked.length} selected items? This action is irreversible!`,
+        'delete',
+        'Yes, delete',
+        () => {
+            const selectedIds = Array.from(checked).map(cb => cb.value);
+            
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Deleting...';
+            if (window.lucide) lucide.createIcons();
+
+            fetch("{{ url_for('admin_bulk_delete', module='subjects') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ selected_ids: selectedIds })
+            })
+            .then(response => response.json().catch(() => ({ success: false, error: 'Invalid server response.' })))
+            .then(data => {
+                if (data.success || (data.success_count !== undefined && data.success_count > 0)) {
+                    if (data.success_ids) {
+                        data.success_ids.forEach(id => {
+                            const cb = card.querySelector(`input[name="selected_ids"][value="${id}"]`);
+                            if (cb) {
+                                const row = cb.closest('tr');
+                                if (row) row.remove();
+                            }
+                        });
+                    }
+                    
+                    if (data.errors && data.errors.length > 0) {
+                        if (typeof showToast === 'function') {
+                            showToast(`Deleted ${data.success_count} items. Some errors occurred.`, 'error');
+                            data.errors.forEach(err => showToast(err, 'error'));
+                        }
+                    } else {
+                        if (typeof showToast === 'function') showToast(`Successfully deleted ${data.success_count} items.`, 'success');
+                    }
+                    if (typeof updateBulkButton === 'function') updateBulkButton();
+                } else {
+                    if (typeof showToast === 'function') showToast(data.error || 'Failed to delete items.', 'error');
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                if (typeof showToast === 'function') showToast('Network error occurred.', 'error');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+    );
+}
+
+
+
+function openEditModal(data) {
+    document.getElementById('edit_id').value = data.id;
+    document.getElementById('edit_name').value = data.name;
+    document.getElementById('edit_department').value = data.department;
+    updateLabOptions(data.department, 'edit_lab_room_id');
+    document.getElementById('edit_duration').value = data.duration;
+    document.getElementById('edit_meetings').value = data.meetings;
+    document.getElementById('edit_grade_level').value = data.grade_level;
+    document.querySelectorAll('.edit-track-checkbox').forEach(cb => cb.checked = false);
+    setTimeout(() => {
+        if (data.track) {
+            const selectedTracks = data.track.split(',');
+            document.querySelectorAll('.edit-track-checkbox').forEach(cb => {
+                if (selectedTracks.includes(cb.value)) cb.checked = true;
+            });
+        }
+    }, 10);
+    
+    const isLab = data.requires_lab === 'true';
+    document.getElementById('edit_requires_lab').checked = isLab;
+    
+    const isTLE = data.is_tle_specialization === 'true';
+    if (document.getElementById('edit_is_tle_specialization')) {
+        document.getElementById('edit_is_tle_specialization').checked = isTLE;
+    }
+    
+    const lectureSessions = data.lectureSessions || data.lecture_sessions || '0';
+    const labSessions = data.labSessions || data.lab_sessions || '0';
+    document.getElementById('edit_lecture_sessions').value = lectureSessions;
+    document.getElementById('edit_lab_sessions').value = labSessions;
+    toggleLabInputs(isLab, 'edit');
+    
+    // Initialize track visibility
+    updateGradeOptions(data.department, 'edit_grade_level', 'editTrackContainer');
+    
+    const labRoomId = data.labRoomId || data.lab_room_id;
+    if (labRoomId) {
+        document.getElementById('edit_lab_room_id').value = labRoomId;
+    } else {
+        document.getElementById('edit_lab_room_id').value = "";
+    }
+    
+    setTimeout(() => {
+        const grades = data.grade_level ? data.grade_level.split(',') : [];
+        document.querySelectorAll('.edit-grade-checkbox').forEach(cb => {
+            cb.checked = grades.includes(cb.value);
+        });
+    }, 10);
+    
+    document.getElementById('editSubjectModal').style.display = 'flex';
+    document.getElementById('editSubjectForm').action = `/admin/subjects/edit/${data.id}`;
+}
+
+function closeEditModal() {
+    document.getElementById('editSubjectModal').style.display = 'none';
+}
+
+function openImportModal() {
+    importSuccessFlag = false;
+    resetImportModal();
+    document.getElementById('importModal').style.display = 'flex';
+}
+
+function handleBulkEditClick() {
+    document.getElementById('bulkEditModal').style.display = 'flex';
+}
+
+function closeBulkEditModal() {
+    document.getElementById('bulkEditModal').style.display = 'none';
+}
+
+function confirmBulkEdit() {
+    const form = document.getElementById('bulkForm');
+    const submitBtn = document.querySelector('button[onclick="confirmBulkEdit()"]');
+    const originalHtml = submitBtn.innerHTML;
+    
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Saving...';
+    if (window.lucide) lucide.createIcons();
+    
+    const formData = new FormData(form);
+    
+    fetch(form.action || window.location.href, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+    })
+    .then(r => r.json().catch(() => ({ success: false, error: 'Server returned an invalid response. Please refresh.' })))
+    .then(res => {
+        if (res.success) {
+            if (res.updates) {
+                res.updates.forEach(update => {
+                    const row = document.getElementById(`subject-row-${update.id}`);
+                    if (row && update.row_html) {
+                        row.outerHTML = update.row_html;
+                    }
+                });
+            }
+            closeBulkEditModal();
+            // Clear selections natively to preserve existing page state
+            document.querySelectorAll('input[name="selected_ids"]:checked').forEach(cb => {
+                cb.checked = false;
+                const row = cb.closest('tr');
+                if (row) row.style.background = 'transparent';
+            });
+            if (typeof updateBulkButton === 'function') updateBulkButton();
+            if (window.lucide) lucide.createIcons();
+            
+            if (typeof showToast === 'function') showToast(res.msg || 'Success!');
+        } else {
+            if (typeof showToast === 'function') showToast(res.error || res.msg || 'Operation failed', 'error');
+        }
+    })
+    .catch(err => {
+        console.error('AJAX Error:', err);
+        if (typeof showToast === 'function') showToast('Communication error: ' + (err.message || err), 'error');
+    })
+    .finally(() => {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = originalHtml;
+        if (window.lucide) lucide.createIcons();
+    });
+}
+
+
+
+document.addEventListener('click', function(e) {
+    const btn = e.target.closest('.edit-subject-btn');
+    if (btn) {
+        openEditModal(btn.dataset);
+    }
+});
+
+function toggleSelectAll(source) {
+    const table = source.closest('table');
+    const checkboxes = table.querySelectorAll('input[name="selected_ids"]');
+    checkboxes.forEach(cb => {
+        const row = cb.closest('.subject-row');
+        if (row && row.style.display !== 'none') {
+            cb.checked = source.checked;
+        }
+    });
+    updateBulkButton();
+}
+
+function updateBulkButton() {
+    document.querySelectorAll('.card').forEach(card => {
+        const selected = card.querySelectorAll('input[name="selected_ids"]:checked');
+        const headerActions = card.querySelector('.header-bulk-actions');
+        if (!headerActions) return;
+        
+        const count = selected.length;
+        headerActions.querySelectorAll('button').forEach(btn => {
+            const isEdit = btn.innerHTML.includes('edit-3');
+            const text = isEdit ? 'Edit' : 'Delete';
+            
+            if (count > 0) {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+                btn.innerHTML = `<i data-lucide="${isEdit ? 'edit-3' : 'trash-2'}" style="width: 14px;"></i> Bulk ${text} (${count})`;
+            } else {
+                btn.style.opacity = '0.5';
+                btn.style.pointerEvents = 'none';
+                btn.innerHTML = `<i data-lucide="${isEdit ? 'edit-3' : 'trash-2'}" style="width: 14px;"></i> Bulk ${text}`;
+            }
+        });
+    });
+    lucide.createIcons();
+
+    document.querySelectorAll('.subject-row').forEach(row => {
+        const cb = row.querySelector('input[name="selected_ids"]');
+        if (cb && cb.checked) row.style.background = 'rgba(37, 99, 235, 0.05)';
+        else row.style.background = 'transparent';
+    });
+}
+
+function filterTable() {
+    const searchInput = document.getElementById('subjectSearch');
+    const search = searchInput ? searchInput.value.trim().toLowerCase() : '';
+    const status = document.getElementById('statusFilter') ? document.getElementById('statusFilter').value : 'all';
+    const grade = document.getElementById('gradeFilter') ? document.getElementById('gradeFilter').value : 'all';
+    const track = document.getElementById('trackFilter') ? document.getElementById('trackFilter').value : 'all';
+
+    const rows = document.querySelectorAll('.subject-row');
+    rows.forEach(row => {
+        let show = true;
+        
+        if (search) {
+            const rowText = row.textContent.toLowerCase();
+            if (!rowText.includes(search)) show = false;
+        }
+        
+        if (status !== 'all' && row.dataset.status !== status) show = false;
+        
+        const rowGrade = (row.dataset.grade || '').trim();
+        const rowTrack = (row.dataset.track || '').trim();
+        
+        const isSHS = rowGrade.includes('11') || rowGrade.includes('12') || rowGrade.toUpperCase().includes('SHS');
+        
+        if (grade !== 'all') {
+            const isAllSHS = rowGrade === 'All SHS' || rowGrade.toLowerCase().includes('all shs');
+            const isAllJHS = rowGrade === 'All JHS' || rowGrade.toLowerCase().includes('all jhs');
+            
+            if (grade === 'both') {
+                const matchesGrade = isAllSHS || (rowGrade.includes('11') && rowGrade.includes('12'));
+                if (!matchesGrade) show = false;
+            } else {
+                const matchesGrade = rowGrade === grade || rowGrade.includes(grade) || (isAllSHS && (grade === '11' || grade === '12')) || (isAllJHS && ['7','8','9','10'].includes(grade));
+                if (!matchesGrade) show = false;
+            }
+        }
+        
+        if (track !== 'all') {
+            const searchTrack = track.toLowerCase().trim();
+            const targetTrack = rowTrack.toLowerCase();
+            const isAllTracks = targetTrack === 'all tracks' || targetTrack === 'shared' || targetTrack === 'all' || targetTrack === 'none';
+            const matchesTrack = targetTrack === searchTrack || targetTrack.includes(searchTrack) || isAllTracks;
+            if (!matchesTrack) show = false;
+        }
+
+        row.style.display = show ? '' : 'none';
+    });
+}
+
+function updateGradeOptions(dept, selectId, trackId) {
+    const isSHS = dept === 'SHS';
+    document.getElementById(trackId).style.display = isSHS ? 'block' : 'none';
+    const gSelect = document.getElementById(selectId);
+    
+    // For bulk edit (which is still a select)
+    if (gSelect.tagName.toLowerCase() === 'select') {
+        if (isSHS) {
+            gSelect.innerHTML = (selectId.includes('bulk') ? '<option value="">(No Change)</option>' : '') + '<option value="All SHS">All SHS Levels</option><option value="11">Gr 11</option><option value="12">Gr 12</option>';
+        } else {
+            gSelect.innerHTML = (selectId.includes('bulk') ? '<option value="">(No Change)</option>' : '') + '<option value="All JHS">All JHS Levels</option><option value="7">Gr 7</option><option value="8">Gr 8</option><option value="9">Gr 9</option><option value="10">Gr 10</option>';
+        }
+    } else {
+        // For checkbox groups
+        const checkboxes = gSelect.querySelectorAll('input[type="checkbox"]');
+        checkboxes.forEach(cb => {
+            const val = parseInt(cb.value);
+            const label = cb.closest('label');
+            if (isSHS) {
+                label.style.display = (val === 11 || val === 12) ? 'flex' : 'none';
+            } else {
+                label.style.display = (val >= 7 && val <= 10) ? 'flex' : 'none';
+            }
+        });
+    }
+}
+
+function toggleLabInputs(isLab, prefix = '') {
+    const regGroup = document.getElementById(prefix ? prefix + 'RegularMeetingsGroup' : 'regularMeetingsGroup');
+    const labGroup = document.getElementById(prefix ? prefix + 'LabSessionsGroup' : 'labSessionsGroup');
+    
+    if (isLab) {
+        regGroup.style.display = 'none';
+        labGroup.style.display = prefix ? 'block' : 'block';
+    } else {
+        regGroup.style.display = prefix ? 'block' : 'block';
+        labGroup.style.display = 'none';
+    }
+}
+
+function updateLabOptions(dept, selectId) {
+    const labSelect = document.getElementById(selectId);
+    if (!labSelect) return;
+    
+    const options = labSelect.querySelectorAll('option:not([value=""])');
+    options.forEach(opt => {
+        const labDept = opt.getAttribute('data-dept');
+        if (labDept === 'Both' || labDept === 'Shared' || labDept === dept) {
+            opt.style.display = '';
+            opt.hidden = false;
+            opt.disabled = false;
+        } else {
+            opt.style.display = 'none';
+            opt.hidden = true;
+            opt.disabled = true;
+        }
+    });
+    
+    // Reset selection if currently selected option is now hidden
+    const selectedOption = labSelect.options[labSelect.selectedIndex];
+    if (selectedOption && selectedOption.hidden) {
+        labSelect.value = '';
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const deptSelect = document.querySelector('select[name="department"]');
+    if (deptSelect) {
+        deptSelect.addEventListener('change', function() {
+            updateGradeOptions(this.value, 'gradeSelect', 'trackContainer');
+            updateLabOptions(this.value, 'lab_room_id');
+        });
+        // Run once on load (use setTimeout to ensure it runs after any browser autofill)
+        setTimeout(() => {
+            updateLabOptions(deptSelect.value, 'lab_room_id');
+        }, 10);
+    }
+    
+    const editDeptSelect = document.getElementById('edit_department');
+    if (editDeptSelect) {
+        editDeptSelect.addEventListener('change', function() {
+            updateGradeOptions(this.value, 'edit_grade_level', 'editTrackContainer');
+            updateLabOptions(this.value, 'edit_lab_room_id');
+        });
+    }
+});
+</script>
+<style>
+.spin { animation: rotate 2s linear infinite; }
+@keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+/* Filter Styles */
+.filter-control-wrap {
+    position: relative;
+    display: inline-block;
+}
+.filter-select {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 2.5rem 0 1.25rem !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border) !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: var(--text-main) !important;
+    background: white !important;
+    font-family: inherit;
+    box-sizing: border-box;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 1rem center !important;
+    background-size: 1rem !important;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+.filter-select:focus {
+    outline: none !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1) !important;
+}
+.filter-select-with-icon {
+    padding-left: 2.5rem !important;
+}
+.filter-select-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+/* Form UI Redesign Styles */
+.form-container {
+    width: 100%;
+    margin-bottom: 2.5rem;
+    padding: 2rem;
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    transition: var(--transition);
+}
+
+.form-container:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569; /* slate-600 */
+    display: block;
+}
+
+.form-input, .form-select, .form-checkbox-card {
+    height: 48px;
+    width: 100%;
+    padding: 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    color: var(--text-main);
+    background-color: white;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.form-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.form-input:focus, .form-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+}
+
+.form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1.25rem;
+    padding-right: 2.5rem !important;
+}
+
+.form-checkbox-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: #f8fafc; /* slate-50 */
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid var(--border);
+}
+
+.form-checkbox-card:hover {
+    background-color: #f1f5f9; /* slate-100 */
+    border-color: #cbd5e1; /* slate-300 */
+}
+
+.form-checkbox-card input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.form-checkbox-text {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.form-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.form-input-suffix {
+    padding-right: 6.5rem !important;
+}
+
+.form-input-suffix-mins {
+    padding-right: 5rem !important;
+}
+
+.form-input-suffix-sessions {
+    padding-right: 6.8rem !important;
+}
+
+.form-input-suffix-tag {
+    position: absolute;
+    right: 0.75rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 0.6875rem;
+    color: #475569;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    pointer-events: none;
+    background: #f1f5f9;
+    padding: 0.25rem 0.5rem;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+}
+
+/* Fix for trackContainer when overridden by display: block in JS */
+#trackContainer label {
+    margin-bottom: 0.5rem;
+}
+</style>
+{% endblock %}

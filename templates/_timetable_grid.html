@@ -1,0 +1,234 @@
+<style>
+    th.special-mode-header {
+        background: #dbeafe !important;
+        color: #1e3a8a !important;
+    }
+    td.special-mode-col {
+        background: rgba(219, 234, 254, 0.15) !important;
+    }
+</style>
+<div class="table-wrapper" style="width: 100%; overflow: hidden;">
+    <div style="background: var(--bg-main); padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+        <span style="font-size: 0.7rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;">Timetable View</span>
+        <span style="font-size: 0.7rem; font-weight: 800; color: var(--primary);">S.Y. {{ school_year }}</span>
+    </div>
+    <table style="width: 100%; border-collapse: collapse; font-size: 0.75rem; table-layout: fixed;">
+        <thead>
+            <tr style="background: var(--bg-main);">
+                <th style="padding: 12px; border: 1px solid var(--border); width: 80px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; font-size: 0.625rem; letter-spacing: 0.05em;">Time</th>
+                {% for day in grid_data.days %}
+                {% set special_info = grid_data.get('special_days_info', {}) if grid_data.get else {} %}
+                {% set sp_data = special_info.get(day, []) %}
+                {% set is_special = sp_data | length > 0 %}
+                <th class="{{ 'special-mode-header' if is_special else '' }}" style="padding: 12px; border: 1px solid var(--border); font-weight: 800; text-transform: uppercase; font-size: 0.625rem; letter-spacing: 0.05em; vertical-align: top; {{ 'background-color: #dbeafe !important; color: #1e3a8a !important;' if is_special else '' }}">
+                    {% if is_special %}
+                        {% set title_text = "Special Mode Active\n" %}
+                        {% for sp in sp_data %}
+                            {% set title_text = title_text ~ "Type: " ~ sp.type ~ " | Start: " ~ sp.start ~ " | End: " ~ sp.end ~ " | Dur: " ~ sp.dur ~ "m | Sub: " ~ sp.sub ~ "\n" %}
+                        {% endfor %}
+                    {% else %}
+                        {% set title_text = "" %}
+                    {% endif %}
+                    <div style="display: flex; align-items: center; justify-content: center;">
+                        {{ day }}
+                        {% if is_special %}
+                        <span style="color: #f59e0b; margin-left: 4px; font-size: 1.1em; line-height: 1; cursor: help;" title="{{ title_text }}">⭐</span>
+                        {% endif %}
+                    </div>
+                </th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% set shift_start = grid_data.shift_start_m if grid_data.shift_start_m is defined else 0 %}
+            {% set shift_end = grid_data.shift_end_m if grid_data.shift_end_m is defined else 1440 %}
+            
+            {% set ns = namespace(visible_slots=[]) %}
+            {% for slot in grid_data.time_slots %}
+                {% set parts = slot.split(':') %}
+                {% set slot_m = (parts[0]|int * 60) + (parts[1]|int) %}
+                {% if slot_m >= shift_start and slot_m < shift_end %}
+                    {% set ns.visible_slots = ns.visible_slots + [slot] %}
+                {% endif %}
+            {% endfor %}
+
+            {% for slot in ns.visible_slots %}
+                {% if grid_data.is_shared_am_pm %}
+                    {% set parts = slot.split(':') %}
+                    {% set current_m = (parts[0]|int * 60) + (parts[1]|int) %}
+                    {% if loop.index0 > 0 %}
+                        {% set prev_slot = ns.visible_slots[loop.index0 - 1] %}
+                        {% set prev_parts = prev_slot.split(':') %}
+                        {% set prev_m = (prev_parts[0]|int * 60) + (prev_parts[1]|int) %}
+                        {% if prev_m < 720 and current_m >= 720 %}
+                            <tr>
+                                <td colspan="{{ grid_data.days|length + 1 }}" style="padding: 12px; text-align: center; background: #f8fafc; border: 1px solid var(--border); font-weight: 800; color: #475569; letter-spacing: 0.1em; font-size: 0.75rem;">
+                                    <div style="margin-bottom: 6px;">--- END OF AM SHIFT ---</div>
+                                    <div>--- START OF PM SHIFT ---</div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    {% endif %}
+                {% endif %}
+            <tr>
+                <td style="padding: 0; border: 1px solid var(--border); background: var(--bg-main); text-align: center; vertical-align: top; position: relative; width: 80px; height: 35px;">
+                    <div style="position: absolute; top: -0.6em; left: 0; right: 0; font-weight: 700; font-size: 0.6875rem; color: var(--text-muted); font-variant-numeric: tabular-nums; z-index: 10;">
+                        <span style="background: var(--bg-main); padding: 0 4px; border-radius: 4px;">{{ slot }}</span>
+                    </div>
+                </td>
+                {% for day in grid_data.days %}
+                    {% if not grid_data.occupied[slot][day] %}
+                        {% set use_multi_grid = True %}
+                        {% if use_multi_grid and grid_data.multi_grid %}
+                            {% set cell_items = grid_data.multi_grid.get(slot, {}).get(day, []) %}
+                            {% set first_item = cell_items[0] if cell_items else None %}
+                            {% set is_break = first_item and first_item.type == 'break' %}
+                            {% set is_vacant = first_item and first_item.value == 'VACANT' %}
+                        {% else %}
+                            {% set sch = grid_data.grid[slot][day] %}
+                            {% set is_break = sch in ['BREAK', 'LUNCH'] %}
+                            {% set is_vacant = sch == 'VACANT' %}
+                            {% set cell_items = [{'type': 'schedule', 'value': sch}] %}
+                        {% endif %}
+                        
+                        {% if is_break or is_vacant %}
+                            {% set break_val = cell_items[0].value if use_multi_grid else sch %}
+                            {% set span = grid_data.spans[slot][day] %}
+                            <td rowspan="{{ span }}" style="padding: 4px; border: 1px solid var(--border); background: #f8fafc; color: #94a3b8; text-align: center; font-size: 0.625rem; font-weight: 800; opacity: 0.8; vertical-align: middle;">
+                                <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;">
+                                    <div style="display: flex; align-items: center; gap: 4px; margin-bottom: 2px;">
+                                        {% if break_val == 'BREAK' %}
+                                            <i data-lucide="coffee" style="width: 12px; height: 12px;"></i> 
+                                        {% elif break_val == 'LUNCH' %}
+                                            <i data-lucide="utensils" style="width: 12px; height: 12px;"></i>
+                                        {% else %}
+                                            <i data-lucide="calendar-x" style="width: 12px; height: 12px;"></i>
+                                        {% endif %}
+                                        <span>{{ break_val }}</span>
+                                    </div>
+                                    <div style="font-size: 0.55rem; opacity: 0.7; font-weight: 700; font-variant-numeric: tabular-nums;">
+                                        {{ slot }} - {{ grid_data.slot_ranges[grid_data.time_slots[grid_data.time_slots.index(slot) + span - 1]] }}
+                                    </div>
+                                </div>
+                            </td>
+                        {% elif cell_items and cell_items[0] and cell_items[0].value and cell_items[0].value.subject %}
+                            {% set main_sch = cell_items[0].value if use_multi_grid else sch %}
+                            {% set is_tba = (not main_sch.teacher or main_sch.teacher.name == 'TBA') %}
+                            {% set bg = get_section_color(main_sch.section) if color_type == 'teacher' else get_subject_color(main_sch.subject) %}
+                            {% set border_co = '#166534' if color_type == 'section' else '#0369a1' %}
+                            
+                            <td rowspan="{{ grid_data.spans[slot][day] }}" style="padding: 6px; border: 1px solid var(--border); background: {{ bg }}; color: var(--text-main); vertical-align: middle; text-align: center; border-left: 4px solid {{ border_co }}; word-wrap: break-word; overflow-wrap: break-word; hyphens: auto; max-width: 150px;">
+                                {% set time_override = slot ~ ' - ' ~ grid_data.slot_ranges[grid_data.time_slots[grid_data.time_slots.index(slot) + grid_data.spans[slot][day] - 1]] %}
+                                
+                                <div style="display: flex; flex-direction: column; gap: 8px;">
+                                {% for item in cell_items %}
+                                    {% if item.type == 'schedule' %}
+                                        {% set sch_obj = item.value %}
+                                        {% set lines = format_schedule_cell(sch_obj, color_type, time_override) %}
+                                        <div style="padding: 4px;">
+                                        {% if color_type == 'teacher' %}
+                                            <div style="font-weight: 800; line-height: 1.2; font-size: 0.75rem; display: block; margin-bottom: 2px;">{{ lines[0] }}</div>
+                                            <div style="font-size: 0.65rem; font-weight: 600; opacity: 0.85; display: block; margin-bottom: 2px;">{{ lines[1] }}</div>
+                                            <div style="font-size: 0.65rem; font-weight: 600; opacity: 0.85; display: block; margin-bottom: 2px;">{{ lines[2] }}</div>
+                                            <div style="font-size: 0.65rem; font-weight: 600; opacity: 0.85; display: block;">{{ lines[3] }}</div>
+                                        {% elif color_type == 'section' or color_type == 'classroom' %}
+                                            {% if color_type == 'section' and sch_obj.concurrent_tle %}
+                                                <div style="font-weight: 800; margin-bottom: 2px; line-height: 1.2; font-size: 0.75rem; display: block;" class="tle-icon-badge">TLE Specialization</div>
+                                                <div style="font-size: 0.65rem; font-weight: 600; opacity: 0.85; display: block; margin-bottom: 2px;">
+                                                    <a href="#" class="view-specializations-btn" title="View Specializations" style="color: inherit; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.05); border-radius: 50%; padding: 4px; transition: background 0.2s;"><i data-lucide="info" style="width: 14px; height: 14px;"></i></a>
+                                                    <div class="modal tle-modal" style="display: none;">
+                                                        <div class="modal-content card" style="padding: 20px; border: none; background: var(--bg-main);">
+                                                            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 12px; margin-bottom: 16px;">
+                                                                <h3 style="margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--text-main);">Batch Specializations</h3>
+                                                                <button class="tle-close-btn" style="background:none; border:none; color: var(--text-muted); cursor: pointer; transition: color 0.2s;"><i data-lucide="x"></i></button>
+                                                            </div>
+                                                            <div style="margin-bottom: 16px;">
+                                                                <select class="tle-specialization-filter" style="width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem; background: var(--bg-main); color: var(--text-main); outline: none; transition: border-color 0.2s;" onchange="filterTLEModal(this)">
+                                                                    <option value="all">View All Specializations</option>
+                                                                    {% for tle in sch_obj.concurrent_tle %}
+                                                                        <option value="{{ tle.subject.id }}">{{ tle.subject.name }}</option>
+                                                                    {% endfor %}
+                                                                </select>
+                                                            </div>
+                                                            <div style="display: flex; flex-direction: column; gap: 8px;">
+                                                            {% for tle in sch_obj.concurrent_tle %}
+                                                                <div class="tle-item" data-subject-id="{{ tle.subject.id }}" style="background: rgba(0,0,0,0.02); padding: 12px; border-radius: 8px; border: 1px solid var(--border);">
+                                                                    <div style="font-weight: 700; color: var(--primary); font-size: 0.9rem; margin-bottom: 4px;">{{ tle.subject.name }}</div>
+                                                                    <div style="font-size: 0.8rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 2px;">
+                                                                        <span><i data-lucide="clock" style="width: 12px; height: 12px; display: inline-block; vertical-align: -2px;"></i> {{ time_override }}</span>
+                                                                        <span><i data-lucide="user" style="width: 12px; height: 12px; display: inline-block; vertical-align: -2px;"></i> {{ tle.teacher.name if tle.teacher and tle.teacher.name != 'TBA' else '--' }}</span>
+                                                                        <span><i data-lucide="map-pin" style="width: 12px; height: 12px; display: inline-block; vertical-align: -2px;"></i> {{ tle.room.name if tle.room else '--' }}</span>
+                                                                    </div>
+                                                                </div>
+                                                            {% endfor %}
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            {% else %}
+                                                <div style="font-weight: 800; margin-bottom: 2px; line-height: 1.2; font-size: 0.75rem; display: block;">{{ lines[0] }}</div>
+                                                <div style="font-size: 0.65rem; font-weight: 600; opacity: 0.85; display: block; margin-bottom: 2px;">{{ lines[1] }}</div>
+                                                {% if lines|length > 2 %}
+                                                    <div style="font-size: 0.65rem; font-weight: 600; opacity: 0.85; display: block; margin-bottom: 2px;">{{ lines[2] }}</div>
+                                                {% endif %}
+                                                {% if lines|length > 3 %}
+                                                    <div style="font-size: 0.65rem; font-weight: 600; opacity: 0.85; display: block;">{{ lines[3] }}</div>
+                                                {% endif %}
+                                            {% endif %}
+                                        {% endif %}
+                                        {% if is_tba %}
+                                        <div style="display: inline-block; background: #ef4444; color: white; font-size: 0.55rem; padding: 2px 4px; border-radius: 4px; font-weight: 800; margin-top: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.2);">--</div>
+                                        {% endif %}
+                                        {% if sch_obj.is_soft_break_override %}
+                                        <div style="font-size: 0.55rem; color: var(--text-main); font-weight: 700; margin-top: 4px; background: rgba(0,0,0,0.05); display: inline-block; padding: 2px 4px; border-radius: 4px;">Break Override</div>
+                                        {% endif %}
+                                        </div>
+                                    {% endif %}
+                                {% endfor %}
+                                </div>
+                            </td>
+                        {% else %}
+                            {% set special_info = grid_data.get('special_days_info', {}) if grid_data.get else {} %}
+                            {% set is_special = day in special_info %}
+                            <td class="{{ 'special-mode-col' if is_special else '' }}" style="border: 1px solid var(--border); {{ 'background-color: rgba(219, 234, 254, 0.15) !important;' if is_special else '' }}"></td>
+                        {% endif %}
+                    {% endif %}
+                {% endfor %}
+            </tr>
+            {% endfor %}
+            <!-- Final Inclusive End-Tick Marker -->
+            {% if ns.visible_slots %}
+            <tr>
+                <td style="padding: 0; border-top: 1px solid var(--border); background: var(--bg-main); text-align: center; vertical-align: top; position: relative; width: 80px; height: 1px;">
+                    <div style="position: absolute; top: -0.6em; left: 0; right: 0; font-weight: 700; font-size: 0.6875rem; color: var(--text-muted); font-variant-numeric: tabular-nums; z-index: 10;">
+                        <span style="background: var(--bg-main); padding: 0 4px; border-radius: 4px;">
+                            {{ grid_data.slot_ranges[ns.visible_slots[-1]] }}
+                        </span>
+                    </div>
+                </td>
+                {% for day in grid_data.days %}
+                <td style="border-top: 1px solid var(--border); height: 1px;"></td>
+                {% endfor %}
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+</div>
+
+<script>
+    if (typeof filterTLEModal !== 'function') {
+        window.filterTLEModal = function(selectElem) {
+            var selectedId = selectElem.value;
+            var modal = selectElem.closest('.tle-modal');
+            var items = modal.querySelectorAll('.tle-item');
+            
+            items.forEach(function(item) {
+                if (selectedId === 'all' || item.getAttribute('data-subject-id') === selectedId) {
+                    item.style.display = '';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        };
+    }
+</script>

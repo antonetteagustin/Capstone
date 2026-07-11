@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Scheduling System | Andres M. Luciano High School</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- CSS -->
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body class="login-body">
+    
+    
+    <div id="flash-trigger" style="display: none;">
+        
+        <span class="flash-data" data-type="error">Incorrect password. Please try again.</span>
+        
+        <span class="flash-data" data-type="message">Please log in to access this page.</span>
+        
+    </div>
+    
+    
+
+    <div id="toast-container" style="position: fixed; top: 24px; right: 24px; z-index: 1000;"></div>
+    
+        
+<div class="login-body">
+    <div class="card" style="width: 100%; max-width: 440px; padding: 2.5rem; border-radius: 24px; box-shadow: var(--glass-shadow); background: rgba(255, 255, 255, 0.9);">
+        <div style="text-align: center; margin-bottom: 2rem;">
+            <div style="width: 56px; height: 56px; background: var(--primary); border-radius: 16px; display: inline-flex; align-items: center; justify-content: center; color: white; margin-bottom: 1.5rem; box-shadow: 0 10px 15px -3px rgba(99, 102, 241, 0.3);">
+                <i data-lucide="key-round" style="width: 28px; height: 28px;"></i>
+            </div>
+            <h2 style="font-size: 1.75rem; margin-bottom: 0.5rem; letter-spacing: -0.02em;">Welcome Back</h2>
+            <p style="color: var(--text-muted); font-size: 0.9375rem;">Access the AI Scheduling System for <br><strong>Andres M. Luciano High School</strong></p>
+        </div>
+
+        <form method="POST" action="/login">
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Access Role</label>
+                <div style="position: relative;">
+                    <select name="role" id="role" required style="width: 100%; padding: 0.875rem 1rem; padding-left: 2.75rem; border: 1px solid var(--border); border-radius: 14px; appearance: none; background: white; font-size: 0.9375rem; font-family: inherit; transition: var(--transition);">
+                        <option value="teacher" selected>Faculty Member</option>
+                        <option value="admin">Administrator</option>
+                    </select>
+                    <i data-lucide="shield-check" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted);"></i>
+                    <i data-lucide="chevron-down" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; color: var(--text-muted); pointer-events: none;"></i>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1.5rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Username</label>
+                <div style="position: relative;">
+                    <input type="text" id="username" name="username" required placeholder="Enter your ID" style="width: 100%; padding: 0.875rem 1rem; padding-left: 2.75rem; border: 1px solid var(--border); border-radius: 14px; font-size: 0.9375rem; font-family: inherit; transition: var(--transition);">
+                    <i data-lucide="user" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted);"></i>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 2rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Password</label>
+                <div style="position: relative;">
+                    <input type="password" id="password" name="password" required placeholder="••••••••" style="width: 100%; padding: 0.875rem 1rem; padding-left: 2.75rem; padding-right: 2.75rem; border: 1px solid var(--border); border-radius: 14px; font-size: 0.9375rem; font-family: inherit; transition: var(--transition);">
+                    <i data-lucide="lock" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted);"></i>
+                    <button type="button" id="togglePassword" style="position: absolute; right: 14px; top: 50%; transform: translateY(-50%); background: none; border: none; cursor: pointer; color: var(--text-muted); padding: 0; display: flex; align-items: center; transition: color 0.2s;">
+                        <i data-lucide="eye" style="width: 18px; height: 18px;"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 1rem; border-radius: 14px; font-size: 1rem; margin-bottom: 0.75rem;">
+                Sign In
+            </button>
+            
+            
+        </form>
+    </div>
+</div>
+
+<script>
+    // Initialize icons on the login page specifically since it's outside the main wrapper
+    lucide.createIcons();
+    
+    // Add focus effects manually since we're using raw styles for some parts
+    const inputs = document.querySelectorAll('input, select');
+    inputs.forEach(input => {
+        input.addEventListener('focus', () => {
+            input.style.borderColor = 'var(--primary)';
+            input.style.boxShadow = '0 0 0 4px rgba(99, 102, 241, 0.1)';
+        });
+        input.addEventListener('blur', () => {
+            input.style.borderColor = 'var(--border)';
+            input.style.boxShadow = 'none';
+        });
+    });
+
+    // Toggle Password Visibility
+    const togglePassword = document.querySelector('#togglePassword');
+    const password = document.querySelector('#password');
+
+    togglePassword.addEventListener('click', function (e) {
+        // toggle the type attribute
+        const type = password.getAttribute('type') === 'password' ? 'text' : 'password';
+        password.setAttribute('type', type);
+        
+        // toggle the eye icon
+        this.innerHTML = type === 'password' 
+            ? '<i data-lucide="eye" style="width: 18px; height: 18px;"></i>' 
+            : '<i data-lucide="eye-off" style="width: 18px; height: 18px;"></i>';
+        
+        lucide.createIcons();
+        
+        // Change color based on state
+        this.style.color = type === 'password' ? 'var(--text-muted)' : 'var(--primary)';
+    });
+</script>
+
+<!-- Fixed Bottom Action Bar -->
+<div style="position: fixed; bottom: 2rem; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 50;">
+    <a href="/" class="btn btn-secondary" style="pointer-events: auto; padding: 0.75rem 2rem; font-size: 0.9375rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 9999px; background: white; border: 1px solid #cbd5e1; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); font-weight: 600; color: var(--text-main); transition: all 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='translateY(0)';">
+        <i data-lucide="arrow-left" style="width: 18px;"></i> Back to Home
+    </a>
+</div>
+
+    
+
+    <!-- Back to Top Button -->
+    <button id="backToTopBtn" title="Back to Top" style="display: none; position: fixed; bottom: 30px; right: 30px; z-index: 1000; border: none; outline: none; background-color: var(--primary); color: white; cursor: pointer; padding: 12px; border-radius: 50%; box-shadow: var(--shadow-lg); transition: all 0.3s ease; align-items: center; justify-content: center; width: 48px; height: 48px;">
+        <i data-lucide="arrow-up" style="width: 24px; height: 24px;"></i>
+    </button>
+
+    <script>
+        // Init Lucide Icons
+        lucide.createIcons();
+
+        // Sidebar Toggle Logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebar-overlay');
+
+            if (sidebarToggle && sidebar && overlay) {
+                function toggleSidebar() {
+                    sidebar.classList.toggle('sidebar-open');
+                    overlay.classList.toggle('active');
+                }
+
+                sidebarToggle.addEventListener('click', toggleSidebar);
+                overlay.addEventListener('click', toggleSidebar);
+            }
+
+            const currentPath = window.location.pathname;
+            document.querySelectorAll('.nav-item').forEach(item => {
+                if (item.getAttribute('href') === currentPath) {
+                    item.classList.add('active');
+                    // Find parent group and mark as active or just the item
+                }
+            });
+
+            // Flash Message Toasts
+            const flashData = document.querySelectorAll('.flash-data');
+            flashData.forEach(msg => {
+                let type = msg.dataset.type;
+                if (!type || type === 'message') type = 'success';
+                showToast(msg.textContent, type);
+            });
+        });
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `card`;
+            toast.style.cssText = `
+                margin-bottom: 12px;
+                padding: 12px 20px;
+                display: flex;
+                align-items: center;
+                gap: 12px;
+                box-shadow: var(--shadow-lg);
+                animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+                min-width: 320px;
+                background: white;
+                border-left: 4px solid var(--primary);
+            `;
+            
+            const icon = type === 'success' ? 'check-circle' : 'alert-circle';
+            const color = type === 'success' ? 'var(--success)' : 'var(--error)';
+            toast.style.borderLeftColor = color;
+
+            toast.innerHTML = `
+                <div style="color: ${color}"><i data-lucide="${icon}" style="width: 20px; height: 20px;"></i></div>
+                <div style="font-size: 0.875rem; font-weight: 500;">${message}</div>
+            `;
+            
+            container.appendChild(toast);
+            lucide.createIcons();
+            
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // Add Keyframe for toast
+        const style = document.createElement('style');
+        style.textContent = `
+            @keyframes slideIn {
+                from { opacity: 0; transform: translateY(-20px) scale(0.95); }
+                to { opacity: 1; transform: translateY(0) scale(1); }
+            }
+            @keyframes pulseHighlight {
+                0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.4); }
+                70% { box-shadow: 0 0 0 10px rgba(37, 99, 235, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+            }
+            @keyframes spin {
+                from { transform: rotate(0deg); }
+                to { transform: rotate(360deg); }
+            }
+            .pulse-highlight {
+                animation: pulseHighlight 2s infinite;
+            }
+            .spin {
+                animation: spin 1s linear infinite;
+            }
+            .preview-table-wrapper {
+                max-height: 350px;
+                overflow-y: auto;
+            }
+            .status-info { background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
+            .status-muted { background: #f3f4f6; color: #4b5563; border: 1px solid #d1d5db; }
+            .status-warning { background: #fffbeb; color: #d97706; border: 1px solid #fde68a; }
+            .preview-row-update { background-color: #f8fafc; }
+            .preview-row-skipped { background-color: #f9fafb; opacity: 0.8; }
+        `;
+        document.head.append(style);
+
+        // Standard Delete Handler
+        function deleteItem(module, id, name) {
+            if (!confirm(`Are you sure you want to delete "${name}"?`)) return;
+            
+            const typeMap = { 'teachers': 'teacher', 'classrooms': 'classroom', 'sections': 'section', 'subjects': 'subject' };
+            const rowId = `${typeMap[module] || 'item'}-row-${id}`;
+            
+            fetch(`/admin/${module}/delete/${id}`, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    const row = document.getElementById(rowId);
+                    if (row) {
+                        row.style.opacity = '0';
+                        row.style.transform = 'scale(0.95)';
+                        row.style.transition = 'all 0.3s ease';
+                        setTimeout(() => row.remove(), 300);
+                    }
+                    showToast(res.msg || 'Deleted successfully');
+                } else {
+                    showToast(res.error || 'Failed to delete', 'error');
+                }
+            })
+            .catch(err => showToast('Error: ' + err, 'error'));
+        }
+
+        // --- GLOBAL IMPORT LOGIC ---
+        let importMode = 'file';
+        let lastParsedData = [];
+        let importSuccessFlag = false;
+
+        function switchImportMode(mode, el) {
+            importMode = mode;
+            document.querySelectorAll('.import-tab').forEach(t => t.classList.remove('active'));
+            if(el) el.classList.add('active');
+            const fileSec = document.getElementById('fileImportSection');
+            const textSec = document.getElementById('textImportSection');
+            if(fileSec) fileSec.style.display = (mode === 'file') ? 'block' : 'none';
+            if(textSec) textSec.style.display = (mode === 'text') ? 'block' : 'none';
+            const previewSec = document.getElementById('previewSection');
+            if(previewSec) previewSec.style.display = 'none';
+            const confirmBtn = document.getElementById('confirmImportBtn');
+            if(confirmBtn) confirmBtn.style.display = 'none';
+            const previewBtn = document.getElementById('previewBtn');
+            if(previewBtn) {
+                previewBtn.style.display = 'block';
+                previewBtn.classList.remove('pulse-highlight');
+            }
+            updateImportSteps(1);
+        }
+
+        function getOrCreateImportStepTracker(modalContent) {
+            let tracker = modalContent.querySelector('.import-step-tracker');
+            if (!tracker) {
+                tracker = document.createElement('div');
+                tracker.className = 'import-step-tracker';
+                tracker.style.cssText = 'display: flex; justify-content: space-between; margin-bottom: 1.5rem; position: relative; padding: 0 1rem;';
+                
+                const line = document.createElement('div');
+                line.style.cssText = 'position: absolute; top: 12px; left: 15%; right: 15%; height: 2px; background: var(--border); z-index: 1;';
+                tracker.appendChild(line);
+
+                const steps = ['Select File', 'Preview Data', 'Confirm Import'];
+                steps.forEach((s, i) => {
+                    const step = document.createElement('div');
+                    step.className = `import-step import-step-${i + 1}`;
+                    step.style.cssText = 'position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; width: 33%; gap: 0.5rem;';
+                    step.innerHTML = `
+                        <div class="step-circle" style="width: 24px; height: 24px; border-radius: 50%; background: white; border: 2px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 600; color: var(--text-muted); transition: all 0.3s ease;">${i + 1}</div>
+                        <div class="step-label" style="font-size: 0.75rem; font-weight: 500; color: var(--text-muted); text-align: center;">${s}</div>
+                    `;
+                    tracker.appendChild(step);
+                });
+                
+                const tabs = modalContent.querySelector('.import-tabs');
+                if (tabs) {
+                    modalContent.insertBefore(tracker, tabs);
+                } else if (modalContent.children.length > 1) {
+                    modalContent.insertBefore(tracker, modalContent.children[1]);
+                }
+            }
+            return tracker;
+        }
+
+        function updateImportSteps(stepNumber) {
+            const modal = document.getElementById('importModal');
+            if (!modal) return;
+            const content = modal.querySelector('.modal-content');
+            if (!content) return;
+            const tracker = getOrCreateImportStepTracker(content);
+            
+            for (let i = 1; i <= 3; i++) {
+                const step = tracker.querySelector(`.import-step-${i}`);
+                if (!step) continue;
+                const circle = step.querySelector('.step-circle');
+                const label = step.querySelector('.step-label');
+                
+                if (i < stepNumber) {
+                    circle.style.background = 'var(--success)';
+                    circle.style.borderColor = 'var(--success)';
+                    circle.style.color = 'white';
+                    circle.innerHTML = '<i data-lucide="check" style="width: 14px;"></i>';
+                    label.style.color = 'var(--text)';
+                    label.style.fontWeight = '500';
+                } else if (i === stepNumber) {
+                    circle.style.background = 'var(--primary)';
+                    circle.style.borderColor = 'var(--primary)';
+                    circle.style.color = 'white';
+                    circle.innerHTML = i;
+                    label.style.color = 'var(--primary)';
+                    label.style.fontWeight = '700';
+                } else {
+                    circle.style.background = 'white';
+                    circle.style.borderColor = 'var(--border)';
+                    circle.style.color = 'var(--text-muted)';
+                    circle.innerHTML = i;
+                    label.style.color = 'var(--text-muted)';
+                    label.style.fontWeight = '500';
+                }
+            }
+            if(window.lucide) lucide.createIcons();
+        }
+
+        function handleFileSelect(input) {
+            if (input.files && input.files[0]) {
+                const file = input.files[0];
+                const dropzone = input.closest('.import-dropzone');
+                if (dropzone) {
+                    const icon = dropzone.querySelector('i');
+                    if (icon) {
+                        icon.setAttribute('data-lucide', 'check-circle');
+                        icon.style.color = 'var(--success)';
+                    }
+                    const p1 = dropzone.querySelectorAll('p')[0];
+                    if (p1) p1.innerText = `File ready: ${file.name}`;
+                    
+                    const p2 = dropzone.querySelectorAll('p')[1];
+                    if (p2) {
+                        const sizeKB = (file.size / 1024).toFixed(1);
+                        p2.innerText = `Size: ${sizeKB} KB. Your file has NOT been imported yet. Please click Preview below.`;
+                        p2.style.color = 'var(--text)';
+                        p2.style.fontWeight = '500';
+                    }
+                    if(window.lucide) lucide.createIcons();
+                }
+
+                const previewBtn = document.getElementById('previewBtn');
+                if (previewBtn) {
+                    previewBtn.classList.add('pulse-highlight');
+                    setTimeout(() => previewBtn.scrollIntoView({ behavior: 'smooth', block: 'center' }), 100);
+                }
+                updateImportSteps(2); // Waiting for preview click
+            }
+        }
+
+        function resetImportModal() {
+            clearImportAlert();
+            // Critical: purge parsed data so stale rows can never be committed after a cancel
+            lastParsedData = [];
+            const fileInput = document.getElementById('importFile');
+            const textInput = document.getElementById('importText');
+            if(fileInput) fileInput.value = '';
+            if(textInput) textInput.value = '';
+            const previewSec = document.getElementById('previewSection');
+            if(previewSec) previewSec.style.display = 'none';
+            const confirmBtn = document.getElementById('confirmImportBtn');
+            if(confirmBtn) {
+                confirmBtn.style.display = 'none';
+                confirmBtn.classList.remove('pulse-highlight');
+                confirmBtn.disabled = false;
+                confirmBtn.style.background = 'var(--success)';
+                confirmBtn.style.color = '';
+                confirmBtn.innerHTML = 'Confirm & Import';
+                // NOTE: do NOT touch confirmBtn.onclick — the inline HTML attribute is the
+                // permanent binding and must never be cleared or overridden here.
+            }
+            const previewBtn = document.getElementById('previewBtn');
+            if(previewBtn) {
+                previewBtn.style.display = 'block';
+                previewBtn.classList.remove('pulse-highlight');
+                previewBtn.disabled = false;
+                previewBtn.innerText = 'Preview Data';
+            }
+            // Restore Cancel button in case it was hidden/disabled
+            const cancelBtn = document.getElementById('importCancelBtn');
+            if(cancelBtn) {
+                cancelBtn.style.display = '';
+                cancelBtn.disabled = false;
+                cancelBtn.style.opacity = '';
+                cancelBtn.title = '';
+            }
+            // Reset dropzone UI
+            const dropzone = document.querySelector('.import-dropzone');
+            if (dropzone) {
+                const icon = dropzone.querySelector('i');
+                if (icon) {
+                    icon.setAttribute('data-lucide', 'file-up');
+                    icon.style.color = 'var(--primary)';
+                }
+                const p1 = dropzone.querySelectorAll('p')[0];
+                if (p1) p1.innerText = 'Choose CSV or Excel file';
+                const p2 = dropzone.querySelectorAll('p')[1];
+                if (p2) {
+                    p2.innerText = 'Supported: .csv, .xlsx, .xls';
+                    p2.style.color = 'var(--text-muted)';
+                    p2.style.fontWeight = '400';
+                }
+                if(window.lucide) lucide.createIcons();
+            }
+
+            const firstTab = document.querySelector('.import-tab');
+            if (firstTab) switchImportMode('file', firstTab);
+            else updateImportSteps(1);
+        }
+
+        // --- GLOBAL IMPORT CANCEL / CLOSE FUNCTIONS ---
+        // Shared by all management pages (teachers, classrooms, subjects, sections)
+
+        function closeImportModal() {
+            // Pure close — no cancel logic. Reloads only if import was committed.
+            const modal = document.getElementById('importModal');
+            if (modal) modal.style.display = 'none';
+            if (importSuccessFlag) {
+                importSuccessFlag = false;
+                location.reload();
+            }
+        }
+
+        function askCancelImport() {
+            // If import already committed, just close cleanly — cancel makes no sense
+            if (importSuccessFlag) { closeImportModal(); return; }
+            const overlay = document.getElementById('importCancelOverlay');
+            if (overlay) {
+                overlay.style.display = 'flex';
+                if (window.lucide) lucide.createIcons();
+            }
+        }
+
+        function dismissCancelImport() {
+            // User chose to stay — hide overlay, return to import modal unchanged
+            const overlay = document.getElementById('importCancelOverlay');
+            if (overlay) overlay.style.display = 'none';
+        }
+
+        function confirmCancelImport() {
+            // User confirmed cancel — discard all data, close modal, NO API call made
+            const overlay = document.getElementById('importCancelOverlay');
+            if (overlay) overlay.style.display = 'none';
+            importSuccessFlag = false;
+            resetImportModal();
+            const modal = document.getElementById('importModal');
+            if (modal) modal.style.display = 'none';
+        }
+
+        function showImportAlert(message, type = 'success') {
+            const modal = document.getElementById('importModal');
+            if (!modal) return showToast(message, type);
+            
+            const content = modal.querySelector('.modal-content');
+            let alertContainer = document.getElementById('importAlertContainer');
+            if (!alertContainer) {
+                alertContainer = document.createElement('div');
+                alertContainer.id = 'importAlertContainer';
+                alertContainer.style.marginBottom = '1.5rem';
+                content.insertBefore(alertContainer, content.children[1]);
+            }
+            
+            let color, bg, border, icon;
+            if (type === 'success') {
+                color = 'var(--success)'; bg = '#f0fdf4'; border = '#bbf7d0'; icon = 'check-circle';
+            } else if (type === 'error') {
+                color = 'var(--error)'; bg = '#fef2f2'; border = '#fecaca'; icon = 'alert-circle';
+            } else { // warning/partial
+                color = '#d97706'; bg = '#fffbeb'; border = '#fde68a'; icon = 'alert-triangle';
+            }
+            
+            alertContainer.innerHTML = `
+                <div style="background: ${bg}; border: 1px solid ${border}; color: ${color}; padding: 1rem; border-radius: 8px; display: flex; align-items: flex-start; gap: 0.75rem;">
+                    <i data-lucide="${icon}" style="width: 20px; height: 20px; flex-shrink: 0; margin-top: 2px;"></i>
+                    <div style="font-weight: 500; font-size: 0.875rem; flex: 1;">${message}</div>
+                </div>
+            `;
+            if (window.lucide) lucide.createIcons();
+            alertContainer.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+
+        function clearImportAlert() {
+            const alertContainer = document.getElementById('importAlertContainer');
+            if (alertContainer) alertContainer.remove();
+        }
+
+        function processPreview(module) {
+            clearImportAlert();
+            const formData = new FormData();
+            if (importMode === 'file') {
+                const fileInput = document.getElementById('importFile');
+                if (!fileInput.files[0]) return showImportAlert('Please select a file first', 'error');
+                formData.append('file', fileInput.files[0]);
+            } else {
+                const text = document.getElementById('importText').value;
+                if (!text.trim()) return showImportAlert('Please paste some data', 'error');
+                formData.append('text_data', text);
+            }
+
+            const btn = document.getElementById('previewBtn');
+            btn.disabled = true;
+            btn.innerText = 'Processing...';
+
+            fetch(`/admin/import/${module}/preview`, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                body: formData
+            })
+            .then(r => r.json())
+            .then(res => {
+                btn.disabled = false;
+                btn.innerText = 'Preview Data';
+                btn.classList.remove('pulse-highlight');
+
+                if (res.error) {
+                    showImportAlert(res.error, 'error');
+                    return;
+                }
+                lastParsedData = res.data || [];
+                renderPreview(lastParsedData, module);
+            })
+            .catch(err => {
+                btn.disabled = false;
+                btn.innerText = 'Preview Data';
+                showImportAlert('Processing failed: ' + err, 'error');
+            });
+        }
+
+        function renderPreview(data, module) {
+            const body = document.getElementById('previewBody');
+            if(!body) return;
+            body.innerHTML = '';
+            
+            let stats = { new: 0, update: 0, duplicate: 0, conflict: 0, error: 0, completed: 0 };
+            
+            data.forEach(row => {
+                const tr = document.createElement('tr');
+                const st = row._status || 'error';
+                let conflictCount = (row._conflicts || []).length;
+
+                if (!row._is_complete) stats.error++;
+                else if (st === 'new') stats.new++;
+                else if (st === 'update') stats.update++;
+                else if (st === 'duplicate') stats.duplicate++;
+                else if (st === 'completed') stats.completed++;
+                
+                if (conflictCount > 0) stats.conflict++;
+
+                let badgeClass = 'status-error';
+                let badgeText = 'ERROR';
+                let rowClass = 'preview-row-invalid';
+                let detailText = (row._errors || []).join(', ');
+                
+                if (row._is_complete) {
+                    if (st === 'new') {
+                        badgeClass = 'status-valid';
+                        badgeText = 'NEW';
+                        rowClass = 'preview-row-valid';
+                        detailText = 'Will be inserted';
+                    } else if (st === 'update') {
+                        badgeClass = 'status-info';
+                        badgeText = 'UPDATED';
+                        rowClass = 'preview-row-update';
+                        detailText = `Updated fields: ${(row._updates || []).join(', ')}`;
+                    } else if (st === 'duplicate') {
+                        badgeClass = 'status-muted';
+                        badgeText = 'SKIPPED';
+                        rowClass = 'preview-row-skipped';
+                        detailText = 'Duplicate - No missing fields to update';
+                    } else if (st === 'completed') {
+                        badgeClass = 'status-valid';
+                        badgeText = 'COMPLETED';
+                        rowClass = 'preview-row-valid';
+                        detailText = 'Record is fully populated - No updates needed';
+                    }
+                }
+                
+                if (conflictCount > 0) {
+                    let conflictStr = `Skipped (conflict): ${(row._conflicts || []).join('; ')}`;
+                    if (st === 'update') {
+                        detailText = `Updated fields: ${(row._updates || []).join(', ')} | ${conflictStr}`;
+                        badgeClass = 'status-warning';
+                        badgeText = 'PARTIAL UPDATE';
+                    } else if (st === 'duplicate') {
+                        detailText = conflictStr;
+                        badgeClass = 'status-warning';
+                        badgeText = 'CONFLICTS';
+                    } else {
+                        detailText += (detailText ? ' | ' : '') + conflictStr;
+                    }
+                }
+                
+                tr.className = rowClass;
+                tr.innerHTML = `
+                    <td>${row.name || '---'}</td>
+                    <td>${row.department || row.room_type || row.grade_level || '---'}</td>
+                    <td><span class="status-badge ${badgeClass}">${badgeText}</span></td>
+                    <td style="font-size: 0.75rem; color: ${!row._is_complete || conflictCount > 0 ? 'var(--warning)' : 'var(--text-muted)'}">${detailText}</td>
+                `;
+                body.appendChild(tr);
+            });
+
+            document.getElementById('previewSection').style.display = 'block';
+            
+            const totalValid = stats.new + stats.update + stats.completed;
+            document.getElementById('importStats').innerHTML = `
+                <span style="color:var(--success); font-weight:600;">${stats.new} new</span>, 
+                <span style="color:var(--primary); font-weight:600;">${stats.update} updates</span>, 
+                <span style="color:var(--success); font-weight:600;">${stats.completed} completed</span>, 
+                <span style="color:var(--text-muted);">${stats.duplicate} skipped</span>
+                ${stats.conflict > 0 ? `, <span style="color:var(--warning); font-weight:600;">${stats.conflict} conflicts</span>` : ''}
+            `;
+            
+            let warningEl = document.getElementById('importWarning');
+            if (!warningEl) {
+                warningEl = document.createElement('div');
+                warningEl.id = 'importWarning';
+                warningEl.style.cssText = 'margin-top: 0.5rem; font-size: 0.875rem; font-weight: 600; padding: 0.75rem; border-radius: 8px;';
+                document.getElementById('previewSection').appendChild(warningEl);
+            }
+            
+            if (stats.error > 0) {
+                warningEl.style.color = 'var(--error)';
+                warningEl.style.background = '#fef2f2';
+                warningEl.style.border = '1px solid #f87171';
+                warningEl.innerHTML = `<i data-lucide="alert-triangle" style="width: 16px; vertical-align: middle;"></i> <strong>Warning:</strong> ${stats.error} record(s) have errors and will be skipped.`;
+                warningEl.style.display = 'block';
+                lucide.createIcons();
+            } else if (totalValid === 0) {
+                warningEl.style.color = 'var(--error)';
+                warningEl.style.background = '#fef2f2';
+                warningEl.style.border = '1px solid #f87171';
+                warningEl.innerHTML = `<i data-lucide="x-circle" style="width: 16px; vertical-align: middle;"></i> <strong>Error:</strong> No valid records found to insert or update.`;
+                warningEl.style.display = 'block';
+                lucide.createIcons();
+            } else {
+                warningEl.style.display = 'none';
+            }
+
+            const confirmBtn = document.getElementById('confirmImportBtn');
+            const previewBtn = document.getElementById('previewBtn');
+            if (totalValid > 0) {
+                if(confirmBtn) {
+                    confirmBtn.style.display = 'block';
+                    confirmBtn.classList.add('pulse-highlight');
+                }
+                if(previewBtn) previewBtn.style.display = 'none';
+                updateImportSteps(3);
+                setTimeout(() => {
+                    if(confirmBtn) confirmBtn.scrollIntoView({ behavior: 'smooth', block: 'end' });
+                }, 100);
+            } else {
+                if(confirmBtn) confirmBtn.style.display = 'none';
+                if(previewBtn) previewBtn.style.display = 'block';
+            }
+        }
+
+        function confirmImport(module) {
+            // If import was already committed, this button is now acting as "Close"
+            if (importSuccessFlag) { closeImportModal(); return; }
+            clearImportAlert();
+            const validData = lastParsedData.filter(r => r._is_complete);
+            if (validData.length === 0) return;
+
+            const btn = document.getElementById('confirmImportBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width:16px;"></i> Importing data, please wait...';
+            btn.classList.remove('pulse-highlight');
+
+            // Disable Cancel while import is running — data is being committed
+            const cancelBtnInFlight = document.getElementById('importCancelBtn');
+            if (cancelBtnInFlight) {
+                cancelBtnInFlight.disabled = true;
+                cancelBtnInFlight.style.opacity = '0.45';
+                cancelBtnInFlight.title = 'Import is in progress, please wait...';
+            }
+            if(window.lucide) lucide.createIcons();
+
+            fetch(`/admin/import/${module}/confirm`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: JSON.stringify({ data: validData })
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    importSuccessFlag = true;
+                    let type = 'success';
+                    let helperMsg = `<div style="margin-bottom: 0.75rem; font-weight: 600; color: #166534;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import completed successfully. Please click 'Close' to refresh and view the updated records.</div>`;
+                    let summaryStats = `Import Summary:<br/>
+                    - ${res.inserted || 0} Created<br/>
+                    - ${res.updated || 0} Updated<br/>
+                    - ${res.completed || 0} Completed<br/>
+                    - ${res.incomplete || 0} Incomplete<br/>
+                    - ${res.skipped || 0} Skipped`;
+                    
+                    if ((res.skipped && res.skipped > 0) || (res.error_count && res.error_count > 0) || (res.incomplete && res.incomplete > 0)) {
+                        type = 'warning';
+                        helperMsg = `<div style="margin-bottom: 0.75rem; font-weight: 600; color: #854d0e;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import completed with some skipped/incomplete rows. Please click 'Close' to refresh and review the records.</div>`;
+                        if (res.errors && res.errors.length > 0) {
+                            summaryStats += '<ul style="margin-top: 0.5rem; margin-bottom: 0; padding-left: 1.25rem; font-size: 0.8125rem;">';
+                            res.errors.forEach(err => {
+                                summaryStats += `<li style="margin-bottom: 0.25rem;">${err}</li>`;
+                            });
+                            summaryStats += '</ul>';
+                        }
+                    }
+                    
+                    let msg = helperMsg + summaryStats;
+                    showImportAlert(msg, type);
+                    
+                    // Import is committed — permanently remove Cancel button
+                    const cancelBtn = document.getElementById('importCancelBtn');
+                    if (cancelBtn) cancelBtn.style.display = 'none';
+                    
+                    // Replace Confirm button label with Close — the importSuccessFlag guard
+                    // at the top of confirmImport() handles the actual close action,
+                    // so we never need to override onclick here.
+                    btn.disabled = false;
+                    btn.innerHTML = '<i data-lucide="check" style="width:16px;"></i> Close';
+                    btn.style.background = 'var(--secondary)';
+                    btn.style.color = 'var(--text-main)';
+                    // btn.onclick is intentionally NOT changed — the flag guard handles routing.
+                    
+                    if(window.lucide) lucide.createIcons();
+                } else {
+                    let failMsg = `<div style="margin-bottom: 0.5rem; font-weight: 600; color: #991b1b;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import failed. Please review the errors below before closing.</div>`;
+                    showImportAlert(failMsg + (res.error || 'Import failed due to an error.'), 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = 'Confirm & Import';
+
+                    // Restore Cancel on failure — import did not commit, user can still abort
+                    const cancelBtnRestored = document.getElementById('importCancelBtn');
+                    if (cancelBtnRestored) {
+                        cancelBtnRestored.disabled = false;
+                        cancelBtnRestored.style.opacity = '';
+                        cancelBtnRestored.title = '';
+                    }
+                }
+            })
+            .catch(err => {
+                let failMsg = `<div style="margin-bottom: 0.5rem; font-weight: 600; color: #991b1b;"><i data-lucide="info" style="width:16px; vertical-align:text-bottom;"></i> Import failed. Please review the errors below before closing.</div>`;
+                showImportAlert(failMsg + 'Import failed: ' + err, 'error');
+                btn.disabled = false;
+                btn.innerHTML = 'Confirm & Import';
+
+                // Restore Cancel on network error — nothing was committed
+                const cancelBtnRestored = document.getElementById('importCancelBtn');
+                if (cancelBtnRestored) {
+                    cancelBtnRestored.disabled = false;
+                    cancelBtnRestored.style.opacity = '';
+                    cancelBtnRestored.title = '';
+                }
+            });
+        }
+        // --- INSTANT NAVIGATION (SPA-LIKE) ---
+        function attachSwapper() {
+            document.querySelectorAll('a').forEach(link => {
+                if (link.getAttribute('data-swapper-attached')) return;
+                const href = link.getAttribute('href');
+                
+                // Standardized bypass for binary/file endpoints or state-changing actions
+                const bypassKeywords = ['export', 'download', 'template', 'pdf', 'logout', 'zip', 'audit'];
+                const shouldBypass = bypassKeywords.some(kw => href.toLowerCase().includes(kw)) || link.hasAttribute('download') || link.getAttribute('target') === '_blank';
+                
+                // Only intercept local links that aren't flagged for bypass
+                if (href && href.startsWith('/') && !shouldBypass) {
+                    link.addEventListener('click', e => {
+                        e.preventDefault();
+                        navigateTo(href);
+                    });
+                    link.setAttribute('data-swapper-attached', 'true');
+                }
+            });
+        }
+
+        function navigateTo(url) {
+            // Show a subtle progress indicator
+            const content = document.getElementById('content');
+            if (!content) return window.location.href = url; 
+            
+            content.style.opacity = '0.5';
+            content.style.transition = 'opacity 0.2s ease';
+            
+            fetch(url)
+                .then(r => r.text())
+                .then(html => {
+                    const parser = new DOMParser();
+                    const doc = parser.parseFromString(html, 'text/html');
+                    const newContent = doc.getElementById('content');
+                    
+                    if (newContent) {
+                        content.innerHTML = newContent.innerHTML;
+                        content.style.opacity = '1';
+                        
+                        // Update UI state
+                        history.pushState({}, '', url);
+                        updateActiveSidebar(url);
+                        
+                        // Re-initialize Lucide icons
+                        if (window.lucide) lucide.createIcons();
+                        
+                        // Re-attach swapper to new links
+                        attachSwapper();
+                        
+                        // Scroll to top
+                        window.scrollTo(0, 0);
+
+                        // Trigger any page-specific init (if we had a registry)
+                        // Re-run scripts in the new content to ensure they register correctly
+                        const scripts = content.querySelectorAll('script');
+                        scripts.forEach(oldScript => {
+                            const newScript = document.createElement("script");
+                            Array.from(oldScript.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value));
+                            if (oldScript.src) {
+                                newScript.src = oldScript.src;
+                            } else {
+                                newScript.textContent = oldScript.textContent;
+                            }
+                            document.head.appendChild(newScript).parentNode.removeChild(newScript);
+                            oldScript.parentNode.removeChild(oldScript);
+                        });
+                    } else {
+                        window.location.href = url; // Fallback
+                    }
+                })
+                .catch(err => {
+                    console.error('Nav error:', err);
+                    window.location.href = url; // Fallback
+                });
+        }
+
+        function updateActiveSidebar(url) {
+            const path = new URL(url, window.location.origin).pathname;
+            document.querySelectorAll('.sidebar-nav a').forEach(link => {
+                const linkPath = new URL(link.getAttribute('href'), window.location.origin).pathname;
+                if (path === linkPath) {
+                    link.classList.add('active');
+                } else {
+                    link.classList.remove('active');
+                }
+            });
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            attachSwapper();
+            window.addEventListener('popstate', () => navigateTo(window.location.pathname));
+
+            // Session Inactivity Tracker
+            let inactivityTimer;
+            function resetInactivityTimer() {
+                clearTimeout(inactivityTimer);
+                inactivityTimer = setTimeout(() => {
+                    window.location.href = "/auto_logout";
+                }, 15 * 60 * 1000); // 15 minutes
+            }
+            
+            ['mousemove', 'keypress', 'click', 'scroll'].forEach(evt => {
+                document.addEventListener(evt, resetInactivityTimer, { passive: true });
+            });
+            resetInactivityTimer();
+
+            // Back to Top Button Logic
+            const backToTopBtn = document.getElementById('backToTopBtn');
+            const mainContent = document.querySelector('.main-content');
+            
+            function handleScroll() {
+                const scrollTop = window.scrollY || document.documentElement.scrollTop || (mainContent ? mainContent.scrollTop : 0);
+                if (scrollTop > 150) {
+                    backToTopBtn.style.display = 'flex';
+                } else {
+                    backToTopBtn.style.display = 'none';
+                }
+            }
+
+            window.addEventListener('scroll', handleScroll);
+            if (mainContent) {
+                mainContent.addEventListener('scroll', handleScroll);
+            }
+
+            backToTopBtn.addEventListener('click', () => {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                if (mainContent) {
+                    mainContent.scrollTo({ top: 0, behavior: 'smooth' });
+                }
+            });
+        });
+    </script>
+
+    <!-- Import Cancel Confirmation Overlay (shared across all management import modals) -->
+    <div id="importCancelOverlay" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55); z-index:1100; align-items:center; justify-content:center;">
+        <div style="background:var(--card-bg, #fff); border-radius:12px; box-shadow:0 8px 32px rgba(0,0,0,0.22); padding:2rem; max-width:400px; width:90%; text-align:center;">
+            <div style="margin-bottom:1rem;">
+                <i data-lucide="alert-triangle" style="width:40px; height:40px; color:var(--warning, #d97706);"></i>
+            </div>
+            <h4 style="margin:0 0 0.5rem; font-size:1.1rem; color:var(--text);">Cancel Import?</h4>
+            <p style="font-size:0.875rem; color:var(--text-muted); margin-bottom:1.5rem;">Are you sure you want to cancel? All selected data and preview progress will be discarded.</p>
+            <div style="display:flex; gap:0.75rem; justify-content:center;">
+                <button type="button" onclick="dismissCancelImport()" class="btn btn-secondary" style="flex:1;">Go Back</button>
+                <button type="button" onclick="confirmCancelImport()" class="btn" style="flex:1; background:var(--error, #dc2626); color:#fff;">Yes, Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete All Modal -->
+    <div id="deleteAllModal" class="modal">
+        <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); max-width: 500px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h3 style="color: var(--error);"><i data-lucide="alert-triangle" style="width: 24px; vertical-align: text-bottom; margin-right: 8px;"></i> Delete All Records</h3>
+                <button type="button" onclick="closeDeleteAllModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+            </div>
+            
+            <div style="background: #fee2e2; border: 1px solid #f87171; border-radius: 12px; padding: 1.25rem; margin-bottom: 1.5rem;">
+                <p style="color: #b91c1c; font-weight: 700; margin-top: 0; font-size: 0.9375rem;">WARNING: IRREVERSIBLE ACTION</p>
+                <p style="color: #991b1b; font-size: 0.875rem; margin-bottom: 0;" id="deleteAllWarningText">
+                    You are about to permanently delete all records.
+                </p>
+            </div>
+            
+
+
+            <div id="deleteAllResult" style="display: none; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 600; text-align: center;"></div>
+            
+            <p id="deleteAllConfirmLabel" style="font-size: 0.875rem; color: #475569; margin-bottom: 0.5rem; font-weight: 600;">
+                To confirm, type <span style="user-select: all; font-family: monospace; background: #f1f5f9; padding: 2px 6px; border-radius: 4px; color: var(--error);">DELETE ALL</span> below:
+            </p>
+            <input type="text" id="deleteAllConfirmInput" class="form-input" autocomplete="off" style="margin-bottom: 1.5rem; font-family: monospace; font-size: 1rem; text-align: center; letter-spacing: 2px;" placeholder="Type here...">
+            
+            <div id="deleteAllActionContainer" style="display: flex; gap: 1rem;">
+                <button type="button" id="deleteAllConfirmBtn" class="btn btn-primary" style="flex: 1; background: var(--error); border-color: var(--error); opacity: 0.5; pointer-events: none;">
+                    <i data-lucide="trash-2" style="width: 16px;"></i> Confirm Deletion
+                </button>
+                <button type="button" id="deleteAllCancelBtn" onclick="closeDeleteAllModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+            </div>
+            <div id="deleteAllCloseContainer" style="display: none; text-align: center;">
+                <button type="button" onclick="closeDeleteAllModal(true)" class="btn btn-secondary" style="width: 100%;">Close & Refresh</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    let deleteSuccessState = false;
+
+    function openDeleteAllModal(module, count) {
+        currentDeleteModule = module;
+        deleteSuccessState = false;
+        const countText = count > 0 ? count : 'all';
+        const displayMod = module.charAt(0).toUpperCase() + module.slice(1);
+        
+        document.getElementById('deleteAllWarningText').innerText = `You are about to permanently delete ${countText} ${displayMod} records across every department. This cannot be undone.`;
+        document.getElementById('deleteAllConfirmInput').value = '';
+        document.getElementById('deleteAllConfirmInput').style.display = 'block';
+        document.getElementById('deleteAllConfirmLabel').style.display = 'block';
+        document.getElementById('deleteAllResult').style.display = 'none';
+        
+        document.getElementById('deleteAllActionContainer').style.display = 'flex';
+        document.getElementById('deleteAllCloseContainer').style.display = 'none';
+        
+        const btn = document.getElementById('deleteAllConfirmBtn');
+        btn.style.opacity = '0.5';
+        btn.style.pointerEvents = 'none';
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="trash-2" style="width: 16px;"></i> Confirm Deletion`;
+        
+
+
+        document.getElementById('deleteAllModal').style.display = 'flex';
+        lucide.createIcons();
+    }
+
+    function closeDeleteAllModal(forceRefresh) {
+        if (document.getElementById('deleteAllConfirmBtn').disabled && !deleteSuccessState) return; // Prevent closing while processing
+        document.getElementById('deleteAllModal').style.display = 'none';
+        currentDeleteModule = null;
+        if (deleteSuccessState || forceRefresh) {
+            window.location.reload();
+        }
+    }
+
+    document.getElementById('deleteAllConfirmInput').addEventListener('input', function(e) {
+        const btn = document.getElementById('deleteAllConfirmBtn');
+        if (e.target.value === 'DELETE ALL') {
+            btn.style.opacity = '1';
+            btn.style.pointerEvents = 'auto';
+        } else {
+            btn.style.opacity = '0.5';
+            btn.style.pointerEvents = 'none';
+        }
+    });
+
+    document.getElementById('deleteAllConfirmBtn').addEventListener('click', function() {
+        if (!currentDeleteModule) return;
+        
+        const btn = this;
+        const confirmVal = document.getElementById('deleteAllConfirmInput').value;
+        
+        if (confirmVal !== 'DELETE ALL') return;
+        
+        btn.disabled = true;
+        btn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width: 16px;"></i> Deleting records, please wait...';
+        document.getElementById('deleteAllConfirmInput').disabled = true;
+        lucide.createIcons();
+        
+        fetch(`/admin/${currentDeleteModule}/delete_all`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ confirmation: confirmVal })
+        })
+        .then(r => r.json())
+        .then(data => {
+            const resDiv = document.getElementById('deleteAllResult');
+            resDiv.style.display = 'block';
+            if (data.success) {
+                deleteSuccessState = true;
+                resDiv.style.background = '#dcfce7';
+                resDiv.style.color = '#166534';
+                resDiv.style.border = '1px solid #86efac';
+                resDiv.innerHTML = `<i data-lucide="check-circle" style="width: 18px; vertical-align: text-bottom; margin-right: 6px;"></i> ${data.msg}`;
+                
+                document.getElementById('deleteAllConfirmInput').style.display = 'none';
+                document.getElementById('deleteAllConfirmLabel').style.display = 'none';
+                document.getElementById('deleteAllActionContainer').style.display = 'none';
+                document.getElementById('deleteAllCloseContainer').style.display = 'block';
+                lucide.createIcons();
+            } else {
+                resDiv.style.background = '#fee2e2';
+                resDiv.style.color = '#b91c1c';
+                resDiv.style.border = '1px solid #f87171';
+                resDiv.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; vertical-align: text-bottom; margin-right: 6px;"></i> ${data.error || 'Failed to delete records.'}`;
+                resetDeleteAllModalBtn();
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            const resDiv = document.getElementById('deleteAllResult');
+            resDiv.style.display = 'block';
+            resDiv.style.background = '#fee2e2';
+            resDiv.style.color = '#b91c1c';
+            resDiv.style.border = '1px solid #f87171';
+            resDiv.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; vertical-align: text-bottom; margin-right: 6px;"></i> Network error occurred.`;
+            resetDeleteAllModalBtn();
+        });
+    });
+    
+    function resetDeleteAllModalBtn() {
+        const btn = document.getElementById('deleteAllConfirmBtn');
+        btn.disabled = false;
+        btn.innerHTML = `<i data-lucide="trash-2" style="width: 16px;"></i> Confirm Deletion`;
+        document.getElementById('deleteAllConfirmInput').disabled = false;
+        document.getElementById('deleteAllConfirmInput').value = '';
+        btn.style.opacity = '0.5';
+        btn.style.pointerEvents = 'none';
+        lucide.createIcons();
+    }
+    </script>
+</body>
+
+</html>

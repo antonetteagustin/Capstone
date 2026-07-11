@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block login_content %}
+<div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.1) 0px, transparent 50%); padding: 2rem;">
+    
+    <div style="text-align: center; margin-bottom: 3rem;">
+        <div style="width: 80px; height: 80px; background: var(--primary); color: white; border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 2rem; font-weight: 800; margin: 0 auto 1.5rem; box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3);">
+            <i data-lucide="calendar-clock" style="width: 40px; height: 40px;"></i>
+        </div>
+        <h1 style="font-size: 3rem; font-weight: 800; color: var(--text-main); margin-bottom: 1rem; letter-spacing: -0.05em;">{{ school_name }}</h1>
+        <p style="font-size: 1.25rem; color: var(--text-muted); max-width: 600px; margin: 0 auto;">Welcome to the automated scheduling platform. Please select your portal below.</p>
+    </div>
+
+    <div style="display: flex; gap: 2rem; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 800px;">
+        
+        <!-- Public Viewer -->
+        <a href="{{ url_for('public_schedule') }}" style="text-decoration: none; flex: 1; min-width: 300px;">
+            <div class="card" style="height: 100%; text-align: center; padding: 3rem 2rem; transition: all 0.3s ease; border: 2px solid transparent;" onmouseover="this.style.borderColor='var(--primary)'; this.style.transform='translateY(-4px)';" onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)';">
+                <div style="width: 64px; height: 64px; background: #e0e7ff; color: var(--primary); border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+                    <i data-lucide="search" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h3 style="font-size: 1.5rem; margin-bottom: 1rem; color: var(--text-main);">View Schedule</h3>
+                <p style="color: var(--text-muted); margin-bottom: 2rem; font-size: 0.9375rem;">Access the public section timetables. No login required.</p>
+                <span class="btn btn-primary" style="width: 100%; padding: 1rem; border-radius: 12px; font-size: 1rem;">Public Viewer <i data-lucide="arrow-right" style="width: 18px; margin-left: 8px;"></i></span>
+            </div>
+        </a>
+
+        <!-- Staff Portal -->
+        <a href="{{ url_for('login') }}" style="text-decoration: none; flex: 1; min-width: 300px;">
+            <div class="card" style="height: 100%; text-align: center; padding: 3rem 2rem; transition: all 0.3s ease; border: 2px solid transparent;" onmouseover="this.style.borderColor='#0f172a'; this.style.transform='translateY(-4px)';" onmouseout="this.style.borderColor='transparent'; this.style.transform='translateY(0)';">
+                <div style="width: 64px; height: 64px; background: #f1f5f9; color: #0f172a; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem;">
+                    <i data-lucide="shield-check" style="width: 32px; height: 32px;"></i>
+                </div>
+                <h3 style="font-size: 1.5rem; margin-bottom: 1rem; color: var(--text-main);">Staff Login</h3>
+                <p style="color: var(--text-muted); margin-bottom: 2rem; font-size: 0.9375rem;">Secure access for administrators and faculty members.</p>
+                <span class="btn btn-secondary" style="width: 100%; padding: 1rem; border-radius: 12px; font-size: 1rem; border-color: #cbd5e1; background: white;">Login to Dashboard <i data-lucide="log-in" style="width: 18px; margin-left: 8px;"></i></span>
+            </div>
+        </a>
+
+    </div>
+</div>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+    });
+</script>
+{% endblock %}

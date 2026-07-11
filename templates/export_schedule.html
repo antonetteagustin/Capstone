@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ view_type|capitalize }} Schedule{% if entity %} &ndash; {{ entity.name }}{% else %} Bulk Export{% endif %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <style>
+        :root {
+            --primary: #1e293b;
+            --text-main: #000;
+            --text-muted: #475569;
+            --bg-light: #f1f5f9;
+        }
+
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+
+        body { 
+            font-family: 'Outfit', sans-serif; 
+            line-height: 1.1; 
+            margin: 0; 
+            padding: 0;
+            color: var(--text-main); 
+            font-size: 8.5px; 
+            background: #fff;
+            overflow-x: hidden;
+        }
+
+        .controls { 
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            display: flex; 
+            gap: 10px; 
+            background: rgba(255,255,255,0.9);
+            padding: 10px;
+            border-radius: 12px;
+            box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1);
+            z-index: 1000;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn { 
+            padding: 6px 14px; 
+            border-radius: 6px; 
+            cursor: pointer; 
+            border: none; 
+            font-size: 11px; 
+            font-weight: 600;
+            color: white; 
+            text-decoration: none; 
+        }
+
+        .btn-print { background: #475569; }
+        .btn-pdf { background: #2563eb; }
+        
+        @media print { 
+            .controls { display: none; } 
+            @page { size: A4 landscape; margin: 0; }
+            body { 
+                padding: 0; 
+                margin: 0; 
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            .schedule-page {
+                height: 100vh !important;
+                max-height: 100vh !important;
+                page-break-after: always !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                margin: 0 !important;
+                border: none !important;
+                padding: 0.2in !important;
+            }
+        }
+
+        #printableArea {
+            width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+        
+        .schedule-page {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            max-height: 100vh;
+            width: 100%;
+            max-width: 100%;
+            page-break-after: always;
+            page-break-inside: avoid;
+            break-inside: avoid;
+            box-sizing: border-box;
+            padding: 0.2in;
+            margin: 0;
+            overflow: hidden;
+        }
+        
+        .schedule-page:last-child {
+            page-break-after: auto;
+        }
+
+        .header { 
+            text-align: center; 
+            margin-bottom: 12px; 
+            padding-bottom: 8px;
+            border-bottom: 2px solid var(--text-main);
+        }
+
+        .header h1 { 
+            margin: 0; 
+            font-size: 17px; 
+            font-weight: 800; 
+            letter-spacing: -0.01em; 
+            text-transform: uppercase;
+        }
+
+        .header h2 { 
+            margin: 3px 0; 
+            font-size: 11px; 
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .header p { 
+            margin: 2px 0; 
+            font-size: 9px; 
+            font-weight: 600;
+        }
+
+        table { 
+            width: 100%; 
+            max-width: 100%;
+            height: 100%;
+            border-collapse: collapse; 
+            table-layout: fixed; 
+            border-top: 2px solid var(--text-main); 
+            border-right: 2px solid var(--text-main); 
+            border-bottom: 2px solid var(--text-main); 
+            border-left: 2px solid var(--text-main); 
+            flex-grow: 1;
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        th, td { 
+            border-top: 1px solid #000000; 
+            border-right: 1px solid #000000; 
+            border-bottom: 1px solid #000000; 
+            border-left: 1px solid #000000; 
+            padding: 2px; 
+            text-align: center; 
+            vertical-align: middle; 
+            font-variant-numeric: tabular-nums;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            max-width: 100%;
+            overflow: hidden;
+            page-break-inside: avoid;
+            break-inside: avoid;
+            position: relative;
+        }
+
+        th { 
+            background-color: var(--bg-light); 
+            font-weight: 800; 
+            font-size: 9px; 
+            text-transform: uppercase; 
+            letter-spacing: 0.05em;
+        }
+
+        .time-col { 
+            width: 85px; 
+            font-weight: 700; 
+            background: var(--bg-light); 
+            font-size: 8px; 
+        }
+
+        .break-cell { 
+            background: #f8fafc; 
+            font-size: 9px; 
+            font-weight: 800; 
+            color: #94a3b8; 
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        tr {
+            height: 1%; /* Forces equal height distribution */
+            page-break-inside: avoid;
+            break-inside: avoid;
+        }
+
+        .subject-title { 
+            font-weight: 800; 
+            font-size: 8.5px; 
+            margin-bottom: 1px;
+            line-height: 1;
+            /* Truncate long subject names to exactly 2 lines */
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .subject-meta { 
+            font-size: 7.5px; 
+            font-weight: 600; 
+            opacity: 0.8;
+            line-height: 1;
+            /* Truncate meta info to exactly 1 line */
+            display: -webkit-box;
+            -webkit-line-clamp: 1;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .time-range {
+            font-size: 7px;
+            font-weight: 700;
+            opacity: 0.6;
+            display: block;
+            margin-top: 2px;
+        }
+
+        .footer {
+            padding-top: 10px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+            color: var(--text-muted);
+            font-weight: 600;
+            page-break-inside: avoid;
+            width: 100%;
+            max-width: 100%;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+        th.special-mode-header {
+            background: #dbeafe !important;
+            color: #1e3a8a !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color-adjust: exact !important;
+        }
+        td.special-mode-col {
+            background: rgba(219, 234, 254, 0.15) !important;
+            -webkit-print-color-adjust: exact !important;
+            print-color-adjust: exact !important;
+            color-adjust: exact !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="controls" data-html2canvas-ignore="true">
+        {% if export_mode == 'image' %}
+        <button class="btn btn-image" style="background: #eab308; color: #000;" onclick="downloadImage()">Export Image</button>
+        {% else %}
+        <button class="btn btn-print" onclick="window.print()">Print</button>
+        <button class="btn btn-pdf" onclick="downloadPDF()">Export PDF</button>
+        {% endif %}
+    </div>
+    
+    <div id="printableArea">
+        {% for data in grids_data %}
+        {% set grid_data = data.grid_data if data.grid_data else data.grid %}
+        {% set current_entity = data.entity if data.entity else entity %}
+        {% set current_shift = data.shift_label if data.shift_label else data.shift %}
+        <div class="schedule-page">
+            <div class="header">
+                <h1>{{ school_name }} {{ school_year }}</h1>
+                
+                {% if view_type == 'section' %}
+                <h3 style="margin: 5px 0; font-size: 14px; font-weight: 800;">Grade {{ current_entity.grade_level }} - {{ current_entity.name }}</h3>
+                <p>
+                    <strong>Adviser:</strong> {{ current_entity.adviser.name if current_entity.adviser else '--' }}&nbsp;&nbsp;&nbsp;&nbsp;<strong>Homeroom:</strong> {{ current_entity.room.name if current_entity.room else 'N/A' }}
+                    {% if current_entity.department == 'SHS' and current_entity.track %}&nbsp;&nbsp;&nbsp;&nbsp;<strong>Track:</strong> {{ current_entity.track }}{% endif %}
+                    {% if current_shift %}&nbsp;&nbsp;&nbsp;&nbsp;<strong>Shift:</strong> {{ current_shift }}{% endif %}
+                </p>
+                {% else %}
+                <h3 style="margin: 5px 0; font-size: 14px; font-weight: 800;">{{ current_entity.name }}{% if current_shift %} &ndash; {{ current_shift }}{% endif %}</h3>
+                {% endif %}
+                
+                {% if view_type == 'teacher' %}
+                <p>
+                    <strong>Department:</strong> {{ current_entity.department }} 
+                </p>
+                {% elif view_type == 'classroom' %}
+                <p style="display: flex; align-items: center; flex-wrap: wrap;">
+                    <strong>Building:</strong>&nbsp;{{ current_entity.building }} 
+                    {% set assigned = grid_data.assigned_sections %}
+                    {% if assigned %}
+                    &nbsp;&nbsp;&nbsp;&nbsp;<strong>Assigned Section{{ 's' if assigned|length > 1 else '' }}:</strong>&nbsp;
+                    {% for sec in assigned %}
+                        <span style="display: inline-block; background: {{ get_section_color(sec) }}; color: #fff; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; margin-right: 4px;">{{ sec.name }}</span>
+                    {% endfor %}
+                    {% endif %}
+                </p>
+                {% endif %}
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th class="time-col">Time Interval</th>
+                        {% for day in grid_data.days %}
+                        {% set special_info = grid_data.get('special_days_info', {}) if grid_data.get else {} %}
+                        {% set is_special = special_info.get(day, False) %}
+                        <th class="{{ 'special-mode-header' if is_special else '' }}" style="{{ 'background-color: #dbeafe !important; color: #1e3a8a !important;' if is_special else '' }}">
+                            <div style="display: flex; align-items: center; justify-content: center;">
+                                {{ day }}
+                                {% if is_special %}
+                                <span style="color: #f59e0b; margin-left: 2px; font-size: 1.1em; line-height: 1;">⭐</span>
+                                {% endif %}
+                            </div>
+                        </th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for slot in grid_data.time_slots %}
+                    <tr>
+                        <td class="time-col" style="padding: 0;">
+                            <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 2px; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden;">
+                                {{ slot }} – {{ grid_data.slot_ranges[slot] }}
+                            </div>
+                        </td>
+                        {% for day in grid_data.days %}
+                            {% if not grid_data.occupied[slot][day] %}
+                                {% set sch = grid_data.grid[slot][day] %}
+                                {% if sch in ['BREAK', 'LUNCH', 'VACANT'] %}
+                                    {% set span = grid_data.spans[slot][day] %}
+                                    <td rowspan="{{ span }}" class="break-cell" style="padding: 0;">
+                                        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 2px; display: flex; flex-direction: column; justify-content: center; align-items: center; overflow: hidden;">
+                                            <div style="font-weight: 800;">{{ sch }}</div>
+                                            <div style="font-size: 7px; opacity: 0.8; margin-top: 2px;">
+                                                {{ slot }} - {{ grid_data.slot_ranges[grid_data.time_slots[grid_data.time_slots.index(slot) + span - 1]] }}
+                                            </div>
+                                        </div>
+                                    </td>
+                                {% elif sch %}
+                                {% set cell_items_bg = grid_data.multi_grid.get(slot, {}).get(day, []) if grid_data.get('multi_grid') else [{'type': 'schedule', 'value': sch}] %}
+                                {% set main_sch = cell_items_bg[0].value if cell_items_bg and cell_items_bg[0].type == 'schedule' else sch %}
+                                {% set bg_color = get_section_color(main_sch.section) if view_type == 'teacher' else get_subject_color(main_sch.subject) %}
+                                <td rowspan="{{ grid_data.spans[slot][day] }}" style="background: {{ bg_color }}; border-top: 1px solid #000000; border-right: 1px solid #000000; border-bottom: 1px solid #000000; border-left: 4px solid {{ '#166534' if view_type == 'section' else '#0369a1' }}; padding: 0; box-sizing: border-box; background-clip: padding-box;">
+                                        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; padding: 6px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; overflow: hidden; box-sizing: border-box;">
+                                            {% set cell_items = grid_data.multi_grid.get(slot, {}).get(day, []) if grid_data.get('multi_grid') else [{'type': 'schedule', 'value': sch}] %}
+                                            {% for item in cell_items %}
+                                                {% if item.type == 'schedule' %}
+                                                    {% set curr_sch = item.value %}
+                                                    {% set lines = format_schedule_cell(curr_sch, view_type) %}
+                                                    <div style="display: flex; flex-direction: column; align-items: center; width: 100%; {% if cell_items|length > 1 %}background: rgba(255,255,255,0.2); border-radius: 4px; padding: 2px; border: 1px solid rgba(0,0,0,0.05);{% endif %}">
+                                                        <div class="subject-title">{{ lines[0] }}</div>
+                                                        <div class="subject-meta">{{ lines[1] }}</div>
+                                                        {% if lines|length > 3 %}
+                                                            <div class="subject-meta">{{ lines[2] }}</div>
+                                                            <div class="time-range">{{ lines[3] }}</div>
+                                                        {% else %}
+                                                            <div class="time-range">{{ lines[2] }}</div>
+                                                        {% endif %}
+                                                    </div>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </div>
+                                    </td>
+                                {% else %}
+                                    {% set special_info = grid_data.get('special_days_info', {}) if grid_data.get else {} %}
+                                    {% set is_special = special_info.get(day, False) %}
+                                    <td class="{{ 'special-mode-col' if is_special else '' }}" style="{{ 'background-color: rgba(219, 234, 254, 0.15) !important;' if is_special else '' }}" rowspan="{{ grid_data.spans[slot][day] }}"></td>
+                                {% endif %}
+                            {% endif %}
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="footer">
+                <span>Generation Time: {{ last_setup_time }}</span>
+                <span>Generated by AI Scheduling System</span>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <script>
+        async function downloadPDF() {
+            const element = document.getElementById('printableArea');
+            const btn = document.querySelector('.btn-pdf');
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Generating...";
+
+            // Save scroll position
+            const scrollX = window.scrollX;
+            const scrollY = window.scrollY;
+            window.scrollTo(0, 0);
+            
+            // Prevent html2canvas from capturing scrollbar width
+            const originalOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+
+            try {
+                const opt = {
+                    margin: [0.3, 0.3],
+                    filename: '{{ download_filename }}.pdf',
+                    image: { type: 'jpeg', quality: 0.98 },
+                    pagebreak: { mode: ['css', 'legacy'] },
+                    html2canvas: { 
+                        scale: 2, 
+                        useCORS: true,
+                        scrollY: 0,
+                        scrollX: 0,
+                        backgroundColor: '#ffffff'
+                    },
+                    jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+                };
+                
+                // Small delay to ensure browser re-renders at 0,0
+                await new Promise(r => setTimeout(r, 100));
+
+                const pages = Array.from(element.querySelectorAll('.schedule-page'));
+                
+                if (pages.length > 20) {
+                    btn.innerText = "Processing (may take a while)...";
+                    
+                    // Temporarily remove page breaks to prevent empty pages when chaining
+                    pages.forEach(p => p.style.pageBreakAfter = 'auto');
+                    
+                    let worker = html2pdf().set(opt).from(pages[0]).toPdf();
+                    
+                    for (let i = 1; i < pages.length; i++) {
+                        worker = worker.get('pdf').then(pdf => {
+                            pdf.addPage();
+                        }).from(pages[i]).toContainer().toCanvas().toPdf();
+                    }
+                    
+                    await worker.save();
+                    
+                    // Restore page breaks
+                    pages.forEach(p => p.style.pageBreakAfter = 'always');
+                } else {
+                    await html2pdf().set(opt).from(element).save();
+                }
+            } finally {
+                // Restore scroll position
+                document.body.style.overflow = originalOverflow;
+                window.scrollTo(scrollX, scrollY);
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
+
+        async function downloadImage() {
+            const element = document.getElementById('printableArea');
+            const btn = document.querySelector('.btn-image');
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = "Generating...";
+
+            // Save scroll position
+            const scrollX = window.scrollX;
+            const scrollY = window.scrollY;
+            window.scrollTo(0, 0);
+            
+            // Prevent html2canvas from capturing scrollbar width
+            const originalOverflow = document.body.style.overflow;
+            document.body.style.overflow = 'hidden';
+
+            try {
+                // Small delay to ensure browser re-renders at 0,0
+                await new Promise(r => setTimeout(r, 100));
+                const canvas = await html2canvas(element, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#ffffff'
+                });
+                
+                const link = document.createElement('a');
+                link.download = '{{ download_filename }}.jpg';
+                link.href = canvas.toDataURL('image/jpeg', 0.98);
+                link.click();
+            } finally {
+                // Restore scroll position and overflow
+                document.body.style.overflow = originalOverflow;
+                window.scrollTo(scrollX, scrollY);
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        }
+    </script>
+</body>
+</html>

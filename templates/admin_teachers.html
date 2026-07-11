@@ -1,0 +1,2367 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Manage Teachers</h1>
+        <p style="color: var(--text-muted); font-size: 1.125rem;">Add and configure faculty member profiles and teaching loads.</p>
+    </div>
+
+</div>
+
+<!-- Add New Teacher Card -->
+<div id="addSection" class="form-container">
+    <div style="margin-bottom: 2rem; border-bottom: 1px solid var(--border); padding-bottom: 1.25rem;">
+        <h3 style="margin: 0 0 0.5rem; display: flex; align-items: center; gap: 0.75rem; font-size: 1.5rem; color: var(--text-main); font-weight: 700;">
+            <i data-lucide="user-plus" style="width: 24px; height: 24px; color: var(--primary);"></i> Register New Teacher
+        </h3>
+        <p style="color: var(--text-muted); font-size: 0.875rem; margin: 0;">Add faculty profiles, maximum teaching load (minutes), and department-level subject specializations.</p>
+    </div>
+    
+    <form id="addTeacherForm" action="{{ url_for('admin_teachers') }}" method="POST" onsubmit="handleAddTeacherSubmit(event, this)">
+        <div class="form-grid">
+            <div class="form-group">
+                <label class="form-label">Full Name <span style="color: #ef4444;">*</span></label>
+                <input type="text" name="name" required placeholder="e.g. Maria Clara" class="form-input">
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Department <span style="color: #ef4444;">*</span></label>
+                <select name="department" required class="form-select">
+                    <option value="" selected disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
+                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                    <option value="Both" style="display: none;" {% if current_user.role in ['admin_jhs', 'admin_shs'] %}disabled{% endif %}>Both JHS & SHS</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Max Teaching Load (minutes) <span style="color: #ef4444;">*</span></label>
+                <div class="form-input-wrapper">
+                    <input type="number" name="max_hours_per_day" value="0" required class="form-input form-input-suffix-hours">
+                    <span class="form-input-suffix-tag">MINS</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Stay Window (minutes) <span style="color: #ef4444;">*</span></label>
+                <div class="form-input-wrapper">
+                    <input type="number" name="stay_window_hours" value="0" required class="form-input form-input-suffix-window">
+                    <span class="form-input-suffix-tag">MINS</span>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Role Type</label>
+                <div style="display: flex; gap: 0.75rem; align-items: stretch; height: 48px; flex-wrap: wrap;">
+                    <label class="form-checkbox-card" style="flex: 1; height: 48px; margin: 0; display: flex; align-items: center; min-width: 140px;">
+                        <input type="checkbox" name="is_master" id="isMaster">
+                        <span class="form-checkbox-text">Master Teacher</span>
+                    </label>
+                    <label id="add_prioritize_container" class="form-checkbox-card" style="display: none; flex: 1; height: 48px; margin: 0; align-items: center; min-width: 140px;">
+                        <input type="checkbox" name="prioritize_section_a" id="add_prioritize_section_a">
+                        <span class="form-checkbox-text">Prioritize Section A</span>
+                    </label>
+                    <label id="secA_container" class="form-checkbox-card" style="display: none !important; flex: 1; height: 48px; border-color: var(--primary); background: #f5f3ff; margin: 0; align-items: center; min-width: 140px;" title="Legacy setting (unused)">
+                        <input type="checkbox" name="handle_sec_a">
+                        <span class="form-checkbox-text" style="color: var(--primary);">Handle Sec A (Legacy)</span>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label class="form-label">Availability Plan</label>
+                <div style="display: flex; gap: 0.75rem; height: 48px;">
+                    <label class="form-radio-pill" style="flex: 1;">
+                        <input type="radio" name="preferred_days" value="Mon-Fri" checked>
+                        <span>Mon-Fri</span>
+                    </label>
+                    <label class="form-radio-pill" style="flex: 1;">
+                        <input type="radio" name="preferred_days" value="MWF">
+                        <span>MWF</span>
+                    </label>
+                    <label class="form-radio-pill" style="flex: 1;">
+                        <input type="radio" name="preferred_days" value="TTH">
+                        <span>TTH</span>
+                    </label>
+                </div>
+            </div>
+            
+            <!-- Grade Level Assignment -->
+            <div class="form-group" style="grid-column: span 2; margin-top: 0.5rem;">
+                <label class="form-label">Grade Level Assignment</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                    <!-- JHS Grades -->
+                    <div class="assignment-card jhs-theme">
+                        <div class="assignment-header">
+                            <i data-lucide="graduation-cap" style="width: 16px; height: 16px;"></i> JHS Grades (7–10)
+                        </div>
+                        <div class="assignment-body">
+                            {% for g in [7, 8, 9, 10] %}
+                                <label class="compact-checkbox-pill">
+                                    <input type="checkbox" name="grade_levels" value="{{ g }}" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>
+                                    <span>Grade {{ g }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <!-- SHS Grades -->
+                    <div class="assignment-card shs-theme">
+                        <div class="assignment-header">
+                            <i data-lucide="book-marked" style="width: 16px; height: 16px;"></i> SHS Grades (11–12)
+                        </div>
+                        <div class="assignment-body">
+                            {% for g in [11, 12] %}
+                                <label class="compact-checkbox-pill">
+                                    <input type="checkbox" name="grade_levels" value="{{ g }}" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>
+                                    <span>Grade {{ g }}</span>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Subject Expertise -->
+            <div class="form-group" style="grid-column: span 2; margin-top: 0.5rem;">
+                <label class="form-label">Subject Expertise</label>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem;">
+                    <!-- JHS Subjects -->
+                    <div class="assignment-card jhs-theme">
+                        <div class="assignment-header">
+                            <i data-lucide="graduation-cap" style="width: 16px; height: 16px;"></i> JHS Subjects
+                        </div>
+                        <div class="assignment-body scrollable-body">
+                            {% for subj in subjects if subj.department == 'JHS' %}
+                                <label class="compact-checkbox-pill">
+                                    <input type="checkbox" name="subjects" value="{{ subj.name }}" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>
+                                    <span>{{ subj.name }}</span>
+                                </label>
+                            {% else %}
+                                <span class="empty-text">No JHS subjects available.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <!-- SHS Subjects -->
+                    <div class="assignment-card shs-theme">
+                        <div class="assignment-header">
+                            <i data-lucide="book-marked" style="width: 16px; height: 16px;"></i> SHS Subjects
+                        </div>
+                        <div class="assignment-body scrollable-body">
+                            {% for subj in subjects if subj.department == 'SHS' %}
+                                <label class="compact-checkbox-pill">
+                                    <input type="checkbox" name="subjects" value="{{ subj.name }}" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>
+                                    <span>{{ subj.name }}</span>
+                                </label>
+                            {% else %}
+                                <span class="empty-text">No SHS subjects available.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem;">
+            <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2.5rem; font-size: 0.9375rem; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-sm);">
+                <i data-lucide="user-plus" style="width: 18px; height: 18px;"></i> Confirm Registration
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Bulk Actions & Filters -->
+<div class="filter-bar-container">
+    
+    <!-- Left Group: Primary Actions -->
+    <div class="filter-group-left">
+        <button type="button" class="btn btn-secondary" onclick="openImportModal()" style="white-space: nowrap;">
+            <i data-lucide="upload"></i> Import Data
+        </button>
+        <button type="button" class="btn btn-secondary" onclick="openShsAllocationModal()" style="color: #0ea5e9; border-color: #bae6fd; background: #f0f9ff; white-space: nowrap;">
+            <i data-lucide="layers"></i> SHS Panel
+        </button>
+        {% if current_user.role == 'admin' %}
+        <button type="button" class="btn btn-secondary" onclick="openDeleteAllModal('teachers', {{ teachers|length }})" style="background: #fee2e2; color: #ef4444; border: 1px solid #f87171; white-space: nowrap;">
+            <i data-lucide="trash-2"></i> Delete All
+        </button>
+        {% endif %}
+    </div>
+    
+    <!-- Center Group: Search -->
+    <div class="filter-group-center">
+        <div class="filter-control-wrap" style="width: 100%;">
+            <i data-lucide="search" class="filter-search-icon"></i>
+            <input type="text" id="globalSubjectFilter" onkeyup="syncAndFilter()" placeholder="Search teachers..." class="filter-input" style="width: 100%; min-width: 0;">
+        </div>
+    </div>
+    
+    <!-- Right Group: Filters -->
+    <div class="filter-group-right">
+        <div class="filter-control-wrap">
+            <select id="globalGradeFilter" onchange="syncAndFilter()" class="filter-select" style="white-space: nowrap;">
+                <option value="all">All Grades</option>
+                <option value="Grade 7" {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Grade 7</option>
+                <option value="Grade 8" {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Grade 8</option>
+                <option value="Grade 9" {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Grade 9</option>
+                <option value="Grade 10" {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Grade 10</option>
+                <option value="Grade 11" {% if current_user.role == 'admin_jhs' %}disabled data-role-disabled="true"{% endif %}>Grade 11</option>
+                <option value="Grade 12" {% if current_user.role == 'admin_jhs' %}disabled data-role-disabled="true"{% endif %}>Grade 12</option>
+            </select>
+        </div>
+
+        <div class="filter-control-wrap">
+            <select id="globalDeptFilter" onchange="syncAndFilter()" class="filter-select" style="white-space: nowrap;">
+                <option value="all">All Depts</option>
+                <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>JHS</option>
+                <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled data-role-disabled="true"{% endif %}>SHS</option>
+                <option value="Both" style="display: none;">Both</option>
+            </select>
+        </div>
+
+        <div class="filter-divider"></div>
+
+        <div class="filter-control-wrap">
+            <i data-lucide="filter" class="filter-select-icon"></i>
+            <select id="statusFilter" onchange="syncAndFilter()" class="filter-select filter-select-with-icon" style="white-space: nowrap;">
+                <option value="all">All Status</option>
+                <option value="complete">Complete Only</option>
+                <option value="incomplete">Incomplete Only</option>
+            </select>
+        </div>
+    </div>
+</div>
+
+<form id="bulkForm" action="{{ url_for('admin_bulk_edit', module='teachers') }}" method="POST" onsubmit="event.preventDefault(); confirmBulkEdit();">
+    <!-- Junior High School (JHS) Teachers Table -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #1e40af;"><i data-lucide="graduation-cap" style="width: 20px; vertical-align: text-bottom;"></i> Junior High School Faculty</h3>
+                <span class="badge" style="background: #e0f2fe; color: #1e40af;">JHS</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm bulk-edit-btn" style="opacity: 0.5; pointer-events: none;">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Instructor Details</th>
+                        <th>Status</th>
+                        <th>Weekly Load</th>
+                        <th>Handled</th>
+                        <th>Expertise</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in teachers if t.department == 'JHS' %}
+                        {% include 'partials/_teacher_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Senior High School (SHS) Teachers Table -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #b91c1c;"><i data-lucide="book-marked" style="width: 20px; vertical-align: text-bottom;"></i> Senior High School Faculty</h3>
+                <span class="badge" style="background: #fee2e2; color: #b91c1c;">SHS</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm bulk-edit-btn" style="opacity: 0.5; pointer-events: none;">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Instructor Details</th>
+                        <th>Status</th>
+                        <th>Weekly Load</th>
+                        <th>Handled</th>
+                        <th>Expertise</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in teachers if t.department == 'SHS' %}
+                        {% include 'partials/_teacher_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Dual-Qualified Teachers Table -->
+    <div class="card" style="display: none;">
+        <div class="card-title" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <div style="display: flex; align-items: center; gap: 0.75rem;">
+                <h3 style="color: #059669;"><i data-lucide="users" style="width: 20px; vertical-align: text-bottom;"></i> Dual-Qualified Faculty (Inherent JHS & SHS)</h3>
+                <span class="badge" style="background: #dcfce7; color: #059669;">Cross-Level</span>
+            </div>
+            <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                <button type="button" class="btn btn-secondary btn-sm bulk-edit-btn" style="opacity: 0.5; pointer-events: none;">
+                    <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
+                    <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
+                </button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 40px;"><input type="checkbox" onclick="toggleSelectAll(this)" style="width: 16px; height: 16px;"></th>
+                        <th>Instructor Details</th>
+                        <th>Status</th>
+                        <th>Weekly Load</th>
+                        <th>Handled</th>
+                        <th>Expertise</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for t in teachers if t.department == 'Both' %}
+                        {% include 'partials/_teacher_row.html' %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+<!-- Bulk Edit Modal -->
+<div id="bulkEditModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3><i data-lucide="edit-3" style="width: 20px; vertical-align: middle;"></i> Bulk Edit Faculty</h3>
+            <button type="button" onclick="closeBulkEditModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+        </div>
+        <p style="margin-bottom: 1.5rem; color: var(--text-muted); font-size: 0.875rem;">Modify the selected records simultaneously. Empty fields will remain unchanged.</p>
+        
+        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Max Teaching Load (minutes)</label>
+                <input type="number" form="bulkForm" name="max_hours_per_day" placeholder="No Change" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;">
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Stay Window (minutes)</label>
+                <input type="number" form="bulkForm" name="stay_window_hours" placeholder="No Change" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;">
+            </div>
+            <div>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Availability Plan</label>
+                <select form="bulkForm" name="preferred_days" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
+                    <option value="">(No Change)</option>
+                    <option value="Mon-Fri">Mon-Fri</option>
+                    <option value="MWF">MWF</option>
+                    <option value="TTH">TTH</option>
+                </select>
+            </div>
+        </div>
+        
+        <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
+            <select id="bulk_edit_department" form="bulkForm" name="department" onchange="updateBulkEditModalContext()" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
+                <option value="">(No Change)</option>
+                <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
+                <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                <option value="Both" style="display: none;" {% if current_user.role in ['admin_jhs', 'admin_shs'] %}disabled{% endif %}>Both JHS & SHS</option>
+            </select>
+        </div>
+
+        <div style="margin-bottom: 1.5rem;">
+            <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Grade Levels</label>
+            <div id="bulk_grade_container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <!-- JHS -->
+                <div id="bulk_jhs_grades" style="border: 1px solid #bfdbfe; border-radius: 10px; overflow: hidden;">
+                    <div style="background: #eff6ff; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #1e40af; letter-spacing: 0.05em;">
+                        JHS (Gr 7–10)
+                    </div>
+                    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0.5rem;">
+                        {% for g in [7, 8, 9, 10] %}
+                        <label style="display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px solid #bfdbfe; background: #fff; border-radius: 6px; cursor: pointer; font-size: 0.8125rem;">
+                            <input type="checkbox" form="bulkForm" name="grade_levels" value="{{ g }}" style="accent-color: #1e40af;" {% if current_user.role == 'admin_shs' %}disabled{% endif %}> Gr {{ g }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <!-- SHS -->
+                <div id="bulk_shs_grades" style="border: 1px solid #fecaca; border-radius: 10px; overflow: hidden;">
+                    <div style="background: #fff1f2; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #b91c1c; letter-spacing: 0.05em;">
+                        SHS (Gr 11–12)
+                    </div>
+                    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0.5rem;">
+                        {% for g in [11, 12] %}
+                        <label style="display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px solid #fecaca; background: #fff; border-radius: 6px; cursor: pointer; font-size: 0.8125rem;">
+                            <input type="checkbox" form="bulkForm" name="grade_levels" value="{{ g }}" style="accent-color: #b91c1c;" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}> Gr {{ g }}
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div style="margin-bottom: 2rem;">
+            <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Subject Specialization <small>(Replaces current)</small></label>
+            <div id="bulk_subjects_container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                <!-- JHS -->
+                <div id="bulk_jhs_subjects" style="border: 1px solid #bfdbfe; border-radius: 10px; overflow: hidden;">
+                    <div style="background: #eff6ff; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #1e40af; letter-spacing: 0.05em;">
+                        JHS (Gr 7–10)
+                    </div>
+                    <div style="max-height: 140px; overflow-y: auto; padding: 0.5rem;">
+                        {% for subj in subjects if subj.department == 'JHS' %}
+                            <label style="display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.8125rem; cursor: pointer;">
+                                <input type="checkbox" form="bulkForm" name="subjects" value="{{ subj.name }}" style="accent-color: #1e40af;" {% if current_user.role == 'admin_shs' %}disabled{% endif %}> {{ subj.name }}
+                            </label>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8125rem; font-style: italic;">None.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+                <!-- SHS -->
+                <div id="bulk_shs_subjects" style="border: 1px solid #fecaca; border-radius: 10px; overflow: hidden;">
+                    <div style="background: #fff1f2; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #b91c1c; letter-spacing: 0.05em;">
+                        SHS (Gr 11–12)
+                    </div>
+                    <div style="max-height: 140px; overflow-y: auto; padding: 0.5rem;">
+                        {% for subj in subjects if subj.department == 'SHS' %}
+                            <label style="display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.8125rem; cursor: pointer;">
+                                <input type="checkbox" form="bulkForm" name="subjects" value="{{ subj.name }}" style="accent-color: #b91c1c;" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}> {{ subj.name }}
+                            </label>
+                        {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8125rem; font-style: italic;">None.</span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div style="display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" id="bulk_is_master" form="bulkForm" name="is_master" value="true" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                <span style="font-size: 0.875rem; font-weight: 600;">Master Teacher</span>
+            </label>
+            <label id="bulk_prioritize_container" style="display: none; align-items: center; gap: 0.5rem; cursor: pointer;">
+                <input type="checkbox" form="bulkForm" name="prioritize_section_a" value="true" id="bulk_prioritize_section_a" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                <span style="font-size: 0.875rem; font-weight: 600;">Prioritize Section A</span>
+            </label>
+        </div>
+        
+        <div style="display: flex; gap: 1rem;">
+            <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+            <button type="button" onclick="closeBulkEditModal()" class="btn btn-secondary" style="flex: 1;">Discard</button>
+        </div>
+    </div>
+</div>
+</form>
+
+<!-- Edit Teacher Modal -->
+<div id="editTeacherModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); width: 600px; max-width: 90vw;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3><i data-lucide="user-cog" style="width: 20px; vertical-align: middle;"></i> Edit Teacher Profile</h3>
+            <button onclick="closeEditModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+        </div>
+        
+        <form id="editTeacherForm" method="POST" onsubmit="handleEditTeacherSubmit(event, this)">
+            <input type="hidden" name="id" id="edit_id">
+            <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 1rem; margin-bottom: 1rem;">
+                <div>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Full Name</label>
+                    <input type="text" name="name" id="edit_name" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Max Teaching Load (minutes)</label>
+                    <input type="number" name="max_hours_per_day" id="edit_max_hours" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px;">
+                </div>
+                <div>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Stay Window (minutes)</label>
+                    <input type="number" name="stay_window_hours" id="edit_stay_window" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px;">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
+                <select name="department" id="edit_department" onchange="updateEditModalContext()" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
+                    <option value="" selected disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
+                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                    <option value="Both" style="display: none;" {% if current_user.role in ['admin_jhs', 'admin_shs'] %}disabled{% endif %}>Both JHS & SHS</option>
+                </select>
+            </div>
+
+            <!-- Add a sub-context toggle if Both is selected -->
+            <div id="edit_both_toggle_container" style="display: none; margin-bottom: 1rem; text-align: center;">
+                <div style="display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 8px;">
+                    <button type="button" id="btn_edit_mode_jhs" onclick="setEditSubContext('JHS')" style="border:none; padding: 6px 16px; border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor:pointer; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,0.1); color: #1e40af;">View JHS Settings</button>
+                    <button type="button" id="btn_edit_mode_shs" onclick="setEditSubContext('SHS')" style="border:none; padding: 6px 16px; border-radius: 6px; font-weight: 600; font-size: 0.8rem; cursor:pointer; background: transparent; color: #64748b;">View SHS Settings</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Grade Levels</label>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 0.75rem;" id="edit_grade_container">
+                    <!-- JHS -->
+                    <div id="edit_jhs_grades" style="border: 1px solid #bfdbfe; border-radius: 10px; overflow: hidden;">
+                        <div style="background: #eff6ff; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #1e40af; letter-spacing: 0.05em;">
+                            JHS (Gr 7–10)
+                        </div>
+                        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0.5rem;">
+                            {% for g in [7, 8, 9, 10] %}
+                            <label style="display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px solid #bfdbfe; background: #fff; border-radius: 6px; cursor: pointer; font-size: 0.8125rem;">
+                                <input type="checkbox" name="grade_levels" value="{{ g }}" class="edit-grade-cb" style="accent-color: #1e40af;" {% if current_user.role == 'admin_shs' %}disabled{% endif %}> Gr {{ g }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <!-- SHS -->
+                    <div id="edit_shs_grades" style="border: 1px solid #fecaca; border-radius: 10px; overflow: hidden; display: none;">
+                        <div style="background: #fff1f2; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #b91c1c; letter-spacing: 0.05em;">
+                            SHS (Gr 11–12)
+                        </div>
+                        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; padding: 0.5rem;">
+                            {% for g in [11, 12] %}
+                            <label style="display: flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.5rem; border: 1px solid #fecaca; background: #fff; border-radius: 6px; cursor: pointer; font-size: 0.8125rem;">
+                                <input type="checkbox" name="grade_levels" value="{{ g }}" class="edit-grade-cb" style="accent-color: #b91c1c;" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}> Gr {{ g }}
+                            </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Subject Expertise</label>
+                <div style="display: grid; grid-template-columns: 1fr; gap: 0.75rem;" id="edit_subjects_container">
+                    <!-- JHS -->
+                    <div id="edit_jhs_subjects" style="border: 1px solid #bfdbfe; border-radius: 10px; overflow: hidden;">
+                        <div style="background: #eff6ff; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #1e40af; letter-spacing: 0.05em;">
+                            JHS (Gr 7–10)
+                        </div>
+                        <div style="max-height: 150px; overflow-y: auto; padding: 0.5rem;">
+                            {% for subj in subjects if subj.department == 'JHS' %}
+                            <label style="display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.8125rem; cursor: pointer;">
+                                <input type="checkbox" name="subjects" value="{{ subj.name }}" class="edit-subject-cb" style="accent-color: #1e40af;" {% if current_user.role == 'admin_shs' %}disabled{% endif %}> {{ subj.name }}
+                            </label>
+                            {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8125rem; font-style: italic;">None.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    <!-- SHS -->
+                    <div id="edit_shs_subjects" style="border: 1px solid #fecaca; border-radius: 10px; overflow: hidden; display: none;">
+                        <div style="background: #fff1f2; padding: 0.4rem 0.65rem; font-size: 0.7rem; font-weight: 700; color: #b91c1c; letter-spacing: 0.05em;">
+                            SHS (Gr 11–12)
+                        </div>
+                        <div style="max-height: 150px; overflow-y: auto; padding: 0.5rem;">
+                            {% for subj in subjects if subj.department == 'SHS' %}
+                            <label style="display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.4rem; font-size: 0.8125rem; cursor: pointer;">
+                                <input type="checkbox" name="subjects" value="{{ subj.name }}" class="edit-subject-cb" style="accent-color: #b91c1c;" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}> {{ subj.name }}
+                            </label>
+                            {% else %}
+                            <span style="color: var(--text-muted); font-size: 0.8125rem; font-style: italic;">None.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="checkbox" name="is_master" id="edit_is_master" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                    <span style="font-size: 0.875rem; font-weight: 600;">Master Teacher</span>
+                </label>
+                <label id="edit_prioritize_container" style="display: none; align-items: center; gap: 0.5rem; cursor: pointer;">
+                    <input type="checkbox" name="prioritize_section_a" id="edit_prioritize_section_a" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                    <span style="font-size: 0.875rem; font-weight: 600;">Prioritize Section A</span>
+                </label>
+                <label style="display: none !important; align-items: center; gap: 0.5rem; cursor: pointer;" title="Legacy setting (unused)">
+                    <input type="checkbox" name="handle_sec_a" id="edit_handle_sec_a" style="width: 18px; height: 18px; accent-color: var(--primary);">
+                    <span style="font-size: 0.875rem; font-weight: 600;">Handle Sec A (Legacy)</span>
+                </label>
+            </div>
+
+            <div style="display: flex; gap: 1rem;">
+                <button type="submit" class="btn btn-primary" style="flex: 1;">Save Changes</button>
+                <button type="button" onclick="closeEditModal()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Import Modal -->
+<div id="importModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); max-width: 800px;">
+        <div style="margin-bottom: 1.5rem;">
+            <h3><i data-lucide="upload" style="width: 20px; vertical-align: middle;"></i> Bulk Import Faculty</h3>
+        </div>
+
+        <div class="import-tabs">
+            <div class="import-tab active" onclick="switchImportMode('file', this)">File Upload</div>
+            <div class="import-tab" onclick="switchImportMode('text', this)">Paste Text</div>
+        </div>
+
+        <div id="fileImportSection">
+            <div class="import-dropzone">
+                <input type="file" id="importFile" accept=".csv, .xlsx, .xls" style="display: none;" onchange="handleFileSelect(this)">
+                <label for="importFile" style="cursor: pointer;">
+                    <i data-lucide="file-up" style="width: 48px; height: 48px; color: var(--primary); margin-bottom: 1rem;"></i>
+                    <p style="font-weight: 600;">Choose CSV or Excel file</p>
+                    <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Supported: .csv, .xlsx, .xls</p>
+                </label>
+            </div>
+            <div style="margin-top: 1rem; text-align: center; display: flex; justify-content: center; gap: 0.5rem;">
+                <a href="{{ url_for('download_import_template', module='teachers') }}" class="btn btn-secondary" style="font-size: 0.875rem;">
+                    <i data-lucide="download" style="width: 16px;"></i> Download Excel Template
+                </a>
+                <a href="{{ url_for('download_live_data', module='teachers') }}" class="btn btn-primary" style="font-size: 0.875rem;">
+                    <i data-lucide="download" style="width: 16px;"></i> Download Live Data
+                </a>
+            </div>
+        </div>
+
+        <div id="textImportSection" style="display: none;">
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Format: Name | Dept | Is Master (Yes/No) | Max Teaching Load (minutes) | Stay Window (minutes) | Handle Sec A | Pref Days | Subjects | Grade Levels</p>
+            <textarea id="importText" class="import-textarea" placeholder="Example: Maria Clara | JHS | No | 360 | 480 | No | Mon-Fri | English, Math | 7,8"></textarea>
+        </div>
+
+        <div id="previewSection" style="display: none;">
+            <div class="preview-table-wrapper">
+                <table class="preview-table" id="previewTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Dept</th>
+                            <th>Status</th>
+                            <th>Details / Errors</th>
+                        </tr>
+                    </thead>
+                    <tbody id="previewBody"></tbody>
+                </table>
+            </div>
+            <div id="importStats" style="margin-top: 1rem; font-size: 0.875rem; font-weight: 600;"></div>
+        </div>
+
+        <div style="display: flex; gap: 1rem; margin-top: 1.5rem;">
+            <button type="button" id="previewBtn" onclick="processPreview('teachers')" class="btn btn-primary" style="flex: 1;">Preview Data</button>
+            <button type="button" id="confirmImportBtn" onclick="confirmImport('teachers')" class="btn btn-primary" style="flex: 1; display: none; background: var(--success);">Confirm & Import</button>
+            <button type="button" id="importCancelBtn" onclick="askCancelImport()" class="btn btn-secondary" style="flex: 1;">Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Load Analyzer Modal -->
+<div id="shsAllocationModal" class="modal">
+    <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); width: 1000px; max-width: 95vw;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+            <h3><i data-lucide="layers" style="width: 20px; vertical-align: middle;"></i> SHS Panel</h3>
+            <button onclick="closeShsAllocationModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
+        </div>
+        <p style="margin-bottom: 1.5rem; color: var(--text-muted); font-size: 0.875rem;">Single control center for SHS allocation decisions. Filter JHS teachers, assign SHS subject expertise, and enable them for SHS scheduling.</p>
+        
+        <!-- Remaining Capacity Dashboard -->
+        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem; box-shadow: 0 2px 4px rgba(0,0,0,0.02);">
+            <h3 style="margin-top: 0; margin-bottom: 1rem; font-size: 1.1rem; color: #1e293b; display: flex; align-items: center; gap: 8px; font-weight: 700;">
+                <i data-lucide="bar-chart-2" style="width: 20px;"></i> Remaining Capacity per Day
+            </h3>
+            <div id="shsCapacityDashboard" style="display: flex; gap: 1rem; justify-content: space-between;">
+                <!-- Filled by JS -->
+            </div>
+        </div>
+        
+        <!-- Bulk Toolbar -->
+        <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: center; background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+            <div style="font-weight: 600; margin-right: 1rem; font-size: 0.875rem; color: var(--text-dark);"><i data-lucide="check-square" style="width: 16px; vertical-align: middle; margin-right: 4px;"></i> Bulk Actions:</div>
+            
+            <select id="bulkShsSubject" class="form-select" style="width: 220px; height: 36px;">
+                <option value="">-- Select Subject --</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" onclick="bulkAssignSubject(this)">Assign Subject</button>
+            
+            <div style="width: 1px; height: 24px; background: #cbd5e1; margin: 0 0.75rem;"></div>
+            
+            <button class="btn btn-primary btn-sm" onclick="bulkToggleHybrid(true, this)"><i data-lucide="plus-circle" style="width: 14px; margin-right: 4px;"></i> Enable SHS</button>
+            <button class="btn btn-secondary btn-sm" onclick="bulkToggleHybrid(false, this)"><i data-lucide="minus-circle" style="width: 14px; margin-right: 4px;"></i> Disable SHS</button>
+        </div>
+        
+        <!-- Filters -->
+        <div class="filter-bar-container" style="margin-bottom: 1.5rem; padding: 0; background: transparent; border: none; box-shadow: none;">
+            <div class="filter-group-left" style="flex: 1;">
+                <div class="filter-control-wrap" style="width: 100%;">
+                    <i data-lucide="search" class="filter-search-icon"></i>
+                    <input type="text" id="shsAllocationSearch" onkeyup="filterShsAllocationTable()" placeholder="Search by name or subject taught..." class="filter-input" style="width: 100%;">
+                </div>
+            </div>
+            <div class="filter-group-right" style="display: flex; gap: 0.5rem; align-items: center;">
+                <div class="filter-control-wrap">
+                    <select id="shsAllocationEnabledFilter" onchange="filterShsAllocationTable()" class="filter-select" style="width: 140px;">
+                        <option value="all">Any State</option>
+                        <option value="enabled">Enabled</option>
+                        <option value="disabled">Disabled</option>
+                    </select>
+                </div>
+                <div class="filter-control-wrap">
+                    <select id="shsAllocationStatusFilter" onchange="filterShsAllocationTable()" class="filter-select" style="width: 200px;">
+                        <option value="all">All Statuses</option>
+                        <option value="UNDERTIME">Undertime</option>
+                        <option value="COMPLETE">Complete</option>
+                        <option value="OVERLOAD">Overload</option>
+                    </select>
+                </div>
+                <button class="btn btn-sm" onclick="resetShsPanel(this)" style="background-color: #fef2f2; color: #ef4444; border: 1px solid #fecaca; height: 38px; display: flex; align-items: center; padding: 0 0.75rem; white-space: nowrap;" title="Reset all SHS assignments">
+                    <i data-lucide="rotate-ccw" style="width: 14px; margin-right: 4px;"></i> Reset Panel
+                </button>
+            </div>
+        </div>
+        
+        <div id="reallocation-feedback-container"></div>
+        
+        <div class="table-container" style="max-height: 450px; overflow-y: auto;">
+            <table id="shsAllocationTable" class="data-table" style="width: 100%;">
+                <thead style="position: sticky; top: 0; z-index: 10;">
+                    <tr>
+                        <th style="width: 40px; padding: 0.5rem;"><input type="checkbox" id="selectAllShsAlloc" onchange="toggleSelectAllShsAlloc()"></th>
+                        <th>Faculty Name</th>
+                        <th>Status</th>
+                        <th style="text-align: left;">JHS Subjects Taught</th>
+                        <th>Remaining Capacity</th>
+                        <th style="text-align: left;">SHS Subject</th>
+                        <th style="text-align: right;">SHS Extension</th>
+                    </tr>
+                </thead>
+                <tbody id="shsAllocationBody">
+                    <tr><td colspan="7" style="text-align: center; padding: 2rem;">Loading data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div style="display: flex; justify-content: flex-end; margin-top: 1.5rem; border-top: 1px solid var(--border); padding-top: 1.5rem;">
+            <button type="button" onclick="closeShsAllocationModal()" class="btn btn-secondary" style="padding-left: 2.5rem; padding-right: 2.5rem;">Close Panel</button>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.getElementById('isMaster').addEventListener('change', function() {
+    // document.getElementById('secA_container').style.display = this.checked ? 'flex' : 'none';
+});
+
+function closeBulkEditModal() {
+    document.getElementById('bulkEditModal').style.display = 'none';
+}
+
+function confirmBulkEdit() {
+    const form = document.getElementById('bulkForm');
+    const formData = new FormData(form);
+    console.log('Bulk Edit FormData:', [...formData.entries()]);
+    const scrollPos = window.scrollY;
+    
+    // UI Feedback
+    const submitBtn = document.querySelector('#bulkEditModal .btn-primary');
+    const origText = submitBtn ? submitBtn.innerHTML : 'Save Changes';
+    if(submitBtn) { submitBtn.innerHTML = 'Saving...'; submitBtn.disabled = true; }
+
+    fetch(form.action, {
+        method: 'POST',
+        body: formData,
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(response => {
+        closeBulkEditModal();
+        if(submitBtn) { submitBtn.innerHTML = origText; submitBtn.disabled = false; }
+        if (typeof showToast === 'function') showToast('Bulk update successful!');
+        
+        // Dynamically refresh the page content while preserving scroll
+        navigateTo(window.location.pathname, true);
+    })
+    .catch(err => {
+        console.error(err);
+        if(submitBtn) { submitBtn.innerHTML = origText; submitBtn.disabled = false; }
+        if (typeof showToast === 'function') showToast('Error saving updates.', 'error');
+    });
+}
+
+
+
+// Individual Edit Modal Logic
+document.addEventListener('click', function(e) {
+    if (e.target.closest('.edit-teacher-btn')) {
+        const btn = e.target.closest('.edit-teacher-btn');
+        const data = btn.dataset;
+        
+        document.getElementById('edit_id').value = data.id;
+        document.getElementById('edit_name').value = data.name;
+        document.getElementById('edit_department').value = data.department;
+        document.getElementById('edit_max_hours').value = data.max_hours;
+        document.getElementById('edit_stay_window').value = data.stay_window_hours || data.stay_window || 8;
+        document.getElementById('edit_is_master').checked = data.is_master === '1' || data.is_master === true;
+        document.getElementById('edit_prioritize_section_a').checked = data.prioritize_section_a === '1' || data.prioritize_section_a === true;
+        document.getElementById('edit_handle_sec_a').checked = data.handle_sec_a === '1' || data.handle_sec_a === true;
+        
+        // Trigger visibility logic for Prioritize Section A
+        const evt = new Event('change');
+        document.getElementById('edit_is_master').dispatchEvent(evt);
+        
+        // Reset checkboxes
+        document.querySelectorAll('.edit-grade-cb').forEach(cb => cb.checked = false);
+        document.querySelectorAll('.edit-subject-cb').forEach(cb => cb.checked = false);
+        
+        // Check levels
+        if (data.grade_levels) {
+            data.grade_levels.split(',').forEach(g => {
+                const cb = document.querySelector(`.edit-grade-cb[value="${g.trim()}"]`);
+                if (cb) cb.checked = true;
+            });
+        }
+        
+        // Check subjects
+        if (data.subjects) {
+            data.subjects.split(',').forEach(s => {
+                const cb = document.querySelector(`.edit-subject-cb[value="${s.trim()}"]`);
+                if (cb) cb.checked = true;
+            });
+        }
+        
+        updateEditModalContext();
+        
+        document.getElementById('editTeacherModal').style.display = 'flex';
+        document.getElementById('editTeacherForm').action = `/admin/teachers/edit/${data.id}`;
+    }
+});
+
+function closeEditModal() {
+    document.getElementById('editTeacherModal').style.display = 'none';
+}
+
+function openImportModal() {
+    importSuccessFlag = false;
+    resetImportModal();
+    document.getElementById('importModal').style.display = 'flex';
+}
+
+
+
+
+function updateBulkEditModalContext() {
+    let selectElement = document.getElementById('bulk_edit_department');
+    if (!selectElement) {
+        console.warn("[DEBUG] bulk_edit_department select missing, skipping context update");
+        return;
+    }
+    let dept = selectElement.value;
+    
+    let jhsGrades = document.getElementById('bulk_jhs_grades');
+    let shsGrades = document.getElementById('bulk_shs_grades');
+    let jhsSubjects = document.getElementById('bulk_jhs_subjects');
+    let shsSubjects = document.getElementById('bulk_shs_subjects');
+    let gradeContainer = document.getElementById('bulk_grade_container');
+    let subjectsContainer = document.getElementById('bulk_subjects_container');
+    
+    if (dept === 'JHS') {
+        if(jhsGrades) jhsGrades.style.display = 'block';
+        if(shsGrades) shsGrades.style.display = 'none';
+        if(jhsSubjects) jhsSubjects.style.display = 'block';
+        if(shsSubjects) shsSubjects.style.display = 'none';
+        if(gradeContainer) gradeContainer.style.gridTemplateColumns = '1fr';
+        if(subjectsContainer) subjectsContainer.style.gridTemplateColumns = '1fr';
+        // Uncheck hidden SHS
+        if(shsGrades) shsGrades.querySelectorAll('input').forEach(cb => cb.checked = false);
+        if(shsSubjects) shsSubjects.querySelectorAll('input').forEach(cb => cb.checked = false);
+    } else if (dept === 'SHS') {
+        if(jhsGrades) jhsGrades.style.display = 'none';
+        if(shsGrades) shsGrades.style.display = 'block';
+        if(jhsSubjects) jhsSubjects.style.display = 'none';
+        if(shsSubjects) shsSubjects.style.display = 'block';
+        if(gradeContainer) gradeContainer.style.gridTemplateColumns = '1fr';
+        if(subjectsContainer) subjectsContainer.style.gridTemplateColumns = '1fr';
+        // Uncheck hidden JHS
+        if(jhsGrades) jhsGrades.querySelectorAll('input').forEach(cb => cb.checked = false);
+        if(jhsSubjects) jhsSubjects.querySelectorAll('input').forEach(cb => cb.checked = false);
+    } else {
+        // Both or No Change -> Show both side by side
+        if(jhsGrades) jhsGrades.style.display = 'block';
+        if(shsGrades) shsGrades.style.display = 'block';
+        if(jhsSubjects) jhsSubjects.style.display = 'block';
+        if(shsSubjects) shsSubjects.style.display = 'block';
+        if(gradeContainer) gradeContainer.style.gridTemplateColumns = '1fr 1fr';
+        if(subjectsContainer) subjectsContainer.style.gridTemplateColumns = '1fr 1fr';
+    }
+}
+
+let currentEditSubContext = 'JHS';
+
+function updateEditModalContext() {
+    let dept = document.getElementById('edit_department').value;
+    let toggleContainer = document.getElementById('edit_both_toggle_container');
+    
+    if (dept === 'JHS') {
+        toggleContainer.style.display = 'none';
+        setEditSubContext('JHS');
+    } else if (dept === 'SHS') {
+        toggleContainer.style.display = 'none';
+        setEditSubContext('SHS');
+    } else {
+        toggleContainer.style.display = 'block';
+        setEditSubContext('JHS'); 
+    }
+}
+
+function setEditSubContext(mode) {
+    currentEditSubContext = mode;
+    
+    let jhsGrades = document.getElementById('edit_jhs_grades');
+    let shsGrades = document.getElementById('edit_shs_grades');
+    let jhsSubjects = document.getElementById('edit_jhs_subjects');
+    let shsSubjects = document.getElementById('edit_shs_subjects');
+    
+    let btnJhs = document.getElementById('btn_edit_mode_jhs');
+    let btnShs = document.getElementById('btn_edit_mode_shs');
+    
+    if (mode === 'JHS') {
+        if(jhsGrades) jhsGrades.style.display = 'block';
+        if(shsGrades) shsGrades.style.display = 'none';
+        if(jhsSubjects) jhsSubjects.style.display = 'block';
+        if(shsSubjects) shsSubjects.style.display = 'none';
+        
+        if (btnJhs) {
+            btnJhs.style.background = '#fff';
+            btnJhs.style.boxShadow = '0 1px 2px rgba(0,0,0,0.1)';
+            btnJhs.style.color = '#1e40af';
+            
+            btnShs.style.background = 'transparent';
+            btnShs.style.boxShadow = 'none';
+            btnShs.style.color = '#64748b';
+        }
+        
+        if (document.getElementById('edit_department').value === 'JHS') {
+            if(shsGrades) shsGrades.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            if(shsSubjects) shsSubjects.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+        }
+    } else {
+        if(jhsGrades) jhsGrades.style.display = 'none';
+        if(shsGrades) shsGrades.style.display = 'block';
+        if(jhsSubjects) jhsSubjects.style.display = 'none';
+        if(shsSubjects) shsSubjects.style.display = 'block';
+        
+        if (btnShs) {
+            btnShs.style.background = '#fff';
+            btnShs.style.boxShadow = '0 1px 2px rgba(0,0,0,0.1)';
+            btnShs.style.color = '#b91c1c';
+            
+            btnJhs.style.background = 'transparent';
+            btnJhs.style.boxShadow = 'none';
+            btnJhs.style.color = '#64748b';
+        }
+        
+        if (document.getElementById('edit_department').value === 'SHS') {
+            if(jhsGrades) jhsGrades.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+            if(jhsSubjects) jhsSubjects.querySelectorAll('input[type="checkbox"]').forEach(cb => cb.checked = false);
+        }
+    }
+}
+
+function updateHeaderCheckboxes() {
+    document.querySelectorAll('table').forEach(table => {
+        const headerCb = table.querySelector('thead th input[type="checkbox"]');
+        if (!headerCb) return;
+        
+        const visibleRows = Array.from(table.querySelectorAll('.teacher-row')).filter(row => row.style.display !== 'none');
+        if (visibleRows.length === 0) {
+            headerCb.checked = false;
+            headerCb.indeterminate = false;
+            return;
+        }
+        
+        const checkedVisibleCount = visibleRows.filter(row => {
+            const cb = row.querySelector('input[name="selected_ids"]');
+            return cb && cb.checked;
+        }).length;
+        
+        headerCb.checked = (checkedVisibleCount === visibleRows.length);
+        headerCb.indeterminate = (checkedVisibleCount > 0 && checkedVisibleCount < visibleRows.length);
+    });
+}
+
+function toggleSelectAll(source) {
+    const table = source.closest('table');
+    if (!table) return;
+    const checkboxes = table.querySelectorAll('input[name="selected_ids"]');
+    checkboxes.forEach(cb => {
+        const row = cb.closest('.teacher-row');
+        if (row && row.style.display !== 'none') {
+            cb.checked = source.checked;
+        }
+    });
+    updateBulkButton();
+}
+
+function updateBulkButton() {
+    const allSelected = document.querySelectorAll('input[name="selected_ids"]:checked');
+    const totalCount = allSelected.length;
+    console.log("[RUNTIME DIAGNOSTIC] updateBulkButton executing. totalCount:", totalCount);
+    
+    document.querySelectorAll('.header-bulk-actions').forEach(headerActions => {
+        headerActions.querySelectorAll('button').forEach(btn => {
+            const isEdit = btn.innerHTML.includes('edit-3') || btn.innerHTML.includes('Edit');
+            const text = isEdit ? 'Edit' : 'Delete';
+            
+            if (totalCount > 0) {
+                btn.style.opacity = '1';
+                btn.style.pointerEvents = 'auto';
+                btn.innerHTML = `<i data-lucide="${isEdit ? 'edit-3' : 'trash-2'}" style="width: 14px;"></i> Bulk ${text} (${totalCount})`;
+            } else {
+                btn.style.opacity = '0.5';
+                btn.style.pointerEvents = 'none';
+                btn.innerHTML = `<i data-lucide="${isEdit ? 'edit-3' : 'trash-2'}" style="width: 14px;"></i> Bulk ${text}`;
+            }
+            
+            if (isEdit) {
+                console.log("[RUNTIME DIAGNOSTIC] Bulk Edit Button Found:", btn);
+                console.log("[RUNTIME DIAGNOSTIC] PointerEvents applied:", btn.style.pointerEvents);
+                console.log("[RUNTIME DIAGNOSTIC] Opacity applied:", btn.style.opacity);
+            }
+        });
+    });
+    
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+
+    document.querySelectorAll('.teacher-row').forEach(row => {
+        const cb = row.querySelector('input[name="selected_ids"]');
+        if (cb && cb.checked) {
+            row.style.background = 'rgba(37, 99, 235, 0.05)';
+        } else {
+            row.style.background = 'transparent';
+        }
+    });
+    
+    updateHeaderCheckboxes();
+}
+
+let filterActiveOnly = true;
+
+function setActiveFilter(activeOnly) {
+    filterActiveOnly = activeOnly;
+    const activeBtn = document.getElementById('activeFilterBtn');
+    const allBtn = document.getElementById('allFilterBtn');
+    
+    if (activeOnly) {
+        activeBtn.style.background = 'white';
+        activeBtn.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)';
+        activeBtn.style.color = 'var(--primary)';
+        allBtn.style.background = 'transparent';
+        allBtn.style.color = 'var(--text-muted)';
+    } else {
+        allBtn.style.background = 'white';
+        allBtn.style.boxShadow = '0 1px 2px rgba(0,0,0,0.05)';
+        allBtn.style.color = 'var(--primary)';
+        activeBtn.style.background = 'transparent';
+        activeBtn.style.color = 'var(--text-muted)';
+    }
+    filterTable();
+}
+
+function syncAndFilter() {
+    const query = document.getElementById('globalSubjectFilter') ? document.getElementById('globalSubjectFilter').value.toLowerCase() : '';
+    let grade = document.getElementById('globalGradeFilter') ? document.getElementById('globalGradeFilter').value : 'all';
+    const dept = document.getElementById('globalDeptFilter') ? document.getElementById('globalDeptFilter').value : 'all';
+    const status = document.getElementById('statusFilter') ? document.getElementById('statusFilter').value : 'all';
+    
+    // Filter UX logic
+    const gradeFilterEl = document.getElementById('globalGradeFilter');
+    if (gradeFilterEl) {
+        Array.from(gradeFilterEl.options).forEach(opt => {
+            if (opt.value === 'all') return;
+            const val = parseInt(opt.value.replace(/[^0-9]/g, ''));
+            if (opt.dataset.roleDisabled === 'true') {
+                opt.disabled = true;
+            } else {
+                if (dept === 'JHS') opt.disabled = (val > 10);
+                else if (dept === 'SHS') opt.disabled = (val <= 10);
+                else opt.disabled = false;
+            }
+        });
+        if (gradeFilterEl.selectedOptions.length > 0 && gradeFilterEl.selectedOptions[0].disabled) {
+            gradeFilterEl.value = 'all';
+            grade = 'all';
+        }
+    }
+    
+    // 1. Filter logic
+    document.querySelectorAll('.teacher-row').forEach(row => {
+        const rowName = (row.dataset.name || '').toLowerCase();
+        const rowTextContent = row.textContent.toLowerCase();
+        const rowGrades = row.dataset.grades || ''; 
+        const rowDept = row.dataset.dept || '';
+        const rowStatus = row.dataset.status;
+        
+        const matchesQuery = !query || rowName.includes(query) || rowTextContent.includes(query);
+        const matchesGrade = grade === 'all' || rowGrades.split(',').some(g => `Grade ${g.trim()}` === grade);
+        const matchesDept = dept === 'all' || rowDept === dept || rowDept === 'Both';
+        const matchesStatus = status === 'all' || rowStatus === status;
+        
+        const show = (matchesQuery && matchesGrade && matchesDept && matchesStatus);
+        row.style.display = show ? '' : 'none';
+    });
+    
+    updateBulkButton();
+}
+
+function openBulkEditModal() {
+    console.log("[DEBUG] openBulkEditModal called");
+    try {
+        const checked = document.querySelectorAll('input[name="selected_ids"]:checked');
+        console.log("[DEBUG] Checkboxes found:", checked.length);
+        if (checked.length === 0) {
+            alert('Select at least one teacher to edit.');
+            return;
+        }
+        // Capture selected IDs BEFORE form.reset() clears the checkboxes
+        let ids = Array.from(checked).map(cb => cb.value);
+        console.log("[DEBUG] Parsed IDs:", ids);
+        
+        let form = document.getElementById('bulkForm');
+        if (form) {
+            form.reset();
+            console.log("[DEBUG] Form reset");
+            // Re-check the previously selected rows so they are included in FormData
+            ids.forEach(id => {
+                const cb = form.querySelector('input[name="selected_ids"][value="' + id + '"]');
+                if (cb) cb.checked = true;
+            });
+            console.log("[DEBUG] Selections restored for IDs:", ids);
+        } else {
+            console.warn("[DEBUG] Form bulkForm not found");
+        }
+        
+        console.log("[DEBUG] Calling updateBulkEditModalContext");
+        updateBulkEditModalContext();
+        console.log("[DEBUG] Context updated");
+        
+        let modal = document.getElementById('bulkEditModal');
+        if (modal) {
+            modal.style.display = 'flex';
+            console.log("[DEBUG] Modal style set to flex");
+        } else {
+            console.error("[DEBUG] bulkEditModal not found");
+        }
+    } catch (err) {
+        console.error("[DEBUG] Exception in openBulkEditModal:", err);
+    }
+}
+
+document.addEventListener('click', function(e) {
+    let target = e.target;
+    
+    // Polyfill or safely traverse up if closest is missing (e.g. some SVGs or text nodes)
+    while (target && target.nodeType === 3) {
+        target = target.parentNode;
+    }
+    
+    if (!target) return;
+    
+    let actionElem = null;
+    if (typeof target.closest === 'function') {
+        actionElem = target.closest('.bulk-edit-btn');
+    } else {
+        // Fallback manual traversal for elements without closest()
+        let cur = target;
+        while (cur && cur !== document.body) {
+            if (cur.classList && cur.classList.contains('bulk-edit-btn')) {
+                actionElem = cur;
+                break;
+            }
+            cur = cur.parentNode;
+        }
+    }
+
+    if (!actionElem) return;
+
+    console.log("[DEBUG] Bulk Edit click intercepted on:", actionElem);
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (typeof openBulkEditModal !== "function") {
+        console.error("Bulk Edit Modal function not found");
+        return;
+    }
+    
+    try {
+        openBulkEditModal();
+        console.log("[DEBUG] openBulkEditModal executed successfully.");
+    } catch (err) {
+        console.error("[DEBUG] Error inside openBulkEditModal:", err);
+    }
+});
+
+function handleBulkDeleteClick(btn) {
+    const card = btn.closest('.card');
+    const checked = card.querySelectorAll('input[name="selected_ids"]:checked');
+    if (checked.length === 0) return;
+    
+    window.systemConfirm(
+        'Are you absolutely sure?',
+        `Delete ${checked.length} selected items? This action is irreversible!`,
+        'delete',
+        'Yes, delete',
+        () => {
+            const selectedIds = Array.from(checked).map(cb => cb.value);
+            
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i data-lucide="loader-2" class="spin"></i> Deleting...';
+            if (window.lucide) lucide.createIcons();
+
+            fetch("{{ url_for('admin_bulk_delete', module='teachers') }}", {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({ selected_ids: selectedIds })
+            })
+            .then(response => response.json().catch(() => ({ success: false, error: 'Invalid server response.' })))
+            .then(data => {
+                if (data.success || (data.success_count !== undefined && data.success_count > 0)) {
+                    if (data.success_ids) {
+                        data.success_ids.forEach(id => {
+                            const cb = card.querySelector(`input[name="selected_ids"][value="${id}"]`);
+                            if (cb) {
+                                const row = cb.closest('tr');
+                                if (row) row.remove();
+                            }
+                        });
+                    }
+                    
+                    if (data.errors && data.errors.length > 0) {
+                        if (typeof showToast === 'function') {
+                            showToast(`Deleted ${data.success_count} items. Some errors occurred.`, 'error');
+                            data.errors.forEach(err => showToast(err, 'error'));
+                        }
+                    } else {
+                        if (typeof showToast === 'function') showToast(`Successfully deleted ${data.success_count} items.`, 'success');
+                    }
+                    if (typeof updateBulkButton === 'function') updateBulkButton();
+                } else {
+                    if (typeof showToast === 'function') showToast(data.error || 'Failed to delete items.', 'error');
+                }
+            })
+            .catch(err => {
+                console.error('Error:', err);
+                if (typeof showToast === 'function') showToast('Network error occurred.', 'error');
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+    );
+}
+
+
+
+// Initial filter apply
+document.addEventListener('DOMContentLoaded', function() {
+    syncAndFilter();
+});
+
+function toggleHybrid(id, btn) {
+    fetch(`/admin/teacher/toggle_hybrid/${id}`, {
+        method: 'POST',
+        headers: {
+            'X-Requested-With': 'XMLHttpRequest',
+            'Content-Type': 'application/json'
+        }
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (res.success) {
+            showToast(res.msg);
+            // Update button style
+            if (res.is_hybrid) {
+                btn.style.color = '#10b981';
+                btn.style.borderColor = '#10b981';
+                btn.innerHTML = '<i data-lucide="zap" style="width: 12px;"></i> Hybrid';
+            } else {
+                btn.style.color = 'var(--text-muted)';
+                btn.style.borderColor = 'var(--border)';
+                btn.innerHTML = '<i data-lucide="zap" style="width: 12px;"></i> Make Hybrid';
+            }
+            lucide.createIcons();
+            // Optional: refresh page for full UI consistency or handle row update via AJAX
+            // location.reload(); 
+        } else {
+            showToast(res.error || 'Failed to toggle Hybrid status', 'error');
+        }
+    })
+    .catch(err => showToast('Error: ' + err, 'error'));
+}
+
+function handleAddTeacherSubmit(e, form) {
+    e.preventDefault();
+    const existingAlert = form.querySelector('.form-error-alert');
+    if (existingAlert) existingAlert.remove();
+
+    const gradesChecked = form.querySelectorAll('input[name="grade_levels"]:checked').length;
+    const subjectsChecked = form.querySelectorAll('input[name="subjects"]:checked').length;
+    
+    if (gradesChecked === 0 && subjectsChecked === 0) {
+        console.warn('Teacher saved without grade level or subject expertise.');
+    }
+
+    const formData = new FormData(form);
+    const saveBtn = form.querySelector('button[type="submit"]');
+    const originalText = saveBtn ? saveBtn.innerHTML : 'Save';
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width: 16px;"></i> Saving...';
+        if(window.lucide) lucide.createIcons();
+    }
+
+    fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalText;
+        }
+        if (res.success) {
+            const deptTables = { 'JHS': 0, 'SHS': 1, 'Both': 2 };
+            const tbodies = document.querySelectorAll('tbody');
+            const targetTbody = tbodies[deptTables[res.dept]];
+            if (targetTbody) {
+                targetTbody.insertAdjacentHTML('afterbegin', res.row_html);
+                lucide.createIcons();
+            }
+            form.reset();
+            const secAContainer = document.getElementById('secA_container');
+            if (secAContainer) secAContainer.style.display = 'none';
+            showToast(res.msg || 'Teacher successfully added!');
+        } else {
+            const alertBox = document.createElement('div');
+            alertBox.className = 'form-error-alert';
+            alertBox.style.cssText = 'background: #fef2f2; border: 1px solid #f87171; color: #b91c1c; padding: 0.75rem; margin-bottom: 1rem; border-radius: 8px; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;';
+            alertBox.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i> <span>${res.error || 'Registration failed'}</span>`;
+            form.insertBefore(alertBox, form.firstChild);
+            if (window.lucide) lucide.createIcons();
+        }
+    })
+    .catch(err => {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalText;
+        }
+        showToast('Network Error: ' + err, 'error');
+    });
+}
+
+function handleEditTeacherSubmit(e, form) {
+    e.preventDefault();
+    const existingAlert = form.querySelector('.form-error-alert');
+    if (existingAlert) existingAlert.remove();
+
+    const gradesChecked = form.querySelectorAll('input[name="grade_levels"]:checked').length;
+    const subjectsChecked = form.querySelectorAll('input[name="subjects"]:checked').length;
+    
+    if (gradesChecked === 0 && subjectsChecked === 0) {
+        console.warn('Teacher saved without grade level or subject expertise.');
+    }
+
+    const formData = new FormData(form);
+    const saveBtn = form.querySelector('button[type="submit"]');
+    const originalText = saveBtn ? saveBtn.innerHTML : 'Save Changes';
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.innerHTML = '<i data-lucide="loader-2" class="spin" style="width: 16px;"></i> Saving...';
+        if(window.lucide) lucide.createIcons();
+    }
+
+    fetch(form.action, {
+        method: 'POST',
+        headers: { 'X-Requested-With': 'XMLHttpRequest' },
+        body: formData
+    })
+    .then(r => r.json())
+    .then(res => {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalText;
+        }
+        if (res.success) {
+            const id = formData.get('id');
+            const row = document.getElementById(`teacher-row-${id}`);
+            if (row && res.row_html) {
+                row.outerHTML = res.row_html;
+            }
+            closeEditModal();
+            lucide.createIcons();
+            showToast(res.msg || res.message || 'Teacher updated successfully!');
+        } else {
+            const alertBox = document.createElement('div');
+            alertBox.className = 'form-error-alert';
+            alertBox.style.cssText = 'background: #fef2f2; border: 1px solid #f87171; color: #b91c1c; padding: 0.75rem; margin-bottom: 1rem; border-radius: 8px; font-size: 0.875rem; display: flex; align-items: center; gap: 0.5rem;';
+            alertBox.innerHTML = `<i data-lucide="alert-circle" style="width: 18px; height: 18px;"></i> <span>${res.error || 'Failed to update teacher'}</span>`;
+            form.insertBefore(alertBox, form.firstChild);
+            if (window.lucide) lucide.createIcons();
+        }
+    })
+    .catch(err => {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.innerHTML = originalText;
+        }
+        showToast('Network Error: ' + err, 'error');
+    });
+}
+
+let shsAllocationData = [];
+let shsSubjectsList = [];
+
+let selectedShsAllocIds = new Set();
+let pendingActionIds = new Set();
+let shsRefreshController = null;
+
+function renderShsCapacityDashboard() {
+    let totalCap = 0;
+    shsAllocationData.forEach(t => {
+        if (!isTeacherTBA(t) && typeof t.remaining_daily_mins === 'number' && t.remaining_daily_mins > 0) {
+            totalCap += t.remaining_daily_mins;
+        }
+    });
+    totalCap = Math.round(totalCap * 10) / 10;
+    
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    let html = '';
+    days.forEach(day => {
+        html += `
+        <div style="flex: 1; background: white; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
+            <div style="font-weight: 700; color: #475569; margin-bottom: 0.5rem; font-size: 1.05rem;">${day}</div>
+            <div style="font-size: 1.5rem; font-weight: 800; color: #059669;">${totalCap} <span style="font-size: 0.9rem; font-weight: 600; color: #64748b;">hrs</span></div>
+        </div>`;
+    });
+    
+    document.getElementById('shsCapacityDashboard').innerHTML = html;
+}
+
+function openShsAllocationModal() {
+    document.getElementById('shsAllocationModal').style.display = 'flex';
+    document.getElementById('shsAllocationBody').innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">Loading data...</td></tr>';
+    
+    fetch('/admin/teachers/load_analyzer')
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                shsAllocationData = data.data;
+                shsSubjectsList = data.shs_subjects || [];
+                
+                // Populate Bulk Subject Dropdown
+                let bulkSelect = document.getElementById('bulkShsSubject');
+                bulkSelect.innerHTML = '<option value="">-- Clear Subject --</option>';
+                shsSubjectsList.forEach(s => {
+                    bulkSelect.innerHTML += `<option value="${s}">${s}</option>`;
+                });
+                
+                renderShsAllocationTable();
+            } else {
+                document.getElementById('shsAllocationBody').innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--error);">${data.error}</td></tr>`;
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            document.getElementById('shsAllocationBody').innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--error);">Error loading data.</td></tr>`;
+        });
+}
+
+let shsPanelModified = false;
+
+function refreshShsData() {
+    if (shsRefreshController) {
+        shsRefreshController.abort();
+    }
+    shsRefreshController = new AbortController();
+    
+    return fetch('/admin/teachers/load_analyzer', { 
+        signal: shsRefreshController.signal,
+        cache: 'no-store',
+        headers: { 'Cache-Control': 'no-cache', 'Pragma': 'no-cache' }
+    })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                shsAllocationData = data.data;
+                renderShsAllocationTable();
+                syncDashboardFromShsData(); // Seamless background UI update
+            } else {
+                console.error("Failed to refresh SHS data: ", data.error);
+            }
+        })
+        .catch(err => {
+            if (err.name !== 'AbortError') {
+                console.error(err);
+            }
+        });
+}
+
+function closeShsAllocationModal() {
+    document.getElementById('shsAllocationModal').style.display = 'none';
+    let fbContainer = document.getElementById('reallocation-feedback-container');
+    if (fbContainer) fbContainer.innerHTML = '';
+}
+
+function syncDashboardFromShsData() {
+    if (!shsAllocationData) return;
+    shsAllocationData.forEach(t => {
+        let row = document.getElementById('teacher-row-' + t.id);
+        if (!row) return;
+        
+        // Update subjects
+        let subjDiv = row.querySelector('td:nth-child(2) > div:nth-child(2)');
+        if (subjDiv) subjDiv.innerText = t.qualified_subjects || 'No subjects';
+        
+        // Update Hybrid Badge
+        let roleDiv = row.querySelector('td:nth-child(6) > div');
+        if (roleDiv) {
+            let isMaster = roleDiv.innerHTML.includes('MASTER');
+            let isPrioritySecA = roleDiv.innerHTML.includes('PRIORITY SEC A');
+            roleDiv.innerHTML = '';
+            if (isMaster) {
+                roleDiv.innerHTML += '<span class="badge" style="background: #fef08a; color: #854d0e; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; border: 1px solid #fde047; font-weight: 700;"><i data-lucide="award" style="width: 10px; display: inline-block; margin-right: 2px;"></i> MASTER</span>';
+            }
+            if (t.is_hybrid) {
+                roleDiv.innerHTML += '<span class="badge" style="background: #ecfdf5; color: #10b981; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; border: 1px solid #a7f3d0; font-weight: 700;"><i data-lucide="zap" style="width: 10px; display: inline-block; margin-right: 2px;"></i> HYBRID</span>';
+            }
+            if (isPrioritySecA) {
+                roleDiv.innerHTML += '<span class="badge" style="background: #eff6ff; color: #1e40af; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; border: 1px solid #bfdbfe; font-weight: 700;" title="Prioritizes Section A Schedules"><i data-lucide="star" style="width: 10px; display: inline-block; margin-right: 2px;"></i> PRIORITY SEC A</span>';
+            }
+            if (!isMaster && !t.is_hybrid && !isPrioritySecA) {
+                roleDiv.innerHTML += '<span style="color: #cbd5e1; font-size: 0.875rem; font-weight: 600; padding-left: 4px;">-</span>';
+            }
+        }
+        
+        // Update edit button data attribute
+        let editBtn = row.querySelector('.edit-teacher-btn');
+        if (editBtn) {
+            editBtn.setAttribute('data-subjects', t.qualified_subjects || '');
+        }
+    });
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function filterShsAllocationTable() { renderShsAllocationTable(); }
+
+
+function isTeacherTBA(t) {
+    return !t.name || t.name.trim().toUpperCase() === 'TBA' || !t.department || t.department.trim() === '';
+}
+
+function getComputedShsStatus(t) {
+    if (typeof t.remaining_daily_mins === 'string') return 'COMPLETE'; // N/A
+    if (t.remaining_daily_mins < 0) return 'OVERLOAD';
+    if (t.remaining_daily_mins > 0) return 'UNDERTIME';
+    return 'COMPLETE';
+}
+
+function renderShsAllocationTable() {
+    renderShsCapacityDashboard();
+    
+    let searchTerm = document.getElementById('shsAllocationSearch').value.toLowerCase();
+    let statusFilter = document.getElementById('shsAllocationStatusFilter').value;
+    let enabledFilter = document.getElementById('shsAllocationEnabledFilter') ? document.getElementById('shsAllocationEnabledFilter').value : 'all';
+    
+    let filtered = shsAllocationData.filter(t => {
+        if (isTeacherTBA(t)) return false;
+        
+        let matchSearch = t.name.toLowerCase().includes(searchTerm) || t.subjects_taught.toLowerCase().includes(searchTerm);
+        let displayStatus = getComputedShsStatus(t);
+        let matchStatus = statusFilter === 'all' || displayStatus === statusFilter;
+        let matchEnabled = enabledFilter === 'all' || 
+                           (enabledFilter === 'enabled' && t.is_hybrid) || 
+                           (enabledFilter === 'disabled' && !t.is_hybrid);
+        return matchSearch && matchStatus && matchEnabled;
+    });
+    
+
+    let html = '';
+    if (filtered.length === 0) {
+        html = '<tr><td colspan="7" style="text-align: center; padding: 2rem;">No teachers found.</td></tr>';
+    } else {
+        filtered.forEach(t => {
+            let displayStatus = getComputedShsStatus(t);
+            let statusBadge = '';
+            if (displayStatus === 'UNDERTIME') {
+                statusBadge = '<span class="badge" style="background: #fef08a; color: #a16207; border: 1px solid #fde047; display: inline-flex; align-items: center; gap: 4px; padding: 0.25rem 0.6rem;"><i data-lucide="minus-circle" style="width: 14px;"></i> Undertime</span>';
+            } else if (displayStatus === 'COMPLETE') {
+                statusBadge = '<span class="badge" style="background: #dcfce7; color: #059669; border: 1px solid #bbf7d0; display: inline-flex; align-items: center; gap: 4px; padding: 0.25rem 0.6rem;"><i data-lucide="check-circle" style="width: 14px;"></i> Complete</span>';
+            } else if (displayStatus === 'OVERLOAD') {
+                statusBadge = '<span class="badge" style="background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; display: inline-flex; align-items: center; gap: 4px; padding: 0.25rem 0.6rem;"><i data-lucide="alert-circle" style="width: 14px;"></i> Overload</span>';
+            }
+            
+            let isTBA = isTeacherTBA(t);
+            
+            let isPending = pendingActionIds.has(t.id);
+            let actionDisabled = (isPending || isTBA) ? 'disabled' : '';
+            let isFullyLoaded = (displayStatus === 'Fully Loaded' && !t.is_hybrid);
+            let toggleDisabled = (isFullyLoaded || isPending || isTBA) ? 'disabled' : '';
+            let toggleOpacity = (isFullyLoaded || isPending || isTBA) ? '0.5' : '1';
+            
+            let btnText = t.is_hybrid ? 'Disable SHS' : 'Enable SHS';
+            let btnClass = t.is_hybrid ? 'btn-secondary' : 'btn-primary';
+            if (isFullyLoaded) btnClass = 'btn-secondary';
+            
+            // Build subject dropdown
+            let subOptions = '<option value="">-- None --</option>';
+            shsSubjectsList.forEach(s => {
+                let selected = (t.assigned_shs_subject === s) ? 'selected' : '';
+                subOptions += `<option value="${s}" ${selected}>${s}</option>`;
+            });
+            
+            let recBadge = '';
+            if (t.recommended_subjects && t.recommended_subjects.length > 0) {
+                // If they have recommended subjects, show a subtle badge for those
+                let recText = t.recommended_subjects.join(", ");
+                recBadge = `<div style="font-size: 0.75rem; color: #059669; margin-top: 6px; font-weight: 500; display: flex; align-items: flex-start; gap: 4px;"><i data-lucide="check-circle" style="width: 12px; margin-top: 2px; flex-shrink: 0;"></i> <span>Recommended: ${recText}</span></div>`;
+            }
+            
+            let warningBadge = '';
+            if (t.load_warning === 'Overloaded') {
+                warningBadge = `<div style="font-size: 0.75rem; color: #dc2626; margin-top: 6px; font-weight: 500; display: flex; align-items: center; gap: 4px;"><i data-lucide="alert-circle" style="width: 12px; height: 12px;"></i> Overloaded</div>`;
+            } else if (t.load_warning === 'Near Capacity') {
+                warningBadge = `<div style="font-size: 0.75rem; color: #d97706; margin-top: 6px; font-weight: 500; display: flex; align-items: center; gap: 4px;"><i data-lucide="alert-triangle" style="width: 12px; height: 12px;"></i> Near Capacity</div>`;
+            }
+            
+            let isChecked = selectedShsAllocIds.has(t.id) ? 'checked' : '';
+            
+            let cbCell = isTBA ? '' : `<input type="checkbox" class="shs-alloc-cb" value="${t.id}" onchange="toggleSingleShsAlloc(${t.id}, this.checked)" ${isChecked} ${actionDisabled}>`;
+            
+            let ddCell = isTBA ? '<span style="color: #94a3b8; font-size: 0.8rem; font-style: italic;">Not applicable</span>' : `
+                    <select class="form-select" style="width: 100%; max-width: 220px;" onchange="assignSingleShsSubject(${t.id}, this.value, this)" ${actionDisabled}>
+                        ${subOptions}
+                    </select>
+                    ${recBadge}`;
+                    
+            let btnCell = isTBA ? '' : `
+                    <button onclick="toggleSingleTeacherHybrid(${t.id}, ${!t.is_hybrid}, this)" class="btn ${btnClass} btn-sm" style="opacity: ${toggleOpacity}; padding: 0.375rem 0.875rem; border-radius: 6px; width: 100%; max-width: 120px;" ${toggleDisabled}>
+                        ${btnText}
+                    </button>`;
+
+            html += `<tr style="border-bottom: 1px solid var(--border-color);">
+                <td style="text-align: center; vertical-align: top; padding: 1rem 0.5rem;">${cbCell}</td>
+                <td style="vertical-align: top; padding: 1rem 0.75rem;">
+                    <div style="font-weight: 600; color: var(--text-dark);">${t.name}</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted); margin-top: 2px;">${t.department}</div>
+                </td>
+                <td style="vertical-align: top; padding: 1rem 0.75rem;">${statusBadge}</td>
+                <td style="font-size: 0.875rem; color: #4b5563; vertical-align: top; padding: 1rem 0.75rem; max-width: 200px;">
+                    <div style="line-height: 1.4;">${t.subjects_taught}</div>
+                </td>
+                <td style="vertical-align: top; padding: 1rem 0.75rem;">
+                    <div style="font-weight: 600; font-size: 0.9rem; color: ${(typeof t.remaining_daily_mins === 'number' && t.remaining_daily_mins >= 120) ? '#059669' : '#64748b'};">
+                        ${typeof t.remaining_daily_mins === 'number' ? t.remaining_daily_mins + ' mins/day' : 'Not Calculated'}
+                    </div>
+                    ${warningBadge}
+                </td>
+                <td style="vertical-align: top; padding: 1rem 0.75rem;">
+                    ${ddCell}
+                </td>
+                <td style="vertical-align: top; padding: 1rem 0.75rem; text-align: right;">
+                    ${btnCell}
+                </td>
+            </tr>`;
+        });
+    }
+    document.getElementById('shsAllocationBody').innerHTML = html;
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+}
+
+function toggleSingleShsAlloc(id, checked) {
+    let t = shsAllocationData.find(x => x.id === id);
+    if (t && isTeacherTBA(t)) return; // Prevent programmatic selection
+    
+    if (checked) {
+        selectedShsAllocIds.add(id);
+    } else {
+        selectedShsAllocIds.delete(id);
+    }
+}
+
+function toggleSelectAllShsAlloc() {
+    let master = document.getElementById('selectAllShsAlloc');
+    if (!master) return;
+    let isChecked = master.checked;
+    
+    document.querySelectorAll('.shs-alloc-cb').forEach(cb => {
+        if (!cb.disabled) {
+            cb.checked = isChecked;
+            let id = parseInt(cb.value);
+            if (isChecked) selectedShsAllocIds.add(id);
+            else selectedShsAllocIds.delete(id);
+        }
+    });
+}
+
+function getSelectedShsAllocTeacherIds() {
+    return Array.from(selectedShsAllocIds);
+}
+
+function showShsFeedback(success, msg) {
+    let fbContainer = document.getElementById('reallocation-feedback-container');
+    if (!fbContainer) return;
+    if (success) {
+        fbContainer.innerHTML = `<div style="padding: 10px; margin-bottom: 15px; border-radius: 4px; background-color: #dcfce7; color: #059669; border: 1px solid #bbf7d0;">${msg}</div>`;
+    } else {
+        fbContainer.innerHTML = `<div style="padding: 10px; margin-bottom: 15px; border-radius: 4px; background-color: #fee2e2; color: #dc2626; border: 1px solid #fecaca;">Failed: ${msg}</div>`;
+    }
+}
+
+function toggleSingleTeacherHybrid(teacherId, isHybrid, btnElement) {
+    if (pendingActionIds.has(teacherId)) return;
+    pendingActionIds.add(teacherId);
+    renderShsAllocationTable();
+
+    fetch('/admin/teachers/reallocate_load', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ teacher_id: teacherId, is_hybrid: isHybrid })
+    })
+    .then(r => r.json())
+    .then(async data => {
+        pendingActionIds.delete(teacherId);
+        if (data.success) {
+            shsPanelModified = true;
+            showShsFeedback(true, data.message);
+            await refreshShsData(); // Update data in background and refresh DOM
+        } else {
+            showShsFeedback(false, data.error);
+            renderShsAllocationTable();
+        }
+    }).catch(err => {
+        console.error(err);
+        pendingActionIds.delete(teacherId);
+        renderShsAllocationTable();
+    });
+}
+
+function assignSingleShsSubject(teacherId, subjectName, selectElement) {
+    let teacher = shsAllocationData.find(t => t.id === teacherId);
+    if (teacher && !teacher.is_hybrid && subjectName !== '') {
+        showShsFeedback(false, "SHS mode is disabled. Please enable SHS before assigning SHS subjects.");
+        if (selectElement) {
+            selectElement.value = teacher.assigned_shs_subject || '';
+        }
+        return;
+    }
+
+    if (pendingActionIds.has(teacherId)) return;
+    pendingActionIds.add(teacherId);
+    renderShsAllocationTable();
+
+    fetch('/admin/teachers/assign_shs_subject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ teacher_id: teacherId, subject_name: subjectName })
+    })
+    .then(r => r.json())
+    .then(async data => {
+        pendingActionIds.delete(teacherId);
+        if (data.success) {
+            shsPanelModified = true;
+            showShsFeedback(true, data.message);
+            await refreshShsData(); // Update data in background and refresh DOM
+        } else {
+            showShsFeedback(false, data.error);
+            renderShsAllocationTable();
+        }
+    }).catch(err => {
+        console.error(err);
+        pendingActionIds.delete(teacherId);
+        renderShsAllocationTable();
+    });
+}
+
+function bulkToggleHybrid(isHybrid, btnElement) {
+    let ids = getSelectedShsAllocTeacherIds();
+    if (ids.length === 0) return alert("Select at least one teacher.");
+    
+    ids.forEach(id => pendingActionIds.add(id));
+    renderShsAllocationTable();
+    if (btnElement) btnElement.disabled = true;
+
+    fetch('/admin/teachers/bulk_reallocate_load', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ teacher_ids: ids, is_hybrid: isHybrid })
+    })
+    .then(r => r.json())
+    .then(async data => {
+        ids.forEach(id => pendingActionIds.delete(id));
+        if (data.success) {
+            showShsFeedback(true, data.message);
+            selectedShsAllocIds.clear();
+            let masterCheckbox = document.getElementById('selectAllShsAlloc');
+            if(masterCheckbox) {
+                masterCheckbox.checked = false;
+            }
+            shsPanelModified = true;
+            await refreshShsData(); // Update data in background and refresh DOM
+        } else {
+            showShsFeedback(false, data.error);
+            renderShsAllocationTable();
+        }
+        if (btnElement) btnElement.disabled = false;
+    }).catch(err => {
+        console.error(err);
+        ids.forEach(id => pendingActionIds.delete(id));
+        renderShsAllocationTable();
+        if (btnElement) btnElement.disabled = false;
+    });
+}
+
+function bulkAssignSubject(btnElement) {
+    let ids = getSelectedShsAllocTeacherIds();
+    if (ids.length === 0) return alert("Select at least one teacher.");
+    let subjectName = document.getElementById('bulkShsSubject').value;
+    
+    let hasDisabled = ids.some(id => {
+        let t = shsAllocationData.find(teacher => teacher.id === id);
+        return t && !t.is_hybrid;
+    });
+    
+    if (hasDisabled && subjectName !== '') {
+        showShsFeedback(false, "SHS mode is disabled. Please enable SHS before assigning SHS subjects.");
+        return;
+    }
+    
+    ids.forEach(id => pendingActionIds.add(id));
+    renderShsAllocationTable();
+    if (btnElement) btnElement.disabled = true;
+
+    fetch('/admin/teachers/bulk_assign_shs_subject', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        body: JSON.stringify({ teacher_ids: ids, subject_name: subjectName })
+    })
+    .then(r => r.json())
+    .then(async data => {
+        ids.forEach(id => pendingActionIds.delete(id));
+        if (data.success) {
+            showShsFeedback(true, data.message);
+            selectedShsAllocIds.clear();
+            let masterCheckbox = document.getElementById('selectAllShsAlloc');
+            if(masterCheckbox) {
+                masterCheckbox.checked = false;
+            }
+            shsPanelModified = true;
+            await refreshShsData(); // Update data in background and refresh DOM
+        } else {
+            showShsFeedback(false, data.error);
+            renderShsAllocationTable();
+        }
+        if (btnElement) btnElement.disabled = false;
+    }).catch(err => {
+        console.error(err);
+        ids.forEach(id => pendingActionIds.delete(id));
+        renderShsAllocationTable();
+        if (btnElement) btnElement.disabled = false;
+    });
+}
+
+function resetShsPanel(btnElement) {
+    if (!confirm("Are you sure you want to reset the entire SHS Panel? This will clear ALL assigned SHS subjects and disable SHS hybrid status for ALL teachers. JHS subjects will not be affected.")) {
+        return;
+    }
+    
+    if (btnElement) btnElement.disabled = true;
+    
+    // Show loading state by replacing the table body
+    document.getElementById('shsAllocationBody').innerHTML = '<tr><td colspan="7" style="text-align: center; padding: 2rem;"><i data-lucide="loader" class="spin" style="width: 24px; color: var(--primary);"></i> Resetting SHS Data...</td></tr>';
+    if (typeof lucide !== 'undefined') lucide.createIcons();
+
+    fetch('/admin/teachers/reset_shs_allocation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+    })
+    .then(r => r.json())
+    .then(async data => {
+        if (data.success) {
+            showShsFeedback(true, data.message);
+            selectedShsAllocIds.clear();
+            pendingActionIds.clear();
+            let masterCheckbox = document.getElementById('selectAllShsAlloc');
+            if(masterCheckbox) {
+                masterCheckbox.checked = false;
+            }
+            shsPanelModified = true;
+            await refreshShsData();
+        } else {
+            showShsFeedback(false, data.error);
+            await refreshShsData(); // Restore the view even on error
+        }
+        if (btnElement) btnElement.disabled = false;
+    }).catch(async err => {
+        console.error(err);
+        showShsFeedback(false, "Network error during reset.");
+        await refreshShsData();
+        if (btnElement) btnElement.disabled = false;
+    });
+}// Prioritize Section A visibility toggle logic
+function togglePrioritizeSectionA(checkboxId, containerId, inputId) {
+    const isMasterCb = document.getElementById(checkboxId);
+    const pContainer = document.getElementById(containerId);
+    const pInput = document.getElementById(inputId);
+    if (!isMasterCb || !pContainer || !pInput) return;
+    
+    isMasterCb.addEventListener('change', function() {
+        if (this.checked) {
+            pContainer.style.display = 'flex';
+        } else {
+            pContainer.style.display = 'none';
+            pInput.checked = false;
+        }
+    });
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    togglePrioritizeSectionA('isMaster', 'add_prioritize_container', 'add_prioritize_section_a');
+    togglePrioritizeSectionA('bulk_is_master', 'bulk_prioritize_container', 'bulk_prioritize_section_a');
+    togglePrioritizeSectionA('edit_is_master', 'edit_prioritize_container', 'edit_prioritize_section_a');
+});
+</script>
+
+<style>
+/* Filter Topbar Redesign Styles */
+.filter-bar-container {
+    padding: 0.75rem 1rem;
+    margin-bottom: 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(255, 255, 255, 0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    gap: 1rem;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+}
+
+.filter-group-left {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-shrink: 0;
+}
+
+.filter-group-center {
+    display: flex;
+    align-items: center;
+    flex: 1 1 auto;
+    min-width: 0; /* allows shrinking below content width if necessary */
+    max-width: 400px;
+}
+
+.filter-group-right {
+    display: flex;
+    gap: 0.75rem;
+    align-items: center;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+}
+
+.filter-control-wrap {
+    position: relative;
+    display: inline-block;
+}
+
+.filter-search-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.filter-input {
+    height: 44px;
+    min-height: 44px;
+    min-width: 200px;
+    padding: 0 1rem 0 2.5rem !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border) !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: var(--text-main) !important;
+    background: white !important;
+    font-family: inherit;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.filter-select {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 2.5rem 0 1.25rem !important;
+    border-radius: 12px !important;
+    border: 1px solid var(--border) !important;
+    font-size: 0.875rem !important;
+    font-weight: 600 !important;
+    color: var(--text-main) !important;
+    background: white !important;
+    font-family: inherit;
+    box-sizing: border-box;
+    appearance: none !important;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 1rem center !important;
+    background-size: 1rem !important;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.filter-input:focus, .filter-select:focus {
+    outline: none !important;
+    border-color: var(--primary) !important;
+    box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1) !important;
+}
+
+.filter-select-with-icon {
+    padding-left: 2.5rem !important;
+}
+
+.filter-select-icon {
+    position: absolute;
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 16px;
+    height: 16px;
+    color: var(--text-muted);
+    pointer-events: none;
+}
+
+.filter-divider {
+    width: 1px;
+    height: 24px;
+    background: var(--border);
+    margin: 0 0.25rem;
+}
+
+@media (max-width: 768px) {
+    .filter-bar-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .filter-group-left, .filter-group-right {
+        width: 100%;
+        flex-direction: column;
+        align-items: stretch;
+    }
+    .filter-input, .filter-select, .filter-control-wrap {
+        width: 100%;
+    }
+    .filter-divider {
+        display: none;
+    }
+}
+
+/* Form UI Redesign Styles */
+.form-container {
+    width: 100%;
+    margin-bottom: 2.5rem;
+    padding: 2rem;
+    background: white;
+    border-radius: 20px;
+    box-shadow: var(--shadow-sm);
+    border: 1px solid var(--border);
+    transition: var(--transition);
+}
+
+.form-container:hover {
+    box-shadow: var(--shadow-md);
+}
+
+.form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.5rem;
+    margin-bottom: 1rem;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.form-label {
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569; /* slate-600 */
+    display: block;
+}
+
+.form-input, .form-select, .form-checkbox-card {
+    height: 48px;
+    width: 100%;
+    padding: 0 1rem;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-family: inherit;
+    font-size: 0.9375rem;
+    color: var(--text-main);
+    background-color: white;
+    box-sizing: border-box;
+    transition: all 0.2s ease;
+}
+
+.form-input::placeholder {
+    color: var(--text-muted);
+    opacity: 0.8;
+}
+
+.form-input:focus, .form-select:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+}
+
+.form-select {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 1rem center;
+    background-size: 1.25rem;
+    padding-right: 2.5rem !important;
+}
+
+.form-checkbox-card {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    background-color: #f8fafc; /* slate-50 */
+    cursor: pointer;
+    user-select: none;
+    border: 1px solid var(--border);
+}
+
+.form-checkbox-card:hover {
+    background-color: #f1f5f9; /* slate-100 */
+    border-color: #cbd5e1; /* slate-300 */
+}
+
+.form-checkbox-card input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+.form-checkbox-text {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+/* Suffix Badges Styles */
+.form-input-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.form-input-suffix-tag {
+    position: absolute;
+    right: 12px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 0.725rem;
+    font-weight: 700;
+    padding: 4px 8px;
+    border-radius: 6px;
+    pointer-events: none;
+    letter-spacing: 0.05em;
+    border: 1px solid var(--border);
+}
+
+.form-input-suffix-hours {
+    padding-right: 5.8rem !important;
+}
+
+.form-input-suffix-window {
+    padding-right: 4rem !important;
+}
+
+/* Modern Radio Pills */
+.form-radio-pill {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.2s ease;
+    height: 48px;
+}
+
+.form-radio-pill input[type="radio"] {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.form-radio-pill span {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: #475569;
+}
+
+.form-radio-pill:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+}
+
+.form-radio-pill:has(input[type="radio"]:checked) {
+    background: #eff6ff;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.08);
+}
+
+.form-radio-pill:has(input[type="radio"]:checked) span {
+    color: var(--primary);
+}
+
+/* Assignment Cards style */
+.assignment-card {
+    border-radius: 14px;
+    overflow: hidden;
+    background: white;
+    transition: all 0.2s ease;
+}
+
+.jhs-theme {
+    border: 1px solid #bfdbfe;
+}
+.shs-theme {
+    border: 1px solid #fecaca;
+}
+
+.jhs-theme .assignment-header {
+    background: #eff6ff;
+    color: #1e40af;
+}
+
+.shs-theme .assignment-header {
+    background: #fff1f2;
+    color: #b91c1c;
+}
+
+.assignment-header {
+    padding: 0.625rem 1rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    text-transform: uppercase;
+}
+
+.assignment-body {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+    padding: 1rem;
+}
+
+.scrollable-body {
+    max-height: 160px;
+    overflow-y: auto;
+}
+
+.compact-checkbox-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: #fff;
+    border: 1px solid var(--border);
+    padding: 0.35rem 0.75rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: #475569;
+    transition: all 0.15s ease;
+    user-select: none;
+}
+
+.compact-checkbox-pill:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+}
+
+.jhs-theme .compact-checkbox-pill:has(input:checked) {
+    background: #eff6ff;
+    border-color: #3b82f6;
+    color: #1e40af;
+}
+
+.shs-theme .compact-checkbox-pill:has(input:checked) {
+    background: #fff1f2;
+    border-color: #ef4444;
+    color: #b91c1c;
+}
+
+.compact-checkbox-pill input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+}
+
+.jhs-theme .compact-checkbox-pill input[type="checkbox"] {
+    accent-color: #3b82f6;
+}
+
+.shs-theme .compact-checkbox-pill input[type="checkbox"] {
+    accent-color: #ef4444;
+}
+
+.empty-text {
+    color: var(--text-muted);
+    font-style: italic;
+    font-size: 0.8125rem;
+}
+</style>
+{% endblock %}

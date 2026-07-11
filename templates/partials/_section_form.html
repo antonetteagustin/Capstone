@@ -1,0 +1,87 @@
+<input type="hidden" name="id" class="section-id-input" value="{{ section.id if section and mode != 'bulk' else '' }}">
+<div style="margin-bottom: 1.5rem;">
+    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
+    <select name="department" class="section-department" {% if mode != 'bulk' %}required{% endif %} style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
+        {% if mode == 'bulk' %}<option value="">(No Change)</option>{% endif %}
+        <option value="JHS" {% if section and section.department == 'JHS' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High School (JHS)</option>
+        <option value="SHS" {% if section and section.department == 'SHS' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High School (SHS)</option>
+    </select>
+</div>
+<div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    <div {% if mode == 'bulk' %}style="display: none;"{% endif %}>
+        <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Section Name</label>
+        <input type="text" name="name" class="section-name" {% if mode != 'bulk' %}required{% endif %} style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px;" value="{{ section.name if section and mode != 'bulk' else '' }}">
+    </div>
+    <div {% if mode == 'bulk' %}style="grid-column: 1 / -1;"{% endif %}>
+        <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Grade Level</label>
+        <select name="grade_level" class="section-grade" {% if mode != 'bulk' %}required{% endif %} style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;" data-current-val="{{ section.grade_level if section and mode != 'bulk' else '' }}">
+            {% if mode == 'bulk' %}<option value="">(No Change)</option>{% endif %}
+            <option value="7" data-dept="JHS" {% if section and section.grade_level|string == '7' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Gr 7</option>
+            <option value="8" data-dept="JHS" {% if section and section.grade_level|string == '8' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Gr 8</option>
+            <option value="9" data-dept="JHS" {% if section and section.grade_level|string == '9' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Gr 9</option>
+            <option value="10" data-dept="JHS" {% if section and section.grade_level|string == '10' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_shs' %}disabled data-role-disabled="true"{% endif %}>Gr 10</option>
+            <option value="11" data-dept="SHS" {% if section and section.grade_level|string == '11' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_jhs' %}disabled data-role-disabled="true"{% endif %}>Gr 11</option>
+            <option value="12" data-dept="SHS" {% if section and section.grade_level|string == '12' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_jhs' %}disabled data-role-disabled="true"{% endif %}>Gr 12</option>
+        </select>
+    </div>
+</div>
+
+<div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+    <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <label style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0;">Adviser</label>
+            <label style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; font-weight: normal; cursor: pointer;">
+                <input type="checkbox" class="section-adviser-show-all" style="width: 12px; height: 12px; accent-color: var(--primary);"> Show All
+            </label>
+        </div>
+        <select name="adviser_id" class="section-adviser" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;" data-current-adviser-id="{{ section.adviser_id if section and mode != 'bulk' and section.adviser_id else '' }}">
+            {% if mode == 'bulk' %}<option value="">(No Change)</option>{% endif %}
+            <option value="none">-- No Adviser --</option>
+            {% for t in teachers %}
+            <option value="{{ t.id }}" data-assigned="{{ 'true' if t.id in assigned_advisers else 'false' }}" data-dept="{{ t.department }}" {% if section and section.adviser_id == t.id and mode != 'bulk' %}selected{% endif %}>{{ t.name }} ({{ t.department }})</option>
+            {% endfor %}
+        </select>
+    </div>
+    <div>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+            <label style="font-size: 0.875rem; font-weight: 600; margin-bottom: 0;">Home Room</label>
+            <label style="font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 4px; font-weight: normal; cursor: pointer;">
+                <input type="checkbox" class="section-room-show-all" style="width: 12px; height: 12px; accent-color: var(--primary);"> Show All
+            </label>
+        </div>
+        <select name="room_id" class="section-room" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;" data-current-room-id="{{ section.room_id if section and mode != 'bulk' and section.room_id else '' }}">
+            {% if mode == 'bulk' %}<option value="">(No Change)</option>{% endif %}
+            <option value="none">-- No Room --</option>
+            {% for c in classrooms %}
+            <option value="{{ c.id }}" data-dept="{{ c.building }}" data-shifts="{{ c.occupying_shifts|join(',') }}" data-orig-text="{{ c.name }} ({{ c.building }})" {% if section and section.room_id == c.id and mode != 'bulk' %}selected{% endif %}>{{ c.name }} ({{ c.building }})</option>
+            {% endfor %}
+        </select>
+    </div>
+</div>
+
+<div class="section-track-container" style="margin-bottom: 1.5rem; {% if mode != 'bulk' and (not section or section.department != 'SHS') %}display: none;{% endif %}">
+    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Academic Track</label>
+    <select name="track_select" class="section-track" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
+        {% if mode == 'bulk' %}<option value="">(No Change)</option>{% endif %}
+        <option value="none">None</option>
+        {% for t in tracks %}
+        <option value="{{ t.id }}" {% if section and section.track_id == t.id and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_jhs' %}disabled data-role-disabled="true"{% endif %}>{{ t.name }}</option>
+        {% endfor %}
+    </select>
+</div>
+
+<div style="margin-bottom: 2rem; padding: 1rem; background: var(--bg-main); border-radius: 12px;">
+    {% if mode == 'bulk' %}
+    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Priority Level</label>
+    <select name="is_section_a" class="section-is-a-select" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
+        <option value="">(No Change)</option>
+        <option value="true">Section A (High Priority)</option>
+        <option value="false">Regular Section</option>
+    </select>
+    {% else %}
+    <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer;">
+        <input type="checkbox" name="is_section_a" class="section-is-a" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);" {% if section and section.is_section_a %}checked{% endif %}>
+        <span style="font-size: 0.875rem; font-weight: 600;">Check as Section A (High Priority)</span>
+    </label>
+    {% endif %}
+</div>

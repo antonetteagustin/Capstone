@@ -1,0 +1,37 @@
+Section J1 - Req: 1215, Avail: 1125
+Section J2 - Req: 1215, Avail: 1125
+Section J3 - Req: 1215, Avail: 1125
+Section J4 - Req: 1215, Avail: 1125
+Section J5 - Req: 1215, Avail: 1125
+Section J6 - Req: 1215, Avail: 1125
+Section J7 - Req: 1215, Avail: 1125
+Section J8 - Req: 1215, Avail: 1125
+Section J9 - Req: 1215, Avail: 1125
+Section J10 - Req: 1215, Avail: 1125
+Section J11 - Req: 1215, Avail: 1125
+Section J12 - Req: 1215, Avail: 1125
+Section J13 - Req: 1215, Avail: 1125
+Section J14 - Req: 1215, Avail: 1125
+Section J15 - Req: 1215, Avail: 1125
+Section J16 - Req: 1215, Avail: 1125
+Section J17 - Req: 1215, Avail: 1125
+Section J18 - Req: 1215, Avail: 1125
+Section J19 - Req: 1215, Avail: 1125
+Section J20 - Req: 1485, Avail: 1125
+Section J21 - Req: 1485, Avail: 1125
+Section J22 - Req: 1485, Avail: 1125
+Section J23 - Req: 1485, Avail: 1125
+Section J24 - Req: 1485, Avail: 1125
+Section J25 - Req: 1485, Avail: 1125
+Section J26 - Req: 1485, Avail: 1125
+Section J27 - Req: 1485, Avail: 1125
+Section J28 - Req: 1485, Avail: 1125
+Section J29 - Req: 1485, Avail: 1125
+Section J30 - Req: 1485, Avail: 1125
+Section J31 - Req: 1485, Avail: 1125
+Section J32 - Req: 1485, Avail: 1125
+Section J33 - Req: 1485, Avail: 1125
+Section J34 - Req: 1485, Avail: 1125
+Section J35 - Req: 1485, Avail: 1125
+total_req_mins: 46845
+total_avail_mins: 39375

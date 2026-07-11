@@ -1,0 +1,2201 @@
+{% extends "base.html" %}
+
+{% block content %}
+<!-- Export Progress Overlay -->
+<div id="exportOverlay"
+    style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(15, 23, 42, 0.85); backdrop-filter: blur(8px); z-index: 9999; display: none; align-items: center; justify-content: center; color: white; flex-direction: column; text-align: center;">
+    <div
+        style="background: white; padding: 2.5rem; border-radius: 24px; width: 90%; max-width: 450px; color: #1e293b; box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);">
+        <div
+            style="background: #eff6ff; width: 64px; height: 64px; border-radius: 20px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1.5rem; color: #2563eb;">
+            <i data-lucide="download-cloud" style="width: 32px; height: 32px;"></i>
+        </div>
+        <h3 id="exportTitle" style="margin-bottom: 0.5rem; font-size: 1.25rem; font-weight: 800;">Processing Export</h3>
+        <p id="exportStatus" style="color: #64748b; font-size: 0.9375rem;">Initializing...</p>
+        <div
+            style="width: 100%; height: 10px; background: #f1f5f9; border-radius: 10px; margin: 1.5rem 0; overflow: hidden;">
+            <div id="exportProgressBar"
+                style="height: 100%; background: #2563eb; width: 0%; transition: width 0.3s ease;"></div>
+        </div>
+        <p style="font-size: 0.8125rem; color: #94a3b8; font-weight: 500; margin-bottom: 1.5rem;">Please do not close
+            this tab.</p>
+        <button onclick="cancelExport()" class="btn btn-secondary"
+            style="width: 100%; border-color: #e2e8f0; color: #64748b; font-size: 0.875rem;">
+            <i data-lucide="x-circle" style="width: 16px; vertical-align: middle;"></i> Cancel Export
+        </button>
+    </div>
+</div>
+<div class="dashboard-header"
+    style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
+    <div>
+        <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Schedule Generation</h1>
+        <p style="color: var(--text-muted); font-size: 1.125rem;">Command center for AI-driven timetable generation and
+            deployment.</p>
+    </div>
+    <div style="display: flex; gap: 1rem;">
+        <button type="button" class="btn btn-secondary"
+            onclick="document.getElementById('history-panel').scrollIntoView({behavior: 'smooth'})">
+            <i data-lucide="history"></i> View History
+        </button>
+        <button type="button" class="btn btn-primary"
+            onclick="window.scrollTo({top: document.body.scrollHeight, behavior: 'smooth'})">
+            <i data-lucide="table"></i> View Timetables
+        </button>
+    </div>
+</div>
+{% set incomplete = (sections|length == 0 or teachers|length == 0 or classrooms|length == 0) %}
+{% if incomplete %}
+<div class="card" style="background: #fffbeb; border-left: 4px solid #f59e0b; margin-bottom: 2.5rem; padding: 1.5rem;">
+    <div style="display: flex; align-items: flex-start; gap: 1rem;">
+        <div style="background: #fef3c7; color: #d97706; padding: 0.75rem; border-radius: 12px;">
+            <i data-lucide="alert-triangle"></i>
+        </div>
+        <div>
+            <h4 style="color: #92400e; margin: 0 0 0.5rem 0; font-size: 1rem;">System Configuration Incomplete</h4>
+            <p style="color: #b45309; margin: 0; font-size: 0.875rem; line-height: 1.5;">
+                To generate a valid schedule, the system requires <strong>Teachers</strong>, <strong>Sections</strong>,
+                and <strong>Classrooms</strong>.
+                One or more of these are currently missing. Please visit the <a href="{{ url_for('admin_dashboard') }}"
+                    style="color: #92400e; font-weight: 700; text-decoration: underline;">Admin Dashboard</a> to
+                populate your data.
+            </p>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<div class="dashboard-3col" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-bottom: 2.5rem; align-items: stretch;">
+    <!-- Main Generation Card -->
+    <div class="card"
+        style="background: linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%); color: white; border: none; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+            <h3 style="color: white; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem;">
+                <i data-lucide="zap" style="width: 24px; fill: white;"></i> 
+                <span>AI Engine</span>
+                <i data-lucide="info" style="width: 18px; opacity: 0.8; cursor: pointer; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'" onclick="document.getElementById('aiHelpModal').showModal()"></i>
+                <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: normal; margin-left: auto;">
+                    <span style="opacity: 0.9;">Visibility</span>
+                    <label class="ai-toggle">
+                        <input type="checkbox" id="aiVisibilityToggle" {% if is_schedules_published %}checked{% endif %} onchange="toggleAiVisibility(this.checked)">
+                        <span class="ai-slider"></span>
+                    </label>
+                </div>
+            </h3>
+        </div>
+
+        <div style="position: relative; min-height: 120px;">
+            <div id="generatorMainUI" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                {% set subject_count = subjects|length %}
+                {% set teacher_count = teachers|length %}
+                {% set classroom_count = classrooms|length %}
+                {% set section_count = sections|length %}
+                {% set has_empty_dataset = subject_count == 0 or teacher_count == 0 or classroom_count == 0 or section_count == 0 %}
+
+                {% if has_empty_dataset %}
+                <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); padding: 1rem; border-radius: 12px; margin-bottom: 1rem; color: #fecaca; font-size: 0.85rem;">
+                    <div style="font-weight: 700; color: #fca5a5; margin-bottom: 0.5rem;"><i data-lucide="alert-circle" style="width: 16px; vertical-align: text-bottom; margin-right: 4px;"></i> Scheduling cannot proceed because required data is missing.</div>
+                    <p style="margin: 0 0 0.5rem 0;">Missing Required Data:</p>
+                    <ul style="margin: 0 0 0.5rem 0; padding-left: 1.5rem; color: white;">
+                        <li style="{% if subject_count == 0 %}color:#fca5a5; font-weight:700;{% endif %}">Subjects ({{ subject_count }} found)</li>
+                        <li style="{% if teacher_count == 0 %}color:#fca5a5; font-weight:700;{% endif %}">Teachers ({{ teacher_count }} found)</li>
+                        <li style="{% if classroom_count == 0 %}color:#fca5a5; font-weight:700;{% endif %}">Classrooms ({{ classroom_count }} found)</li>
+                        <li style="{% if section_count == 0 %}color:#fca5a5; font-weight:700;{% endif %}">Sections ({{ section_count }} found)</li>
+                    </ul>
+                    <div style="font-style: italic;">Please complete the required data setup before running scheduling or diagnostics.</div>
+                </div>
+                {% endif %}
+
+                <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #fdf2f2;">Pre-Check</span>
+                    </div>
+                    <button onclick="runGeneratedDiagnostics()" class="btn" id="runGeneratedDiagnosticsBtn"
+                        {% if has_empty_dataset %}disabled style="opacity: 0.5; cursor: not-allowed; background: #1e293b; color: white; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; border: 1px solid rgba(255,255,255,0.2);"
+                        {% else %}style="background: #1e293b; color: white; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; border: 1px solid rgba(255,255,255,0.2);"{% endif %}>
+                        Run Dataset Diagnostics
+                    </button>
+                </div>
+
+                <div style="text-align: center; position: relative; margin: 0.25rem 0;">
+                    <div style="height: 1px; background: rgba(255,255,255,0.2); width: 100%;"></div>
+                </div>
+
+                <div
+                    style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3);">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #fdf2f2;"></span>
+                    </div>
+                    <button onclick="startGeneration('jhs')" class="btn" id="generateBtnJHS"
+                        {% if has_empty_dataset or not can_access_department('JHS') %}disabled style="opacity: 0.5; cursor: not-allowed; background: white; color: var(--primary); width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"
+                        {% else %}style="background: white; color: var(--primary); width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"{% endif %}>
+                        Generate JHS Schedule
+                    </button>
+                </div>
+
+                <div
+                    style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3);">
+                    <div
+                        style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #fdf2f2;"></span>
+                    </div>
+                    <button onclick="startGeneration('shs')" class="btn" id="generateBtnSHS"
+                        {% if has_empty_dataset or not can_access_department('SHS') %}disabled style="opacity: 0.5; cursor: not-allowed; background: white; color: #b91c1c; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"
+                        {% else %}style="background: white; color: #b91c1c; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"{% endif %}>
+                        Generate SHS Schedule
+                    </button>
+                </div>
+
+                <div style="height: 1px; background: rgba(239, 68, 68, 0.4); width: 100%;"></div>
+                
+                <div style="background: rgba(220, 38, 38, 0.15); padding: 1rem; border-radius: 12px; border: 1px dashed rgba(239, 68, 68, 0.5);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #fca5a5; display: flex; align-items: center; gap: 0.25rem;"></span>
+                    </div>
+                    <button onclick="openResetSchedulesModal()" class="btn" id="resetBtn"
+                        {% if has_empty_dataset or current_user.role != 'admin' %}disabled style="opacity: 0.5; cursor: not-allowed; background: #ef4444; color: white; border: 1px solid #dc2626; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; gap: 0.5rem;"
+                        {% else %}style="background: #ef4444; color: white; border: 1px solid #dc2626; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; gap: 0.5rem;"{% endif %}>
+                        <i data-lucide="trash-2" style="width: 16px; height: 16px;"></i>
+                        Reset Schedules
+                    </button>
+                </div>
+
+                <div id="genSummaryContainer" style="margin-top: 1rem; padding: 0 0.5rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem; min-width: 0;">
+                        <span style="font-size: 0.65rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center;"><i data-lucide="clock" style="width: 12px; margin-right: 4px;"></i> Last Generation</span>
+                        <span style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                            {% if active_run %}
+                                {{ active_run.created_at.strftime('%b %d, %Y %I:%M %p') }}
+                            {% else %}
+                                Never
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div style="display: flex; flex-direction: column; gap: 0.25rem; text-align: right; min-width: 0;">
+                        <span style="font-size: 0.65rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; justify-content: flex-end;"><i data-lucide="zap" style="width: 12px; margin-right: 4px;"></i> Processing Time</span>
+                        <span id="live_processing_time" style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; white-space: nowrap;">
+                            {% if active_run %}
+                                {{ "%.1f"|format(active_run.duration) }}s
+                            {% else %}
+                                N/A
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="generatorOverlay">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+                    <span class="generator-status" id="genStatus">Starting engine...</span>
+                    <span class="generator-status" id="genProgressLabel">0%</span>
+                </div>
+                <div class="progress-container">
+                    <div class="progress-bar" id="genProgressBar"></div>
+                </div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
+                    <p style="font-size: 0.75rem; opacity: 0.8;">This may take a minute. Do not close this tab.</p>
+                    <button onclick="cancelGeneration()" class="btn btn-secondary"
+                        style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: rgba(255,255,255,0.2); color: white; border-color: rgba(255,255,255,0.3);">
+                        <i data-lucide="x-circle" style="width: 12px; vertical-align: middle;"></i> Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Center: Constraints Resolved | Right: Export -->
+        <div class="card"
+            style="display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;">
+            <div
+                style="width: 64px; height: 64px; background: #fff7ed; color: #ea580c; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;">
+                <i data-lucide="alert-triangle" style="width: 32px;"></i>
+            </div>
+            <h4 id="live_conflicts"
+                style="font-size: 2rem; font-weight: 800; margin-bottom: 0.25rem; color: var(--text-main);">{{
+                settings.get('setup_conflicts', '0') }}</h4>
+            <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem;">Constraints Resolved</p>
+            {% if settings.get('setup_conflicts', '0') != '0' %}
+            <button onclick="document.getElementById('conflictModal').showModal()" class="btn btn-secondary"
+                style="padding: 0.5rem 1rem; font-size: 0.75rem;">
+                View Conflict Log
+            </button>
+            {% endif %}
+        </div>
+
+        <!-- Grouped Data Export Panel -->
+        <div class="card"
+            style="display: flex; flex-direction: column; gap: 1.5rem; min-height: 280px; justify-content: center;">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 1.25rem;">
+                <h4 style="margin: 0; display: flex; align-items: center; gap: 1rem; font-size: 1.125rem;">
+                    <i data-lucide="download-cloud" style="width: 24px; color: var(--primary);"></i> Grouped Data Export
+                </h4>
+                <div style="display: flex; gap: 0.75rem;">
+                    <label
+                        style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.8125rem; font-weight: 700; background: #fff1f2; color: #ef4444; padding: 6px 12px; border-radius: 8px;">
+                        <input type="radio" name="bulkFormat" value="pdf" checked
+                            style="width: 16px; height: 16px; accent-color: #ef4444;"> PDF
+                    </label>
+                    <label
+                        style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.8125rem; font-weight: 700; background: #ecfdf5; color: #10b981; padding: 6px 12px; border-radius: 8px;">
+                        <input type="radio" name="bulkFormat" value="excel"
+                            style="width: 16px; height: 16px; accent-color: #10b981;"> XL
+                    </label>
+                    <label
+                        style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; font-size: 0.8125rem; font-weight: 700; background: #eff6ff; color: #2b579a; padding: 6px 12px; border-radius: 8px;">
+                        <input type="radio" name="bulkFormat" value="word"
+                            style="width: 16px; height: 16px; accent-color: #2b579a;"> DOC
+                    </label>
+                </div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 1.25rem;">
+                <div
+                    style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border);">
+                    <small
+                        style="font-weight: 800; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Sections</small>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button onclick="handleBulkDownload('section', 'All')" class="btn btn-secondary {% if current_user.role != 'admin' %}disabled-export{% endif %}"
+                            {% if current_user.role != 'admin' %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 14px; font-weight: 700;">All</button>
+                        <button onclick="handleBulkDownload('section', 'JHS')" class="btn btn-secondary {% if not can_access_department('JHS') %}disabled-export{% endif %}"
+                            {% if not can_access_department('JHS') %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 14px; font-weight: 700;">JHS</button>
+                        <button onclick="handleBulkDownload('section', 'SHS')" class="btn btn-secondary {% if not can_access_department('SHS') %}disabled-export{% endif %}"
+                            {% if not can_access_department('SHS') %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 14px; font-weight: 700;">SHS</button>
+                    </div>
+                </div>
+
+                <div
+                    style="display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 0.75rem; border-bottom: 1px dashed var(--border);">
+                    <small
+                        style="font-weight: 800; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Faculty</small>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button onclick="handleBulkDownload('teacher', 'All')" class="btn btn-secondary {% if current_user.role != 'admin' %}disabled-export{% endif %}"
+                            {% if current_user.role != 'admin' %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 12px; font-weight: 700;">All</button>
+                        <button onclick="handleBulkDownload('teacher', 'JHS')" class="btn btn-secondary {% if not can_access_department('JHS') %}disabled-export{% endif %}"
+                            {% if not can_access_department('JHS') %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 12px; font-weight: 700;">JHS</button>
+                        <button onclick="handleBulkDownload('teacher', 'SHS')" class="btn btn-secondary {% if not can_access_department('SHS') %}disabled-export{% endif %}"
+                            {% if not can_access_department('SHS') %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 12px; font-weight: 700;">SHS</button>
+                        <button onclick="handleBulkDownload('teacher', 'Both')" class="btn btn-secondary"
+                            style="display: none; font-size: 0.75rem; padding: 6px 12px; font-weight: 800; border-color: var(--primary); color: var(--primary);">Both</button>
+                    </div>
+                </div>
+
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 1rem;">
+                    <small
+                        style="font-weight: 800; color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.05em;">Rooms</small>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button onclick="handleBulkDownload('classroom', 'All')" class="btn btn-secondary {% if current_user.role != 'admin' %}disabled-export{% endif %}"
+                            {% if current_user.role != 'admin' %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 12px; font-weight: 700;">All</button>
+                        <button onclick="handleBulkDownload('classroom', 'JHS')" class="btn btn-secondary {% if not can_access_department('JHS') %}disabled-export{% endif %}"
+                            {% if not can_access_department('JHS') %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 12px; font-weight: 700;">JHS</button>
+                        <button onclick="handleBulkDownload('classroom', 'SHS')" class="btn btn-secondary {% if not can_access_department('SHS') %}disabled-export{% endif %}"
+                            {% if not can_access_department('SHS') %}disabled{% endif %}
+                            style="font-size: 0.75rem; padding: 6px 12px; font-weight: 700;">SHS</button>
+                        <button onclick="handleBulkDownload('classroom', 'Both')" class="btn btn-secondary"
+                            style="display: none; font-size: 0.75rem; padding: 6px 12px; font-weight: 800; border-color: var(--primary); color: var(--primary);">Both</button>
+                    </div>
+                </div>
+            </div>
+
+            <div
+                style="margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); font-size: 0.8125rem; color: var(--text-muted); display: flex; align-items: center; gap: 0.75rem; filter: opacity(0.85);">
+                <i data-lucide="info" style="width: 16px;"></i>
+                <span>Export only active schedules</span>
+            </div>
+        </div>
+</div>
+
+
+<!-- Schedule History & Undo Panel -->
+<details id="history-panel" class="card" style="margin-bottom: 2.5rem; border-top: 4px solid var(--warning);">
+    <summary
+        style="display: flex; justify-content: space-between; align-items: center; cursor: pointer; list-style: none;">
+        <h3 style="display: flex; align-items: center; gap: 0.75rem; color: #b45309;">
+            <i data-lucide="archive" style="width: 24px;"></i> Generation History
+        </h3>
+        <div style="display: flex; align-items: center; gap: 1rem;">
+            <span class="badge" style="background: #fef3c7; color: #b45309; font-weight: 700;">Archives Only</span>
+            <i data-lucide="chevron-down" class="collapse-icon" style="width: 20px; transition: transform 0.3s;"></i>
+        </div>
+    </summary>
+
+    <div class="table-wrapper" style="margin-top: 1.5rem;">
+        <table>
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Run ID</th>
+                    <th>Timestamp</th>
+                    <th>Runtime</th>
+                    <th>Conflict Count</th>
+                    <th>Current Status</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for run in runs %}
+                <tr style="{% if run.is_active %}background: rgba(16, 185, 129, 0.05);{% endif %}">
+                    <td style="font-family: monospace; font-weight: 700; color: var(--text-muted);">
+                        <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
+                            <span>#{{ run.id | string | truncate(8, True, '') }}</span>
+                            {% set run_depts = run.department if run.department else '' %}
+                            <div style="display: flex; gap: 4px;">
+                                {% set user_dept = current_user_department() %}
+                                {% if 'JHS' in run_depts %}
+                                    <span class="badge" style="background: #e0e7ff; color: #1e40af; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; border: 1px solid #bfdbfe; display: {{ 'none' if user_dept == 'SHS' else 'inline-block' }};">JHS</span>
+                                {% endif %}
+                                {% if 'SHS' in run_depts %}
+                                    <span class="badge" style="background: #fee2e2; color: #b91c1c; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; border: 1px solid #fecaca; display: {{ 'none' if user_dept == 'JHS' else 'inline-block' }};">SHS</span>
+                                {% endif %}
+                                {% if not run_depts %}
+                                    <span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">Unknown</span>
+                                {% elif 'JHS' not in run_depts and 'SHS' not in run_depts %}
+                                    <span class="badge" style="background: #f1f5f9; color: #64748b; font-size: 0.65rem; padding: 2px 6px; border-radius: 4px; border: 1px solid #e2e8f0;">{{ run_depts }}</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </td>
+                    <td style="font-weight: 600; color: var(--text-main);">{{ run.created_at.strftime('%b %d, %Y %I:%M
+                        %p') }}</td>
+                    <td><span style="color: var(--text-muted); font-size: 0.8125rem;">{{ "%.2f"|format(run.duration)
+                            }}s</span></td>
+                    <td>
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <span style="font-weight: 700; color: {{ '#ef4444' if run.conflicts > 0 else '#10b981' }};">
+                                {{ run.conflicts }}
+                            </span>
+                            {% if run.conflicts > 0 %}
+                            <button type="button" class="btn btn-secondary"
+                                style="padding: 2px 6px; font-size: 0.65rem;" onclick="showHistoryLog('{{ run.id }}')">
+                                <i data-lucide="scroll-text" style="width: 10px;"></i> Logs
+                            </button>
+                            <div id="log-data-{{ run.id }}" style="display: none;">{{ run.conflict_log }}</div>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if run.is_active %}
+                        <span class="badge badge-complete" style="background: #dcfce7; color: #166534;"><i
+                                data-lucide="check-circle-2"
+                                style="width: 12px; vertical-align: middle; margin-right: 4px;"></i> ACTIVE
+                            VERSION</span>
+                        {% else %}
+                        <span class="badge"
+                            style="background: var(--bg-main); color: var(--text-muted);">ARCHIVED</span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                        {% if not run.is_active %}
+                        <form action="{{ url_for('restore_schedule', run_id=run.id) }}" method="POST"
+                            onsubmit="event.preventDefault(); window.systemConfirm('Restore Schedule', 'Restore this schedule as the active version? This will update all teacher and student dashboards.', 'info', 'Yes, Restore', () => restoreScheduleAjax(this.action));">
+                            <button type="submit" class="btn btn-secondary"
+                                style="padding: 6px 12px; font-size: 0.75rem; border-color: var(--warning); color: #d97706;">
+                                <i data-lucide="rotate-ccw" style="width: 12px;"></i> Restore
+                            </button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" style="text-align: center; padding: 4rem; color: var(--text-muted);">
+                        <i data-lucide="search-slash"
+                            style="width: 48px; opacity: 0.3; margin-bottom: 1rem; display: block; margin-left: auto; margin-right: auto;"></i>
+                        No recorded generation history.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</details>
+
+<!-- Included for PDF Generation -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+<!-- Visual Search Bar -->
+<div class="card"
+    style="margin-bottom: 2.5rem; background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(8px); padding: 1.25rem;">
+    <div style="position: relative; max-width: 600px; margin: 0 auto;">
+        <i data-lucide="search"
+            style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); width: 20px; color: var(--text-muted);"></i>
+        <input type="text" id="scheduleSearch" placeholder="Search by section, teacher, or room name..."
+            onkeyup="filterSchedules()"
+            style="width: 100%; padding: 1rem 1rem 1rem 3rem; border: 2px solid var(--border); border-radius: 16px; font-size: 1rem; font-family: inherit; transition: var(--transition); background: white;">
+    </div>
+</div>
+
+<!-- Timetable Explorer -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+        <h3 style="font-size: 1.5rem;"><i data-lucide="layout-grid"
+                style="width: 24px; vertical-align: middle; color: var(--primary);"></i> Timetable Explorer</h3>
+        <div style="display: flex; gap: 0.5rem; background: var(--bg-main); padding: 4px; border-radius: 10px;">
+            <button onclick="switchExploreTab('sections')" id="tab-sections"
+                class="btn explore-tab active">Sections</button>
+            <button onclick="switchExploreTab('teachers')" id="tab-teachers" class="btn explore-tab">Teachers</button>
+            <button onclick="switchExploreTab('rooms')" id="tab-rooms" class="btn explore-tab">Classrooms</button>
+        </div>
+    </div>
+
+    <!-- Section Hub -->
+    <div id="sections-container" class="explore-content">
+        <h4
+            style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
+            <i data-lucide="users" style="width: 20px;"></i> Junior High Sections (JHS)
+        </h4>
+
+        {% for grade in jhs_grades %}
+        <div style="margin-bottom: 3rem;">
+            <h5
+                style="font-size: 1rem; color: #64748b; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span
+                    style="background: #e0e7ff; color: #1e40af; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 800;">{{
+                    grade }}</span>
+                Grade {{ grade }} Sections
+            </h5>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                {% for s in sections if s.department == 'JHS' and s.grade_level == grade %}
+                <details class="schedule-item card-link" data-type="section" data-dept="JHS" data-name="{{ s.name }}"
+                    data-room="{{ s.room.name if s.room else 'None' }}"
+                    data-adviser="{{ s.adviser.name if s.adviser else 'None' }}">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ s.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='section', id=s.id) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='section', id=s.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='section', id=s.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        {% set grid_data = section_grids[s.id] %}
+                        {% with color_type='section' %}{% include "_timetable_grid.html" %}{% endwith %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <h4
+            style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem; margin-top: 4rem;">
+            <i data-lucide="book-marked" style="width: 20px;"></i> Senior High Sections (SHS)
+        </h4>
+
+        {% for grade in shs_grades %}
+        <div style="margin-bottom: 3rem;">
+            <h5
+                style="font-size: 1rem; color: #64748b; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span
+                    style="background: #fee2e2; color: #b91c1c; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 800;">{{
+                    grade }}</span>
+                Grade {{ grade }} Sections
+            </h5>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                {% for s in sections if s.department == 'SHS' and s.grade_level == grade %}
+                <details class="schedule-item card-link" data-type="section" data-dept="SHS" data-name="{{ s.name }}"
+                    data-track="{{ s.track or '' }}">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>
+                            {{ s.name }}
+                            {% if s.track %}
+                            <span style="font-weight: normal; color: var(--text-muted); font-size: 0.85em; margin-left: 0.5rem;">{{ s.track }}</span>
+                            {% endif %}
+                        </span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='section', id=s.id) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='section', id=s.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='section', id=s.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        {% set grid_data = section_grids[s.id] %}
+                        {% with color_type='section' %}{% include "_timetable_grid.html" %}{% endwith %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Teacher Hub (Hidden by default) -->
+    <div id="teachers-container" class="explore-content" style="display: none;">
+        <!-- JHS Teachers -->
+        <h4 style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
+            <i data-lucide="user-check" style="width: 18px;"></i> Junior High Faculty (JHS)
+        </h4>
+        <div
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 3rem;">
+            {% for t in teachers if t.department == 'JHS' %}
+            <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="JHS">
+                <summary
+                    style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                    <span>{{ t.name }}</span>
+                    <i data-lucide="chevron-down" style="width: 16px;"></i>
+                </summary>
+                <div style="margin-top: 1.5rem;">
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                        <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id) }}" target="_blank"
+                            class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                        <a href="{{ url_for('export_excel', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                        <a href="{{ url_for('export_word', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                    </div>
+                    {% set grid_data = teacher_grids[t.id] %}
+                    {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+
+        <!-- SHS Teachers -->
+        <h4 style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem; margin-top: 4rem;">
+            <i data-lucide="award" style="width: 18px;"></i> Senior High Faculty (SHS)
+        </h4>
+        <div
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 3rem;">
+            {% for t in teachers if t.department == 'SHS' %}
+            <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="SHS">
+                <summary
+                    style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                    <span>{{ t.name }}</span>
+                    <i data-lucide="chevron-down" style="width: 16px;"></i>
+                </summary>
+                <div style="margin-top: 1.5rem;">
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                        <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id) }}" target="_blank"
+                            class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                        <a href="{{ url_for('export_excel', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                        <a href="{{ url_for('export_word', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                    </div>
+                    {% set grid_data = teacher_grids[t.id] %}
+                    {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+
+        <!-- Both JHS & SHS Teachers -->
+        <div style="display: none;">
+            <h4 style="margin-bottom: 1.5rem; color: #4338ca; display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="users-2" style="width: 18px;"></i> Cross-Department Faculty (Both)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                {% for t in teachers if t.department == 'Both' %}
+                <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="Both">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ t.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        {% set grid_data = teacher_grids[t.id] %}
+                        {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Hub (Hidden by default) -->
+    <div id="rooms-container" class="explore-content" style="display: none;">
+
+        <!-- JHS Rooms -->
+        <div style="margin-bottom: 3rem;">
+            <h4 style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
+                <i data-lucide="map-pin" style="width: 18px;"></i> Junior High Classrooms (JHS)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                {% for r in classrooms if r.building == 'JHS' %}
+                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
+                    data-building="JHS">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ r.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='classroom', id=r.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='classroom', id=r.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2rem;">
+                            {% for g in room_grids[r.id] %}
+                            <div>
+                                {% if g.shift %}
+                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
+                                {% endif %}
+                                {% set grid_data = g.grid %}
+                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- SHS Rooms -->
+        <div style="margin-bottom: 3rem;">
+            <h4 style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem;">
+                <i data-lucide="map-pin" style="width: 18px;"></i> Senior High Classrooms (SHS)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                {% for r in classrooms if r.building == 'SHS' %}
+                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
+                    data-building="SHS">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ r.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='classroom', id=r.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='classroom', id=r.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2rem;">
+                            {% for g in room_grids[r.id] %}
+                            <div>
+                                {% if g.shift %}
+                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
+                                {% endif %}
+                                {% set grid_data = g.grid %}
+                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Shared Rooms -->
+        <div>
+            <h4 style="margin-bottom: 2rem; color: #475569; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.5rem;">
+                <i data-lucide="map-pin" style="width: 18px;"></i> Shared Facilities (Both)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                {% for r in classrooms if r.building == 'Both' %}
+                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
+                    data-building="Both">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ r.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='classroom', id=r.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='classroom', id=r.id) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 2rem;">
+                            {% for g in room_grids[r.id] %}
+                            <div>
+                                {% if g.shift %}
+                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
+                                {% endif %}
+                                {% set grid_data = g.grid %}
+                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- Conflict Details Modal -->
+<dialog id="conflictModal" class="card"
+    style="border: none; border-radius: 20px; padding: 0; width: 95%; max-width: 700px; box-shadow: var(--shadow-lg); margin: auto;">
+    <div
+        style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #fffcf0;">
+        <h3 style="margin: 0; color: #9a3412; display: flex; align-items: center; gap: 0.75rem;">
+            <i data-lucide="scroll-text"></i> <span id="conflictModalTitle">Engine Diagnostics Log</span>
+        </h3>
+        <button onclick="document.getElementById('conflictModal').close()"
+            style="background: none; border: none; cursor: pointer; color: var(--text-muted);"><i
+                data-lucide="x"></i></button>
+    </div>
+    <div id="conflictLogContent" style="padding: 2rem; max-height: 500px; overflow-y: auto;">
+        {% if settings.get('conflict_log') %}
+        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+            {% for log in settings.get('conflict_log').split(' | ') %}
+            <div
+                style="padding: 1rem; background: var(--bg-main); border-radius: 12px; font-size: 0.875rem; border-left: 4px solid #f97316; font-family: monospace;">
+                <i data-lucide="shield-check"
+                    style="width: 14px; vertical-align: middle; margin-right: 8px; color: #f97316;"></i> {{ log }}
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div style="text-align: center; padding: 4rem 0;">
+            <i data-lucide="feather" style="width: 48px; opacity: 0.3; margin-bottom: 1rem;"></i>
+            <p style="color: var(--text-muted);">No conflict resolution traces found for the current build.</p>
+        </div>
+        {% endif %}
+    </div>
+</dialog>
+
+<!-- AI Help Modal -->
+<dialog id="aiHelpModal" class="card"
+    style="border: none; border-radius: 20px; padding: 0; width: 95%; max-width: 500px; box-shadow: var(--shadow-lg); margin: auto;">
+    <div
+        style="padding: 1.5rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+        <h3 style="margin: 0; color: #1e293b; display: flex; align-items: center; gap: 0.75rem;">
+            <i data-lucide="info" style="color: #3b82f6;"></i> <span>AI Engine Guide</span>
+        </h3>
+        <button onclick="document.getElementById('aiHelpModal').close()"
+            style="background: none; border: none; cursor: pointer; color: var(--text-muted);">
+            <i data-lucide="x"></i>
+        </button>
+    </div>
+    <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem;">
+        <div>
+            <div style="font-weight: 700; color: #1e293b; font-size: 0.9375rem; margin-bottom: 0.25rem;">Pre-Check / Run Dataset Diagnostics</div>
+            <div style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.5;">Validates the scheduling dataset by checking teachers, subjects, sections, classrooms, and scheduling constraints before schedule generation. Helps identify potential issues that may affect scheduling.</div>
+        </div>
+        <div>
+            <div style="font-weight: 700; color: #1e293b; font-size: 0.9375rem; margin-bottom: 0.25rem;">Generate JHS Schedule</div>
+            <div style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.5;">Generates the class schedules for Junior High School based on the configured curriculum, teacher assignments, classroom availability, and scheduling constraints.</div>
+        </div>
+        <div>
+            <div style="font-weight: 700; color: #1e293b; font-size: 0.9375rem; margin-bottom: 0.25rem;">Generate SHS Schedule</div>
+            <div style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.5;">Generates the class schedules for Senior High School while considering the configured curriculum, teacher assignments, classroom availability, and applicable scheduling constraints.</div>
+        </div>
+        <div style="padding-top: 0.75rem; border-top: 1px solid var(--border);">
+            <div style="font-weight: 700; color: #ef4444; font-size: 0.9375rem; margin-bottom: 0.25rem;">Reset Schedules</div>
+            <div style="color: var(--text-muted); font-size: 0.875rem; line-height: 1.5;">Deletes all generated schedules and resets the scheduling data, allowing a new schedule generation to be performed.</div>
+        </div>
+    </div>
+</dialog>
+<script>
+    // Close AI Help modal on backdrop click
+    document.getElementById('aiHelpModal').addEventListener('click', function (event) {
+        if (event.target === this) {
+            this.close();
+        }
+    });
+</script>
+
+
+<style>
+    /* Disabled Export Restrictions */
+    .disabled-export {
+        pointer-events: none !important;
+        opacity: 0.4 !important;
+        cursor: not-allowed !important;
+    }
+
+    /* AI Engine Visibility Toggle */
+    .ai-toggle {
+        position: relative;
+        display: inline-block;
+        width: 44px;
+        height: 22px;
+        margin: 0;
+        vertical-align: middle;
+    }
+    .ai-toggle input {
+        opacity: 0;
+        width: 0;
+        height: 0;
+    }
+    .ai-slider {
+        position: absolute;
+        cursor: pointer;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background-color: rgba(255, 255, 255, 0.2);
+        transition: .3s;
+        border-radius: 22px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+    }
+    .ai-slider:before {
+        position: absolute;
+        content: "";
+        height: 16px;
+        width: 16px;
+        left: 2px;
+        bottom: 2px;
+        background-color: white;
+        transition: .3s;
+        border-radius: 50%;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+    }
+    .ai-toggle input:checked + .ai-slider {
+        background-color: #10b981;
+        border-color: #059669;
+    }
+    .ai-toggle input:checked + .ai-slider:before {
+        transform: translateX(22px);
+    }
+
+    .explore-tab {
+        background: transparent;
+        color: var(--text-muted);
+        border: none;
+        padding: 0.625rem 1.25rem;
+        font-weight: 600;
+        font-size: 0.8125rem;
+        border-radius: 8px;
+        transition: var(--transition);
+    }
+
+    .explore-tab.active {
+        background: white;
+        color: var(--primary);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .schedule-item {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        transition: var(--transition);
+    }
+
+    .schedule-item[open] {
+        grid-column: 1 / -1;
+        box-shadow: var(--shadow-md);
+    }
+
+    .schedule-item summary {
+        padding: 1.25rem;
+        list-style: none;
+    }
+
+    .schedule-item summary::-webkit-details-marker {
+        display: none;
+    }
+
+    #generatorOverlay {
+        position: absolute;
+        inset: 0;
+        background: var(--primary);
+        display: none;
+        flex-direction: column;
+        justify-content: center;
+        padding: 1.5rem;
+        z-index: 10;
+        border-radius: 12px;
+    }
+
+    dialog::backdrop {
+        background: rgba(0, 0, 0, 0.4);
+        backdrop-filter: blur(4px);
+    }
+
+    .card-link {
+        cursor: pointer;
+    }
+
+    .card-link:hover {
+        border-color: var(--primary);
+        transform: translateY(-2px);
+    }
+
+    .pdf-page-break {
+        page-break-after: always;
+        height: 0;
+        overflow: hidden;
+    }
+
+    #bulk-print-container {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        width: 1000px;
+    }
+
+    /* Scoped fix: Classroom timetable preview — full width chain + even columns */
+    #rooms-container .schedule-item>div {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+
+    #rooms-container .table-wrapper {
+        min-width: 0;
+        width: 100%;
+    }
+
+    #rooms-container .table-wrapper table {
+        width: 100%;
+        table-layout: fixed;
+    }
+
+    #rooms-container .schedule-item[open] {
+        grid-column: 1 / -1;
+        width: 100%;
+        display: block;
+    }
+</style>
+
+<!-- Export Libraries omitted since we are using Native Print -->
+
+            <!-- SHS REMINDER MODAL -->
+            <dialog id="shsReminderModal" class="card"
+                style="padding: 1.5rem; border: 1px solid rgba(59, 130, 246, 0.2); max-width: 400px; width: 90vw; background: var(--bg-main); border-radius: 12px; margin: auto;">
+                <div style="text-align: center; margin-bottom: 1rem;">
+                    <i data-lucide="info" style="width: 48px; height: 48px; color: #3b82f6; margin-bottom: 0.5rem;"></i>
+                    <h3 style="margin-bottom: 0.5rem; color: #3b82f6;">SHS Reminder</h3>
+                    <div style="font-size: 0.875rem; color: var(--text-muted); text-align: center; margin-top: 1rem; margin-bottom: 1rem;">
+                        <p>Review hybrid teachers and SHS subject assignments before SHS generation.</p>
+                    </div>
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: center;">
+                    <button class="btn" onclick="document.getElementById('shsReminderModal').close(); window.location.reload();"
+                        style="background: #3b82f6; color: white; border: none; flex: 1; display: flex; align-items: center; justify-content: center;">
+                        OK
+                    </button>
+                </div>
+            </dialog>
+
+<script>
+    // UI Logic
+
+    // ── Role-based UI filtering (view layer only) ──
+    // Injected from Jinja2 context; reflects current_user_department().
+    // Values: 'JHS' | 'SHS' | 'ALL' (ALL = Super Admin, sees everything)
+    const DIAG_ADMIN_DEPT = "{{ current_user_department() }}";
+
+
+    function switchExploreTab(type) {
+        document.querySelectorAll('.explore-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + type).classList.add('active');
+
+        document.querySelectorAll('.explore-content').forEach(c => c.style.display = 'none');
+        document.getElementById(type + '-container').style.display = 'block';
+    }
+
+    // Dataset Validator
+    function runDiagnostics() {
+        const btn = document.getElementById('runDiagnosticsBtn');
+        btn.innerHTML = '<i data-lucide="loader-2" style="width:16px; animation: spin 2s linear infinite;"></i> Running...';
+        btn.disabled = true;
+
+        fetch('/admin/schedule/validate', { method: 'POST' })
+            .then(r => r.json())
+            .then(res => {
+                btn.innerHTML = 'Run Dataset Diagnostics';
+                btn.disabled = false;
+                lucide.createIcons();
+                if (res.success) {
+                    showDiagnosticsModal(res.report);
+                } else {
+                    showToast("Validation failed: " + res.error, "error");
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = 'Run Dataset Diagnostics';
+                btn.disabled = false;
+                showToast("Server Error: " + err, "error");
+            });
+    }
+
+    function runGeneratedDiagnostics() {
+        const btn = document.getElementById('runGeneratedDiagnosticsBtn');
+        btn.innerHTML = '<i data-lucide="loader-2" style="width:16px; animation: spin 2s linear infinite;"></i> Running...';
+        btn.disabled = true;
+
+        fetch('/admin/schedule/diagnostics?t=' + new Date().getTime(), { method: 'GET' })
+            .then(r => r.json())
+            .then(res => {
+                btn.innerHTML = 'Run Dataset Diagnostics';
+                btn.disabled = false;
+                lucide.createIcons();
+                if (res.success) {
+                    showGeneratedDiagnosticsModal(res);
+                } else {
+                    showToast("Validation failed: " + (res.error || 'Unknown error'), "error");
+                }
+            })
+            .catch(err => {
+                btn.innerHTML = 'Run Dataset Diagnostics';
+                btn.disabled = false;
+                showToast("Server Error: " + err, "error");
+            });
+    }
+
+    function showGeneratedDiagnosticsModal(report) {
+        let modal = document.getElementById('generatedDiagnosticsModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'generatedDiagnosticsModal';
+            modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.85); backdrop-filter:blur(8px); z-index:9999; display:none; align-items:center; justify-content:center; overflow-y:auto; padding:2rem;';
+            document.body.appendChild(modal);
+        }
+
+        const sevColors = {
+            'NOT OK':  { bg: '#fee2e2', text: '#b91c1c' },
+            'WARNING': { bg: '#ffedd5', text: '#c2410c' },
+            'OK':      { bg: '#dcfce7', text: '#166534' },
+        };
+
+        let overall = sevColors[report.overall_status] || sevColors['OK'];
+        let jhs     = sevColors[report.jhs_status]     || sevColors['OK'];
+        let shs     = sevColors[report.shs_status]     || sevColors['OK'];
+
+        // ── Issue counts derived from the unmodified backend payload ──
+        let jhsIssueCount = report.jhs_issues ? report.jhs_issues.length : 0;
+        let shsIssueCount = report.shs_issues ? report.shs_issues.length : 0;
+
+        // Display-only total: scoped to whatever departments this admin can see.
+        // The backend data is never touched; only the number shown in the summary
+        // strip is adjusted so it stays consistent with the visible panels.
+        //   Super Admin  → JHS + SHS  (unchanged from original behaviour)
+        //   Admin (JHS)  → JHS only
+        //   Admin (SHS)  → SHS only
+        let totalIssues = DIAG_ADMIN_DEPT === 'JHS' ? jhsIssueCount
+                        : DIAG_ADMIN_DEPT === 'SHS' ? shsIssueCount
+                        : jhsIssueCount + shsIssueCount;
+
+        // Tab badges: show count, tinted amber when estimated
+        let jhsCountBadge = !report.jhs_generated
+            ? `<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:12px; font-size:0.7rem; border:1px solid #fcd34d; font-weight:800;">~${jhsIssueCount}</span>`
+            : `<span style="background:${jhs.bg}; color:${jhs.text}; padding:2px 8px; border-radius:12px; font-size:0.7rem; border:1px solid ${jhs.text}33;">${jhsIssueCount}</span>`;
+        let shsCountBadge = !report.shs_generated
+            ? `<span style="background:#fef3c7; color:#92400e; padding:2px 8px; border-radius:12px; font-size:0.7rem; border:1px solid #fcd34d; font-weight:800;">~${shsIssueCount}</span>`
+            : `<span style="background:${shs.bg}; color:${shs.text}; padding:2px 8px; border-radius:12px; font-size:0.7rem; border:1px solid ${shs.text}33;">${shsIssueCount}</span>`;
+
+        // ── SHS content ──
+        let shs_missing = report.shs_issues ? report.shs_issues.filter(i => i.type !== 'Overload') : [];
+        let shs_overload = report.shs_issues ? report.shs_issues.filter(i => i.type === 'Overload') : [];
+        let jhs_missing = report.jhs_issues ? report.jhs_issues.filter(i => i.type !== 'Overload') : [];
+        let jhs_overload = report.jhs_issues ? report.jhs_issues.filter(i => i.type === 'Overload') : [];
+
+        // ── Estimated-mode banner (shown when dept has no generated schedule yet) ──
+        const estimatedBanner = (dept) => `
+            <div style="display:flex; align-items:center; gap:0.75rem; padding:0.75rem 1rem; background:#fffbeb; border:1px solid #fcd34d; border-radius:8px; margin-bottom:1.25rem;">
+                <i data-lucide="flask-conical" style="width:16px; color:#d97706; flex-shrink:0;"></i>
+                <div style="font-size:0.8rem; color:#92400e; line-height:1.4;">
+                    <strong>ESTIMATED ISSUES (PRE-GENERATION)</strong> — No ${dept} schedule has been run yet.
+                    Results are based on teacher pool analysis only and may differ after generation.
+                </div>
+            </div>`;
+
+        // ── Helper: build confidence badge (adds ESTIMATED label when pre-gen) ──
+        const confBadgeHtml = (i) => i.is_estimated
+            ? `<span style="background:#fef3c7; color:#92400e; border:1px solid #fcd34d; padding:2px 6px; border-radius:4px; font-size:0.65rem; font-weight:800; margin-left:auto; letter-spacing:0.05em;">ESTIMATED · [${i.confidence}] ${i.confidence_label}</span>`
+            : `<span style="background:rgba(255,255,255,0.8); color:#7f1d1d; border:1px solid #fca5a5; padding:2px 6px; border-radius:4px; font-size:0.65rem; font-weight:800; margin-left:auto; letter-spacing:0.05em;">[${i.confidence}] ${i.confidence_label}</span>`;
+
+        // ── SHS HTML ──
+        let shsHtml;
+        {
+            let groupedSHSMissing = {};
+            shs_missing.forEach(i => {
+                let key = `Grade ${i.grade} - ${i.track || 'No Track'}`;
+                if (!groupedSHSMissing[key]) groupedSHSMissing[key] = [];
+                groupedSHSMissing[key].push(i);
+            });
+            let shsMissingHtml = '';
+            for (let key in groupedSHSMissing) {
+                shsMissingHtml += `<div style="margin-bottom:1rem;"><strong style="font-size:0.8rem; text-transform:uppercase; color:#64748b; display:block; margin-bottom:0.5rem; letter-spacing:0.05em;">${key}</strong>`;
+                groupedSHSMissing[key].forEach(i => {
+                    let hintText = `<div style="margin-top:0.5rem; font-size:0.75rem; color:#7f1d1d; opacity:0.9; padding-top:0.35rem; border-top:1px dashed #fca5a5;"><i data-lucide="help-circle" style="width:12px; vertical-align:middle; margin-right:2px;"></i> <em>${i.hint}</em></div>`;
+                    let suggHtml = '';
+                    if (i.suggestions && i.suggestions.length > 0) {
+                        suggHtml = `<div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed #fca5a5;"><strong style="font-size:0.75rem; color:#7f1d1d;">Auto-Fix Suggestions:</strong>`;
+                        let best = i.suggestions[0];
+                        suggHtml += `<div style="font-size:0.75rem; color:#991b1b; display:flex; justify-content:space-between; align-items:center; margin-top:0.25rem;"><span><i data-lucide="check" style="width:12px; margin-right:4px;"></i>Best: <strong>${best.name}</strong> ${best.is_overloaded ? '<span style="color:#b91c1c;">(Overloaded)</span>' : ''}</span><span style="opacity:0.7; font-weight:700;">Score: ${best.score}</span></div>`;
+                        if (i.suggestions.length > 1) {
+                            let alt = i.suggestions[1];
+                            suggHtml += `<div style="font-size:0.75rem; color:#991b1b; display:flex; justify-content:space-between; align-items:center; margin-top:0.25rem;"><span><i data-lucide="arrow-right" style="width:12px; margin-right:4px;"></i>Alt: <strong>${alt.name}</strong> ${alt.is_overloaded ? '<span style="color:#b91c1c;">(Overloaded)</span>' : ''}</span><span style="opacity:0.7; font-weight:700;">Score: ${alt.score}</span></div>`;
+                        }
+                        suggHtml += `</div>`;
+                    }
+                    let blockReasonHtml = i.is_estimated ? '' : `<div style="margin-top:0.5rem; padding:0.6rem; background:rgba(254,242,242,0.8); border:1px solid rgba(252,165,165,0.5); border-radius:6px; font-size:0.75rem;"><strong style="color:#7f1d1d; display:flex; align-items:center; margin-bottom:0.25rem;"><i data-lucide="info" style="width:12px; margin-right:4px;"></i>Why wasn't this assigned?</strong><span style="color:#991b1b; display:block; line-height:1.4;">${i.block_reason || "Constraint exhausted during generation."}</span></div>`;
+                    let cardBg = i.is_estimated ? '#fffbeb' : '#fee2e2';
+                    let cardBorder = i.is_estimated ? '#fcd34d' : '#fca5a5';
+                    shsMissingHtml += `<div style="background:${cardBg}; border:1px solid ${cardBorder}; padding:0.75rem; border-radius:8px; margin-bottom:0.5rem; font-size:0.85rem; color:#991b1b; display:flex; flex-direction:column;"><div style="display:flex; align-items:center; margin-bottom:0.35rem;"><span style="font-weight:800; color:#7f1d1d;"><i data-lucide="alert-octagon" style="width:14px; vertical-align:middle; margin-right:4px;"></i>${i.type}</span>${confBadgeHtml(i)}</div><span><strong>${i.subject}</strong> (${i.section})</span>${hintText}${blockReasonHtml}${suggHtml}</div>`;
+                });
+                shsMissingHtml += `</div>`;
+            }
+            let shsOverloadHtml = shs_overload.map(i => `<div style="background:#ffedd5; border:1px solid #fdba74; padding:0.75rem; border-radius:8px; margin-bottom:0.5rem; font-size:0.85rem; color:#9a3412; display:flex; flex-direction:column;"><span style="font-weight:800; color:#7c2d12; margin-bottom:0.25rem;"><i data-lucide="alert-circle" style="width:14px; vertical-align:middle; margin-right:4px;"></i>Overload</span> <span><strong>${i.teacher}</strong> on ${i.day} (${Math.round(i.mins/60)}h / max ${Math.round(i.max_mins/60)}h)</span></div>`).join('');
+            let shsBody = (report.shs_status === 'OK' && !shsMissingHtml && !shsOverloadHtml)
+                ? `<div style="display:flex; align-items:center; gap:0.5rem; padding:1rem; background:#dcfce7; border-radius:8px; color:#166534;"><i data-lucide="check-circle" style="width:20px;"></i> <span style="font-weight:700;">No missing subjects or overloads</span></div>`
+                : shsMissingHtml + shsOverloadHtml;
+            shsHtml = (!report.shs_generated ? estimatedBanner('SHS') : '') + shsBody;
+        }
+
+        // ── JHS HTML ──
+        let jhsHtml;
+        {
+            let jhsMissingHtml = jhs_missing.map(i => {
+                let hintText = `<div style="margin-top:0.5rem; font-size:0.75rem; color:#7f1d1d; opacity:0.9; padding-top:0.35rem; border-top:1px dashed #fca5a5;"><i data-lucide="help-circle" style="width:12px; vertical-align:middle; margin-right:2px;"></i> <em>${i.hint}</em></div>`;
+                let suggHtml = '';
+                if (i.suggestions && i.suggestions.length > 0) {
+                    suggHtml = `<div style="margin-top:0.5rem; padding-top:0.5rem; border-top:1px dashed #fca5a5;"><strong style="font-size:0.75rem; color:#7f1d1d;">Auto-Fix Suggestions:</strong>`;
+                    let best = i.suggestions[0];
+                    suggHtml += `<div style="font-size:0.75rem; color:#991b1b; display:flex; justify-content:space-between; align-items:center; margin-top:0.25rem;"><span><i data-lucide="check" style="width:12px; margin-right:4px;"></i>Best: <strong>${best.name}</strong> ${best.is_overloaded ? '<span style="color:#b91c1c;">(Overloaded)</span>' : ''}</span><span style="opacity:0.7; font-weight:700;">Score: ${best.score}</span></div>`;
+                    if (i.suggestions.length > 1) {
+                        let alt = i.suggestions[1];
+                        suggHtml += `<div style="font-size:0.75rem; color:#991b1b; display:flex; justify-content:space-between; align-items:center; margin-top:0.25rem;"><span><i data-lucide="arrow-right" style="width:12px; margin-right:4px;"></i>Alt: <strong>${alt.name}</strong> ${alt.is_overloaded ? '<span style="color:#b91c1c;">(Overloaded)</span>' : ''}</span><span style="opacity:0.7; font-weight:700;">Score: ${alt.score}</span></div>`;
+                    }
+                    suggHtml += `</div>`;
+                }
+                let blockReasonHtml = i.is_estimated ? '' : `<div style="margin-top:0.5rem; padding:0.6rem; background:rgba(254,242,242,0.8); border:1px solid rgba(252,165,165,0.5); border-radius:6px; font-size:0.75rem;"><strong style="color:#7f1d1d; display:flex; align-items:center; margin-bottom:0.25rem;"><i data-lucide="info" style="width:12px; margin-right:4px;"></i>Why wasn't this assigned?</strong><span style="color:#991b1b; display:block; line-height:1.4;">${i.block_reason || "Constraint exhausted during generation."}</span></div>`;
+                let cardBg = i.is_estimated ? '#fffbeb' : '#fee2e2';
+                let cardBorder = i.is_estimated ? '#fcd34d' : '#fca5a5';
+                return `<div style="background:${cardBg}; border:1px solid ${cardBorder}; padding:0.75rem; border-radius:8px; margin-bottom:0.5rem; font-size:0.85rem; color:#991b1b; display:flex; flex-direction:column;"><div style="display:flex; align-items:center; margin-bottom:0.35rem;"><span style="font-weight:800; color:#7f1d1d;"><i data-lucide="alert-octagon" style="width:14px; vertical-align:middle; margin-right:4px;"></i>${i.type}</span>${confBadgeHtml(i)}</div><span><strong>${i.subject}</strong> (${i.section} - G${i.grade})</span>${hintText}${blockReasonHtml}${suggHtml}</div>`;
+            }).join('');
+            let jhsOverloadHtml = jhs_overload.map(i => `<div style="background:#ffedd5; border:1px solid #fdba74; padding:0.75rem; border-radius:8px; margin-bottom:0.5rem; font-size:0.85rem; color:#9a3412; display:flex; flex-direction:column;"><span style="font-weight:800; color:#7c2d12; margin-bottom:0.25rem;"><i data-lucide="alert-circle" style="width:14px; vertical-align:middle; margin-right:4px;"></i>Overload</span> <span><strong>${i.teacher}</strong> on ${i.day} (${Math.round(i.mins/60)}h / max ${Math.round(i.max_mins/60)}h)</span></div>`).join('');
+            let jhsBody = (report.jhs_status === 'OK' && !jhsMissingHtml && !jhsOverloadHtml)
+                ? `<div style="display:flex; align-items:center; gap:0.5rem; padding:1rem; background:#dcfce7; border-radius:8px; color:#166534;"><i data-lucide="check-circle" style="width:20px;"></i> <span style="font-weight:700;">No missing subjects or overloads</span></div>`
+                : jhsMissingHtml + jhsOverloadHtml;
+            jhsHtml = (!report.jhs_generated ? estimatedBanner('JHS') : '') + jhsBody;
+        }
+
+        window.switchDiagTab = function(tab) {
+            // Only toggle panels that exist (role-restricted admins may not have both)
+            let contentJhs = document.getElementById('diag-content-jhs');
+            let contentShs = document.getElementById('diag-content-shs');
+            let btnJhs = document.getElementById('diag-nav-jhs');
+            let btnShs = document.getElementById('diag-nav-shs');
+            if (contentJhs) contentJhs.style.display = tab === 'jhs' ? 'block' : 'none';
+            if (contentShs) contentShs.style.display = tab === 'shs' ? 'block' : 'none';
+            if (tab === 'jhs') {
+                if (btnJhs) { btnJhs.style.background = 'var(--primary)'; btnJhs.style.color = 'white'; btnJhs.style.fontWeight = '700'; }
+                if (btnShs) { btnShs.style.background = 'transparent'; btnShs.style.color = 'var(--text-main)'; btnShs.style.fontWeight = '600'; }
+            } else {
+                if (btnShs) { btnShs.style.background = 'var(--primary)'; btnShs.style.color = 'white'; btnShs.style.fontWeight = '700'; }
+                if (btnJhs) { btnJhs.style.background = 'transparent'; btnJhs.style.color = 'var(--text-main)'; btnJhs.style.fontWeight = '600'; }
+            }
+        };
+
+        // ── Overall status icon ──
+        let overallIcon = report.overall_status === 'OK' ? 'check-circle' : 'alert-triangle';
+
+        let tleStatusHtml = '';
+        if (report.system_status && report.system_status.tle_validation) {
+            const tle = report.system_status.tle_validation;
+            if (tle.is_enabled) {
+                tleStatusHtml = `
+                    <div style="margin: 0; padding: 0.75rem 2.5rem; background: #e0f2fe; border-bottom: 1px solid #bae6fd; display: flex; align-items: center; gap: 0.75rem;">
+                        <i data-lucide="check-circle-2" style="width:16px; color:#0284c7; flex-shrink:0;"></i>
+                        <div style="font-size:0.8rem; color:#0369a1; line-height:1.4;">
+                            <strong>TLE Validation: ENABLED</strong> &mdash; Enforcing rules for Grades: ${tle.target_grades.join(', ')}
+                        </div>
+                    </div>`;
+            } else {
+                tleStatusHtml = `
+                    <div style="margin: 0; padding: 0.75rem 2.5rem; background: #f1f5f9; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; gap: 0.75rem;">
+                        <i data-lucide="info" style="width:16px; color:#64748b; flex-shrink:0;"></i>
+                        <div style="font-size:0.8rem; color:#475569; line-height:1.4;">
+                            <strong>TLE Validation: DISABLED</strong> &mdash; No TLE grades configured. (Strict mode: ${tle.strict_mode ? 'On' : 'Off'})
+                        </div>
+                    </div>`;
+            }
+        }
+
+        let html = `
+            <div style="background:white; border-radius:24px; width:100%; max-width:1000px; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5); overflow:hidden;">
+                <!-- HEADER -->
+                <div style="padding:1.5rem 2.5rem; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background:#f8fafc;">
+                    <div style="display:flex; align-items:center; gap:1rem;">
+                        <div style="background:var(--primary); color:white; width:40px; height:40px; border-radius:10px; display:flex; align-items:center; justify-content:center;">
+                            <i data-lucide="activity" style="width:20px;"></i>
+                        </div>
+                        <h2 style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text-main);">Generated Schedule Diagnostics</h2>
+                    </div>
+                    <button onclick="document.getElementById('generatedDiagnosticsModal').style.display='none'" style="background:white; border:1px solid var(--border); border-radius:8px; cursor:pointer; color:var(--text-muted); width:32px; height:32px; display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow-sm);"><i data-lucide="x" style="width:16px;"></i></button>
+                </div>
+
+                <!-- SUMMARY STRIP -->
+                <!-- Role-restricted counters: JHS admin sees only JHS, SHS admin sees only SHS, Super Admin sees all -->
+                <div style="padding:1rem 2.5rem; border-bottom:1px solid var(--border); background:#ffffff; display:flex; align-items:center; gap:1.5rem; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:0.75rem; flex:1; min-width:200px;">
+                        <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; white-space:nowrap;">Overall Status</span>
+                        <span style="background:${overall.bg}; color:${overall.text}; padding:4px 14px; border-radius:999px; font-size:0.8125rem; font-weight:800; display:flex; align-items:center; gap:0.4rem; border:1px solid ${overall.text}33;">
+                            <i data-lucide="${overallIcon}" style="width:14px;"></i> ${report.overall_status}
+                        </span>
+                    </div>
+                    <div style="display:flex; gap:1.5rem; align-items:center; flex-wrap:wrap;">
+                        ${DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'JHS' ? `
+                        <div style="text-align:center;">
+                            <div style="font-size:1.25rem; font-weight:800; color:#1e40af; line-height:1;">${!report.jhs_generated ? '~' : ''}${jhsIssueCount}</div>
+                            <div style="font-size:0.65rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">JHS Issues</div>
+                        </div>
+                        ${DIAG_ADMIN_DEPT === 'ALL' ? '<div style="width:1px; height:32px; background:var(--border);"></div>' : ''}
+                        ` : ''}
+                        ${DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'SHS' ? `
+                        <div style="text-align:center;">
+                            <div style="font-size:1.25rem; font-weight:800; color:#b91c1c; line-height:1;">${!report.shs_generated ? '~' : ''}${shsIssueCount}</div>
+                            <div style="font-size:0.65rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">SHS Issues</div>
+                        </div>
+                        ${DIAG_ADMIN_DEPT === 'ALL' ? '<div style="width:1px; height:32px; background:var(--border);"></div>' : ''}
+                        ` : ''}
+                        <div style="text-align:center;">
+                            <div style="font-size:1.25rem; font-weight:800; color:var(--text-main); line-height:1;">${totalIssues}</div>
+                            <div style="font-size:0.65rem; font-weight:700; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Total Issues</div>
+                        </div>
+                    </div>
+                </div>
+
+                ${tleStatusHtml}
+
+                <!-- CONTENT AREA: Left Nav + Main Panel -->
+                <!-- Nav tabs and content panels are role-filtered: only the department the admin manages is rendered -->
+                <div style="display:flex; flex:1; overflow:hidden; min-height:0;">
+                    <!-- LEFT NAV -->
+                    <div style="width:250px; background:#f8fafc; border-right:1px solid var(--border); padding:1.5rem; display:flex; flex-direction:column; gap:0.5rem; flex-shrink:0;">
+                        ${DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'JHS' ? `
+                        <button id="diag-nav-jhs" onclick="switchDiagTab('jhs')" style="background:var(--primary); color:white; border:none; padding:1rem; border-radius:8px; text-align:left; font-weight:700; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:0.2s;">
+                            <span>JHS Diagnostics</span>
+                            ${jhsCountBadge}
+                        </button>
+                        ` : ''}
+                        ${DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'SHS' ? `
+                        <button id="diag-nav-shs" onclick="switchDiagTab('shs')" style="background:${DIAG_ADMIN_DEPT === 'SHS' ? 'var(--primary); color:white; font-weight:700' : 'transparent; color:var(--text-main); font-weight:600'}; border:none; padding:1rem; border-radius:8px; text-align:left; cursor:pointer; display:flex; justify-content:space-between; align-items:center; transition:0.2s;">
+                            <span>SHS Diagnostics</span>
+                            ${shsCountBadge}
+                        </button>
+                        ` : ''}
+                    </div>
+
+                    <!-- MAIN PANEL -->
+                    <!-- Role-restricted: JHS admin sees only JHS panel; SHS admin sees only SHS panel -->
+                    <div style="flex:1; padding:2rem; overflow-y:auto; background:white; min-width:0;">
+
+                        <!-- JHS CONTENT: hidden for SHS-only admins -->
+                        ${DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'JHS' ? `
+                        <div id="diag-content-jhs" style="display:block;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                                <h3 style="margin:0; font-size:1.25rem; color:#1e40af; font-weight:800; display:flex; align-items:center; gap:0.5rem;"><i data-lucide="users" style="width:20px;"></i> JHS Issues</h3>
+                            </div>
+                            ${jhsHtml}
+                        </div>
+                        ` : ''}
+
+                        <!-- SHS CONTENT: hidden for JHS-only admins -->
+                        ${DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'SHS' ? `
+                        <div id="diag-content-shs" style="display:${DIAG_ADMIN_DEPT === 'SHS' ? 'block' : 'none'};">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                                <h3 style="margin:0; font-size:1.25rem; color:#b91c1c; font-weight:800; display:flex; align-items:center; gap:0.5rem;"><i data-lucide="book-marked" style="width:20px;"></i> SHS Issues</h3>
+                            </div>
+                            ${shsHtml}
+                        </div>
+                        ` : ''}
+
+                    </div>
+                </div>
+            </div>
+        `;
+        modal.innerHTML = html;
+        modal.style.display = 'flex';
+        lucide.createIcons();
+    }
+
+    function showDiagnosticsModal(report) {
+        // Create modal if it doesn't exist
+        let modal = document.getElementById('diagnosticsModal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'diagnosticsModal';
+            modal.style.cssText = 'position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(15,23,42,0.85); backdrop-filter:blur(8px); z-index:9999; display:none; align-items:center; justify-content:center; overflow-y:auto; padding:2rem;';
+            document.body.appendChild(modal);
+        }
+
+        const sevColors = {
+            'FAIL': { bg: '#fee2e2', text: '#b91c1c' },
+            'RISK': { bg: '#fef3c7', text: '#d97706' },
+            'WARNING': { bg: '#fef9c3', text: '#ca8a04' },
+            'OK': { bg: '#dcfce7', text: '#166534' }
+        };
+
+        let worst = sevColors[report.worst_severity] || sevColors['OK'];
+
+        let html = `
+            <div style="background:white; border-radius:16px; width:100%; max-width:800px; max-height:90vh; display:flex; flex-direction:column; box-shadow:0 25px 50px -12px rgba(0,0,0,0.5);">
+                <div style="padding:1.5rem 2rem; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
+                    <div style="display:flex; align-items:center; gap:1rem;">
+                        <h2 style="margin:0; font-size:1.25rem; font-weight:800; color:var(--text-main);">Dataset Validation Report</h2>
+                        <span style="background:${worst.bg}; color:${worst.text}; padding:4px 12px; border-radius:999px; font-size:0.75rem; font-weight:800; letter-spacing:0.05em;">${report.worst_severity}</span>
+                    </div>
+                    <button onclick="document.getElementById('diagnosticsModal').style.display='none'" style="background:none; border:none; cursor:pointer; color:var(--text-muted);"><i data-lucide="x"></i></button>
+                </div>
+                <div style="padding:2rem; overflow-y:auto;">
+                    
+                    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:1rem; margin-bottom:2rem;">
+                        <div style="background:#f8fafc; padding:1rem; border-radius:8px; border:1px solid var(--border); text-align:center;">
+                            <div style="font-size:1.5rem; font-weight:800; color:#1e293b;">${report.summary.total_issues}</div>
+                            <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Issues Found</div>
+                        </div>
+                        <div style="background:#fee2e2; padding:1rem; border-radius:8px; border:1px solid #fca5a5; text-align:center;">
+                            <div style="font-size:1.5rem; font-weight:800; color:#b91c1c;">${report.summary.fail_count}</div>
+                            <div style="font-size:0.7rem; font-weight:700; color:#b91c1c; text-transform:uppercase;">Blockers (Fail)</div>
+                        </div>
+                        <div style="background:#fef3c7; padding:1rem; border-radius:8px; border:1px solid #fcd34d; text-align:center;">
+                            <div style="font-size:1.5rem; font-weight:800; color:#d97706;">${report.summary.risk_count}</div>
+                            <div style="font-size:0.7rem; font-weight:700; color:#d97706; text-transform:uppercase;">High Risks</div>
+                        </div>
+                        <div style="background:#fef9c3; padding:1rem; border-radius:8px; border:1px solid #fde047; text-align:center;">
+                            <div style="font-size:1.5rem; font-weight:800; color:#ca8a04;">${report.summary.warning_count}</div>
+                            <div style="font-size:0.7rem; font-weight:700; color:#ca8a04; text-transform:uppercase;">Warnings</div>
+                        </div>
+                    </div>
+
+                    ${report.issues.length === 0 
+                        ? '<div style="text-align:center; padding:3rem; color:var(--text-muted);"><i data-lucide="check-circle" style="width:48px; height:48px; color:#166534; margin-bottom:1rem;"></i><br/>All checks passed! Dataset is clean and ready for generation.</div>'
+                        : `
+                        <h3 style="font-size:1rem; margin-bottom:1rem; color:var(--text-main);">Flagged Issues</h3>
+                        <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                            ${report.issues.map(iss => `
+                                <div style="background:white; border:1px solid var(--border); border-left:4px solid ${sevColors[iss.severity].text}; border-radius:8px; padding:1rem;">
+                                    <div style="display:flex; justify-content:space-between; margin-bottom:0.5rem;">
+                                        <div style="font-size:0.8125rem; font-weight:700; color:var(--text-main);">${iss.check} <span style="color:var(--text-muted); font-weight:500;">&rarr;</span> ${iss.entity}</div>
+                                        <span style="font-size:0.7rem; font-weight:800; color:${sevColors[iss.severity].text};">${iss.severity}</span>
+                                    </div>
+                                    <div style="font-size:0.875rem; color:var(--text-main); margin-bottom:0.5rem;">${iss.detail}</div>
+                                    ${iss.metric ? `<div style="font-family:monospace; font-size:0.75rem; color:var(--text-muted); background:#f8fafc; padding:4px 8px; border-radius:4px; display:inline-block;">${iss.metric}</div>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                        `}
+                </div>
+            </div>
+        `;
+        
+        modal.innerHTML = html;
+        modal.style.display = 'flex';
+        lucide.createIcons();
+    }
+
+    function filterSchedules() {
+        let input = document.getElementById('scheduleSearch').value.toUpperCase();
+        let items = document.getElementsByClassName('schedule-item');
+        for (let i = 0; i < items.length; i++) {
+            let name = items[i].getAttribute('data-name').toUpperCase();
+            if (name.indexOf(input) > -1) items[i].style.display = "";
+            else items[i].style.display = "none";
+        }
+    }
+
+
+    // downloadAllPDFDirect removed in favor of Native Print View
+
+    // Async Schedule Generation
+    let pollInterval = null;
+
+    function startGeneration(phase = 'all') {
+        let confirmMsg = "Generate a new schedule? This will replace the current draft.";
+        if (phase === 'jhs') confirmMsg = "Generate JHS Phase? SHS assignments will be cleared.";
+        if (phase === 'shs') confirmMsg = "Generate SHS Phase? JHS assignments will stay LOCKED.";
+
+        window.systemConfirm(
+            'Generate Schedule',
+            confirmMsg,
+            'question',
+            'Yes, Generate',
+            () => {
+                const overlay = document.getElementById('generatorOverlay');
+                const mainUI = document.getElementById('generatorMainUI');
+
+                overlay.style.display = 'flex';
+                mainUI.style.opacity = '0.3';
+                mainUI.style.pointerEvents = 'none';
+
+                fetch('/admin/schedule/generate', {
+                    method: 'POST',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ phase: phase })
+                })
+            .then(r => r.json())
+            .then(res => {
+                if (res.success) {
+                    pollProgress();
+                } else {
+                    showToast(res.error || "Failed to start generation", "error");
+                    resetGenUI();
+                }
+            })
+            .catch(err => {
+                showToast("Server Error: " + err, "error");
+                resetGenUI();
+            });
+            }
+        );
+    }
+
+    function pollProgress() {
+        pollInterval = setInterval(() => {
+            fetch('/admin/schedule/status')
+                .then(r => r.json())
+                .then(status => {
+                    updateGenUI(status);
+
+                    if (!status.running && status.progress === 100) {
+                        clearInterval(pollInterval);
+                        const res = status.last_result;
+                        if (res && res.success) {
+                            if (res.is_partial) {
+                                showToast(`Schedule generated with conflicts. Please review the logs.`, "warning");
+                            } else {
+                                showToast("Schedule has been generated", "success");
+                            }
+                            setTimeout(() => {
+                                // Partial refresh: swap timetable content without full reload
+                                refreshAdminUI();
+                            }, 2000);
+                        } else {
+                            if (res && res.is_cancelled) {
+                                showToast("Generation cancelled successfully.", "info");
+                            } else {
+                                const reason = res ? res.reason : "Unknown error";
+                                showToast("Generation failed: " + reason, "error");
+                            }
+                            resetGenUI();
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error("Poll error:", err);
+                });
+        }, 1000);
+    }
+
+    function updateGenUI(status) {
+        document.getElementById('genStatus').innerText = status.message || "Processing...";
+        document.getElementById('genProgressLabel').innerText = Math.round(status.progress) + "%";
+        document.getElementById('genProgressBar').style.width = status.progress + "%";
+
+        // Update live stats if available
+        if (status.time) {
+            let elTime = document.getElementById('live_processing_time');
+            if (elTime) elTime.innerText = status.time + "s";
+        }
+        if (status.conflicts !== undefined && status.conflicts !== null) {
+            let elConf = document.getElementById('live_conflicts');
+            if (elConf) elConf.innerText = status.conflicts;
+        }
+    }
+
+    function resetGenUI() {
+        const overlay = document.getElementById('generatorOverlay');
+        const mainUI = document.getElementById('generatorMainUI');
+        overlay.style.display = 'none';
+        mainUI.style.opacity = '1';
+        mainUI.style.pointerEvents = 'auto';
+        if (pollInterval) clearInterval(pollInterval);
+    }
+    
+    function refreshAdminUI() {
+        const scrollPos = window.scrollY;
+        const fetchUrl = window.location.href.split('#')[0] + (window.location.href.includes('?') ? '&' : '?') + 't=' + new Date().getTime();
+        
+        fetch(fetchUrl)
+            .then(r => r.text())
+            .then(html => {
+                const parser = new DOMParser();
+                const doc = parser.parseFromString(html, 'text/html');
+                
+                // Swap the timetable explorer sections AND the history panel
+                const ids = ['sections-container', 'teachers-container', 'rooms-container', 'genSummaryContainer', 'history-panel'];
+                ids.forEach(id => {
+                    const newEl = doc.getElementById(id);
+                    const curEl = document.getElementById(id);
+                    if (newEl && curEl) curEl.innerHTML = newEl.innerHTML;
+                });
+
+                resetGenUI();
+                window.scrollTo(0, scrollPos);
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            })
+            .catch(() => location.reload());
+    }
+
+    function restoreScheduleAjax(url) {
+        fetch(url, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(r => r.json())
+        .then(res => {
+            if (res.success) {
+                showToast(res.msg || "Previous schedule restored and set as active.", "success");
+                refreshAdminUI();
+            } else {
+                showToast(res.error || "Failed to restore schedule", "error");
+            }
+        })
+        .catch(err => {
+            showToast("Server Error: " + err, "error");
+        });
+    }
+
+    function cancelGeneration() {
+        const btn = event.currentTarget;
+        window.systemConfirm(
+            'Stop Engine',
+            "Are you sure you want to stop the AI engine? Work done so far might be lost.",
+            'danger',
+            'Yes, Stop Engine',
+            () => {
+                btn.disabled = true;
+                btn.innerText = "Stopping...";
+
+                fetch('/admin/schedule/cancel', {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                    .then(r => r.json())
+                    .then(res => {
+                        if (res.success) {
+                            showToast("Cancellation requested. Cleaning up...", "info");
+                        } else {
+                            showToast(res.error || "Failed to cancel", "error");
+                            btn.disabled = false;
+                            btn.innerHTML = `<i data-lucide="x-circle" style="width: 12px; vertical-align: middle;"></i> Cancel`;
+                        }
+                    });
+            }
+        );
+    }
+
+    function toggleAiVisibility(checked) {
+        fetch('/admin/settings/toggle_schedules_published', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: JSON.stringify({ published: checked })
+        })
+        .then(r => r.json())
+        .then(res => {
+            if(res.success) {
+                showToast(`Schedule visibility is now ${res.published ? 'ON' : 'OFF'}`, "success");
+            } else {
+                showToast("Failed to toggle visibility", "error");
+                document.getElementById('aiVisibilityToggle').checked = !checked;
+            }
+        })
+        .catch(err => {
+            showToast("Network error toggling visibility", "error");
+            document.getElementById('aiVisibilityToggle').checked = !checked;
+        });
+    }
+    // Check if generation is already running on page load
+    fetch('/admin/schedule/status')
+        .then(r => r.json())
+        .then(status => {
+            if (status.running) {
+                document.getElementById('generatorOverlay').style.display = 'flex';
+                document.getElementById('generatorMainUI').style.opacity = '0.3';
+                pollProgress();
+            }
+        });
+
+    function showHistoryLog(runId) {
+        const modal = document.getElementById('conflictModal');
+        const title = document.getElementById('conflictModalTitle');
+        const content = document.getElementById('conflictLogContent');
+        const logStr = document.getElementById('log-data-' + runId).innerText;
+
+        title.innerText = `Diagnostics Log for Run #${runId}`;
+
+        if (!logStr || logStr.trim() === '') {
+            content.innerHTML = `
+                <div style="text-align: center; padding: 4rem 0;">
+                    <i data-lucide="feather" style="width: 48px; opacity: 0.3; margin-bottom: 1rem;"></i>
+                    <p style="color: var(--text-muted);">No logs found for this run.</p>
+                </div>`;
+            modal.showModal();
+            if (window.lucide) lucide.createIcons();
+            return;
+        }
+
+        // --- Attempt structured JSON parse ---
+        let report = null;
+        try { report = JSON.parse(logStr); } catch(e) { /* legacy plain-text log */ }
+
+        if (report && report.breakdown) {
+            // ---- STRUCTURED REPORT RENDERER ----
+            const REASON_META = {
+                'TEACHER_EXHAUSTED':             { label: 'Teacher Exhausted',    color: '#dc2626', bg: '#fee2e2' },
+                'TEACHER_SCHEDULE_CONFLICT':     { label: 'Schedule Conflict (No available time-slot)', color: '#dc2626', bg: '#fee2e2' },
+                'LAB_SATURATED':                 { label: 'Lab Saturated',        color: '#9333ea', bg: '#f3e8ff' },
+                'ROOM_UNAVAILABLE':              { label: 'Room Unavailable',     color: '#ea580c', bg: '#ffedd5' },
+                'MRV_ZERO_DOMAIN':               { label: 'No Eligible Teacher',  color: '#0369a1', bg: '#e0f2fe' },
+                'FORWARD_CHECK_PRUNE':           { label: 'Pruned by FC',         color: '#0891b2', bg: '#cffafe' },
+                'TIMEOUT':                       { label: 'Search Timeout',       color: '#d97706', bg: '#fef3c7' },
+                'OVERLOADED':                    { label: 'Shift Overloaded',     color: '#b45309', bg: '#fef9c3' },
+                'ZERO_SLACK':                    { label: 'Zero Slack',           color: '#64748b', bg: '#f1f5f9' },
+                'MISSING_TEACHER_CONFIGURATION': { label: 'No Teacher Setup',     color: '#be123c', bg: '#ffe4e6' },
+                'OVERCAPACITY_WARNING':          { label: 'Overcapacity',         color: '#b45309', bg: '#fef9c3' },
+                'PRE_EMPTIVE_ZERO_SLACK':        { label: 'Pre-emptive Trim',     color: '#64748b', bg: '#f1f5f9' },
+                'UNRESOLVED_CONFLICT':           { label: 'Unresolved Conflict',  color: '#6b7280', bg: '#f3f4f6' },
+                'MISSING_REQUIRED_SUBJECT':      { label: 'Missing Required Subject', color: '#b91c1c', bg: '#fef2f2' },
+                'UNKNOWN':                       { label: 'Unknown',              color: '#6b7280', bg: '#f9fafb' },
+            };
+
+            function renderDiagnosticBlock(rep, titleText) {
+                let blockHtml = `<h4 style="margin-top: 1rem; margin-bottom: 0.5rem; color: var(--text-main); font-weight: 800; border-bottom: 2px solid var(--border); padding-bottom: 0.25rem;">=== ${titleText} ===</h4>`;
+                
+                blockHtml += `
+                <div style="margin-bottom:1.5rem; padding:1rem; background:#fffcf0; border-radius:12px; border:1px solid #fed7aa;">
+                    <div style="display:flex; gap:2rem; flex-wrap:wrap; align-items:center;">
+                        <div><span style="font-size:1.5rem; font-weight:800; color:#9a3412;">${rep.total_failures}</span>
+                             <span style="font-size:0.8rem; color:#9a3412; margin-left:4px;">failures</span></div>
+                        <div><span style="font-size:1.5rem; font-weight:800; color:#166534;">${rep.soft_recoveries || 0}</span>
+                             <span style="font-size:0.8rem; color:#166534; margin-left:4px;">soft recoveries</span></div>
+                        <div><span style="font-size:1.5rem; font-weight:800; color:#92400e;">${rep.retry_recovered || 0}</span>
+                             <span style="font-size:0.8rem; color:#92400e; margin-left:4px;">retry recovered</span></div>
+                        <div style="font-size:0.8rem; color:var(--text-muted);">Phase: <strong>${(rep.phase||'').toUpperCase()}</strong></div>
+                    </div>
+                </div>`;
+
+                if (rep.performance) {
+                    let qsColor = rep.performance.quality_score_pct >= 85 ? '#16a34a' : (rep.performance.quality_score_pct >= 70 ? '#ca8a04' : '#dc2626');
+                    
+                    blockHtml += `
+                    <div style="margin-bottom:1.5rem; padding:1rem; background:#f8fafc; border-radius:12px; border:1px solid #e2e8f0; display:flex; gap:1.5rem; flex-wrap:wrap; align-items:center;">
+                        <div>
+                            <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">1st Pass Yield</div>
+                            <div style="font-size:1.125rem; font-weight:800; color:#1e293b;">${rep.performance.first_pass_yield_pct}%</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Retry Recovery</div>
+                            <div style="font-size:1.125rem; font-weight:800; color:#1e293b;">${rep.performance.retry_recovery_rate_pct}%</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Speed / Section</div>
+                            <div style="font-size:1.125rem; font-weight:800; color:#1e293b;">${rep.performance.solver_time_per_section_ms}ms</div>
+                        </div>
+                        <div>
+                            <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Total Time</div>
+                            <div style="font-size:1.125rem; font-weight:800; color:#1e293b;">${rep.performance.total_duration_s}s</div>
+                        </div>
+                        <div style="margin-left:auto; text-align:right;">
+                            <div style="font-size:0.7rem; font-weight:700; color:var(--text-muted); text-transform:uppercase;">Schedule Quality Score</div>
+                            <div style="font-size:1.5rem; font-weight:900; color:${qsColor};">${rep.performance.quality_score_pct}<span style="font-size:1rem;">/100</span></div>
+                        </div>
+                    </div>`;
+                }
+
+                blockHtml += `
+                <div style="display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1.5rem;">`;
+
+                Object.entries(rep.breakdown).forEach(([code, count]) => {
+                    const m = REASON_META[code] || REASON_META['UNKNOWN'];
+                    blockHtml += `<span style="background:${m.bg}; color:${m.color}; border:1px solid ${m.color}40;
+                        padding:4px 10px; border-radius:999px; font-size:0.75rem; font-weight:700;">
+                        ${m.label} &times;${count}</span>`;
+                });
+                blockHtml += `</div>`;
+
+                if (rep.trace && rep.trace.length > 0) {
+                    let isFatalFailure = rep.status && rep.status.includes('FAILED');
+                    
+                    if (isFatalFailure) {
+                        let grouped = {
+                            'CONFIGURATION ISSUES': [],
+                            'VALIDATION FAILURES': [],
+                            'FEASIBILITY FAILURES': [],
+                            'MISSING REQUIRED SUBJECTS': [],
+                            'SCHEDULING CONFLICTS': []
+                        };
+                        
+                        rep.trace.forEach((rec, idx) => {
+                            if (typeof rec !== 'object') return;
+                            rec._idx = idx;
+                            if (rec.failure_type) grouped['CONFIGURATION ISSUES'].push(rec);
+                            else if (rec.reason_code === 'VALIDATION_FAILED') grouped['VALIDATION FAILURES'].push(rec);
+                            else if (rec.reason_code === 'EARLY_FEASIBILITY_FAILED') grouped['FEASIBILITY FAILURES'].push(rec);
+                            else if (rec.reason_code === 'MISSING_REQUIRED_SUBJECT' || rec.status === 'UNDER_DELIVERED' || rec.deficit > 0) grouped['MISSING REQUIRED SUBJECTS'].push(rec);
+                            else grouped['SCHEDULING CONFLICTS'].push(rec);
+                        });
+
+                        blockHtml += `<div style="margin-top: 1.5rem;">`;
+                        Object.keys(grouped).forEach((cat) => {
+                            let items = grouped[cat];
+                            if (items.length === 0) return;
+                            
+                            blockHtml += `
+                            <div style="margin-bottom: 2rem;">
+                                <div style="font-size: 0.85rem; font-weight: 800; color: #475569; letter-spacing: 0.05em; margin-bottom: 1rem; border-bottom: 2px solid #cbd5e1; padding-bottom: 0.25rem;">
+                                    ${cat}
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 1.5rem;">`;
+                                
+                            items.forEach((rec) => {
+                                if (cat === 'CONFIGURATION ISSUES') {
+                                    let lines = (rec.reason || rec.failure_reason || '').split('\n').filter(l => l.trim().length > 0);
+                                    let listHtml = lines.map(l => `<div style="color: #475569; font-size: 0.85rem; margin-top: 0.25rem;">${l.replace(/^\*\s*/, '&bull; ')}</div>`).join('');
+                                    blockHtml += `
+                                    <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+                                        <div style="color: #ef4444; font-size: 1.25rem; line-height: 1;">&bull;</div>
+                                        <div>
+                                            <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem;">${rec.entity || rec.entity_name || rec.failure_type}</div>
+                                            <div style="margin-top: 0.25rem;">${listHtml}</div>
+                                        </div>
+                                    </div>`;
+                                } else if (cat === 'MISSING REQUIRED SUBJECTS') {
+                                    let label = (rec.section && rec.section !== 'N/A') ? `${rec.section} - ${rec.subject}` : 'Unknown Requirement';
+                                    let reasonText = rec.reason_raw || rec.reason || 'Required subject was not fully scheduled.';
+                                    blockHtml += `
+                                    <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+                                        <div style="color: #ef4444; font-size: 1.25rem; line-height: 1;">&bull;</div>
+                                        <div style="flex: 1;">
+                                            <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem;">${label}</div>
+                                            <div style="margin-top: 0.5rem; font-size: 0.85rem; color: #475569;">
+                                                <div style="margin-bottom: 0.25rem;">Required: <strong style="color: #1e293b;">${rec.required || '?'}</strong></div>
+                                                <div>Scheduled: <strong style="color: #1e293b;">${rec.actual || '0'}</strong></div>
+                                            </div>
+                                            <div style="margin-top: 0.75rem; font-size: 0.85rem; color: #b91c1c; background: #fef2f2; padding: 0.75rem; border-radius: 6px; border: 1px solid #fca5a5;">
+                                                <span style="font-weight: 700;">Reason:</span> ${reasonText}
+                                            </div>
+                                            <div id="suggestion-${rec._idx}"></div>
+                                        </div>
+                                    </div>`;
+                                } else {
+                                    let label = (rec.section && rec.section !== 'N/A') ? `${rec.section} - ${rec.subject || 'Unknown'}` : (rec.reason_code || 'Conflict');
+                                    let reasonText = rec.reason_raw || rec.reason || 'No valid schedule found.';
+                                    blockHtml += `
+                                    <div style="display: flex; gap: 0.75rem; align-items: flex-start;">
+                                        <div style="color: #f59e0b; font-size: 1.25rem; line-height: 1;">&bull;</div>
+                                        <div style="flex: 1;">
+                                            <div style="font-weight: 700; color: #1e293b; font-size: 0.95rem;">${label}</div>
+                                            <div style="margin-top: 0.75rem; font-size: 0.85rem; color: #b45309; background: #fffbeb; padding: 0.75rem; border-radius: 6px; border: 1px solid #fcd34d;">
+                                                <span style="font-weight: 700;">Reason:</span> ${reasonText}
+                                            </div>
+                                            <div id="suggestion-${rec._idx}"></div>
+                                        </div>
+                                    </div>`;
+                                }
+                            });
+                            blockHtml += `</div></div>`;
+                        });
+                        blockHtml += `</div>`;
+                    } else {
+                        blockHtml += `
+                        <div style="font-size:0.75rem; font-weight:600; color:var(--text-muted); margin-bottom:0.5rem; text-transform:uppercase; letter-spacing:0.05em;">Section-Day Trace</div>
+                        <div style="overflow-x:auto;">
+                        <table style="width:100%; border-collapse:collapse; font-size:0.8125rem;">
+                            <thead>
+                                <tr style="background:var(--bg-main); text-align:left;">
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Section</th>
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Dept</th>
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Day</th>
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Reason</th>
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Subject</th>
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Constraint Detail</th>
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Time Gap</th>
+                                    <th style="padding:8px 10px; font-weight:700; border-bottom:2px solid var(--border);">Pass</th>
+                                </tr>
+                            </thead>
+                            <tbody>`;
+
+                        rep.trace.forEach((rec, idx) => {
+                            if (typeof rec !== 'object') return;
+                            const code = rec.error || rec.reason_code || 'UNKNOWN';
+                            const m = REASON_META[code] || REASON_META['UNKNOWN'];
+                            const timeGap = rec.needs_mins ? `${rec.avail_mins}m / ${rec.needs_mins}m` : '&#8212;';
+                            let label = m.label;
+                            if (code === 'FORWARD_CHECK_PRUNE' && rec.reason_raw) {
+                                const match = rec.reason_raw.match(/\((.*?)\)/);
+                                if (match) label = `FC: ${match[1]}`;
+                            }
+                            let constraintDetail = rec.reason_raw && rec.reason_raw !== rec.reason
+                                ? `<span style="font-family:monospace; font-size:0.7rem; color:#374151; background:#f3f4f6; padding:2px 5px; border-radius:3px; display:inline-block; max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${rec.reason_raw}">${rec.reason_raw}</span>`
+                                : '<span style="color:var(--text-muted); font-size:0.75rem;">&#8212;</span>';
+                                
+                            if (rec.fc_breakdown && Object.keys(rec.fc_breakdown).length > 0) {
+                                let breakdownHtml = Object.entries(rec.fc_breakdown).map(([k, v]) => `&bull; ${k}: ${v}`).join('<br>');
+                                constraintDetail += `
+                                    <details style="margin-top: 4px; font-size: 0.7rem;">
+                                        <summary style="cursor: pointer; color: #4f46e5; font-weight: 600;">View Breakdown</summary>
+                                        <div style="margin-top: 4px; padding: 6px; background: #eef2ff; border-radius: 4px; color: #3730a3; white-space: nowrap;">
+                                            ${breakdownHtml}
+                                        </div>
+                                    </details>
+                                `;
+                            }
+                            const passBadge = rec.retry_resolved
+                                ? `<span style="background:#fef3c7;color:#92400e;padding:2px 6px;border-radius:4px;font-size:0.7rem;font-weight:700;">RETRY</span>`
+                                : rec.soft_attempted
+                                ? `<span style="background:#dcfce7;color:#166534;padding:2px 6px;border-radius:4px;font-size:0.7rem;font-weight:700;">SOFT</span>`
+                                : '<span style="color:var(--text-muted); font-size:0.75rem;">1st</span>';
+                            const rowBg = idx % 2 === 0 ? 'white' : 'var(--bg-main)';
+                            blockHtml += `
+                                <tr style="background:${rowBg}; border-bottom:1px solid var(--border);">
+                                    <td style="padding:7px 10px; font-weight:600;">${rec.section||''}</td>
+                                    <td style="padding:7px 10px;">
+                                        <span style="background:${rec.dept==='JHS'?'#e0e7ff':'#fee2e2'};color:${rec.dept==='JHS'?'#1e40af':'#b91c1c'};
+                                            padding:2px 7px;border-radius:4px;font-size:0.7rem;font-weight:700;">${rec.dept||''}</span>
+                                    </td>
+                                    <td style="padding:7px 10px; color:var(--text-muted);">${rec.day||''}</td>
+                                    <td style="padding:7px 10px;">
+                                        <span style="background:${m.bg};color:${m.color};padding:2px 8px;border-radius:4px;font-weight:700;font-size:0.7rem;white-space:nowrap;">
+                                            ${label}
+                                        </span>
+                                    </td>
+                                    <td style="padding:7px 10px; font-family:monospace; font-size:0.75rem;">${rec.subject||'&#8212;'}</td>
+                                    <td style="padding:7px 10px;">${constraintDetail}</td>
+                                    <td style="padding:7px 10px; font-family:monospace; font-size:0.75rem;">${timeGap}</td>
+                                    <td style="padding:7px 10px;">${passBadge}</td>
+                                </tr>`;
+                        });
+
+                        blockHtml += `</tbody></table></div>`;
+                    }
+                } else {
+                    blockHtml += `<div style="text-align:center; padding:2rem 0; color:var(--text-muted);">No failure traces — all sections scheduled successfully.</div>`;
+                }
+                
+                return blockHtml;
+            }
+
+            let finalHtml = '';
+            let jhsDisplay = (DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'JHS') ? 'block' : 'none';
+            finalHtml += `<div style="display: ${jhsDisplay};">` + renderDiagnosticBlock(report, 'JHS Diagnostics') + `</div>`;
+            
+            if (report.shs_diagnostics) {
+                let shsDisplay = (DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'SHS') ? 'block' : 'none';
+                finalHtml += `<div style="display: ${shsDisplay};">` + renderDiagnosticBlock(report.shs_diagnostics, 'SHS Diagnostics') + `</div>`;
+            }
+            
+            // Render Missing Requirements
+            let jhsMissingHtml = '';
+            let jhsMissingCount = 0;
+            if (report.curriculum_audit) {
+                let jhs_audit = report.curriculum_audit.filter(r => r.deficit > 0);
+                jhsMissingCount = jhs_audit.length;
+                jhs_audit.forEach(m => {
+                    jhsMissingHtml += `
+                    <div style="background: white; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem;">
+                        <div style="font-weight: 800; color: #7f1d1d; margin-bottom: 0.25rem;">Section: ${m.section}</div>
+                        <div style="font-size: 0.875rem; color: #1f2937;"><strong>Subject:</strong> ${m.subject}</div>
+                        <div style="font-size: 0.875rem; color: #1f2937;"><strong>Required:</strong> ${m.required} | <strong>Scheduled:</strong> ${m.actual} | <strong>Missing:</strong> ${m.deficit}</div>
+                        <div style="font-size: 0.875rem; color: #1f2937; margin-top: 0.5rem;"><strong>Reason:</strong> <span style="background: #fee2e2; padding: 2px 6px; border-radius: 4px; font-weight: 700; color: #991b1b;">${m.reason_code || 'UNKNOWN'}</span></div>
+                        <div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; font-family: monospace;">Raw Diagnostic: ${m.reason_raw || 'N/A'}</div>
+                    </div>`;
+                });
+            }
+
+            let shsMissingHtml = '';
+            let shsMissingCount = 0;
+            if (report.shs_diagnostics && report.shs_diagnostics.curriculum_audit) {
+                let shs_audit = report.shs_diagnostics.curriculum_audit.filter(r => r.deficit > 0);
+                shsMissingCount = shs_audit.length;
+                shs_audit.forEach(m => {
+                    shsMissingHtml += `
+                    <div style="background: white; border: 1px solid #fecaca; border-radius: 6px; padding: 1rem;">
+                        <div style="font-weight: 800; color: #7f1d1d; margin-bottom: 0.25rem;">Section: ${m.section}</div>
+                        <div style="font-size: 0.875rem; color: #1f2937;"><strong>Subject:</strong> ${m.subject}</div>
+                        <div style="font-size: 0.875rem; color: #1f2937;"><strong>Required:</strong> ${m.required} | <strong>Scheduled:</strong> ${m.actual} | <strong>Missing:</strong> ${m.deficit}</div>
+                        <div style="font-size: 0.875rem; color: #1f2937; margin-top: 0.5rem;"><strong>Reason:</strong> <span style="background: #fee2e2; padding: 2px 6px; border-radius: 4px; font-weight: 700; color: #991b1b;">${m.reason_code || 'UNKNOWN'}</span></div>
+                        <div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; font-family: monospace;">Raw Diagnostic: ${m.reason_raw || 'N/A'}</div>
+                    </div>`;
+                });
+            }
+
+            let totalMissing = jhsMissingCount + shsMissingCount;
+            if (totalMissing > 0) {
+                let visibleMissingCount = DIAG_ADMIN_DEPT === 'ALL' ? totalMissing 
+                                        : DIAG_ADMIN_DEPT === 'JHS' ? jhsMissingCount 
+                                        : shsMissingCount;
+                
+                let jhsAuditDisplay = (DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'JHS') ? 'flex' : 'none';
+                let shsAuditDisplay = (DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'SHS') ? 'flex' : 'none';
+
+                let auditHtml = `
+                <div style="margin-bottom:2rem; display: ${visibleMissingCount === 0 ? 'none' : 'block'};">
+                    <h4 style="margin-bottom: 0.5rem; color: #dc2626; font-weight: 800; border-bottom: 2px solid #fecaca; padding-bottom: 0.25rem;">
+                        <i data-lucide="alert-triangle" style="width: 18px; vertical-align: middle; margin-right: 4px;"></i> Missing Requirements
+                    </h4>
+                    <details style="background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 1rem;">
+                        <summary style="cursor: pointer; font-weight: 700; color: #991b1b; outline: none;">
+                            View ${visibleMissingCount} Under-Delivered Subjects
+                        </summary>
+                        <div style="margin-top: 1rem; display: flex; flex-direction: column; gap: 1rem;">
+                            <div style="display: ${jhsAuditDisplay}; flex-direction: column; gap: 1rem;">${jhsMissingHtml}</div>
+                            <div style="display: ${shsAuditDisplay}; flex-direction: column; gap: 1rem;">${shsMissingHtml}</div>
+                        </div>
+                    </details>
+                </div>`;
+                finalHtml = auditHtml + finalHtml;
+            }
+
+            content.innerHTML = finalHtml;
+
+        } else {
+            // ---- LEGACY PLAIN-TEXT FALLBACK ----
+            const logs = logStr.split(' | ');
+            let html = '<div style="display: flex; flex-direction: column; gap: 0.75rem;">';
+            logs.forEach(msg => {
+                html += `
+                <div style="padding: 1rem; background: var(--bg-main); border-radius: 12px; font-size: 0.875rem; border-left: 4px solid #f97316; font-family: monospace;">
+                    <i data-lucide="shield-check" style="width: 14px; vertical-align: middle; margin-right: 8px; color: #f97316;"></i> ${msg}
+                </div>`;
+            });
+            html += '</div>';
+            content.innerHTML = html;
+        }
+
+        modal.showModal();
+        if (window.lucide) lucide.createIcons();
+
+        // Fetch Conflict Suggestions
+        fetch('/admin/conflict_suggestions/' + runId)
+            .then(res => res.json())
+            .then(data => {
+                if (data && data.success && data.data) {
+                    let suggestionsMap = data.data;
+                    for (let idx in suggestionsMap) {
+                        let suggs = suggestionsMap[idx];
+                        let div = document.getElementById('suggestion-' + idx);
+                        if (div && (suggs.suggested_teachers.length > 0 || suggs.suggested_actions.length > 0)) {
+                            let tHtml = suggs.suggested_teachers.map(t => {
+                                let badgeHtml = t.is_recommended ? `<span style="background: #10b981; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; margin-left: 6px;">Recommended</span>` : '';
+                                let opacity = t.is_recommended ? '1.0' : '0.6';
+                                let reasonsHtml = t.reasons.map(r => `<div>- ${r}</div>`).join('');
+                                return `<div style="margin-top: 8px; opacity: ${opacity};">
+                                            <strong style="color: #1e293b;">${t.name}</strong> ${badgeHtml}
+                                            <div style="font-size: 0.8rem; color: #475569; margin-top: 4px; padding-left: 8px;">
+                                                ${reasonsHtml}
+                                            </div>
+                                        </div>`;
+                            }).join('');
+                            let aHtml = suggs.suggested_actions.map(a => `<li style="margin-left: 16px;">${a}</li>`).join('');
+
+                            let cardHtml = `
+                                <div style="margin-top: 1rem; border-left: 3px solid #3b82f6; background: #eff6ff; padding: 1rem; border-radius: 0 6px 6px 0;">
+                                    <h4 style="margin: 0 0 0.5rem 0; color: #1d4ed8; font-size: 0.9rem;">Conflict Resolution Suggestions</h4>
+                                    ${suggs.suggested_teachers.length > 0 ? `
+                                    <div style="margin-top: 0.75rem;">
+                                        <strong style="font-size: 0.85rem; color: #1e3a8a;">Suggested Teachers:</strong>
+                                        ${tHtml}
+                                    </div>` : ''}
+                                    ${suggs.suggested_actions.length > 0 ? `
+                                    <div style="margin-top: 1rem;">
+                                        <strong style="font-size: 0.85rem; color: #1e3a8a;">Suggested Actions:</strong>
+                                        <ul style="margin: 0.25rem 0 0 0; padding: 0; color: #1e40af; font-size: 0.85rem;">
+                                            ${aHtml}
+                                        </ul>
+                                    </div>` : ''}
+                                </div>
+                            `;
+                            div.innerHTML = cardHtml;
+                        }
+                    }
+                }
+            })
+            .catch(err => console.error('Failed to load suggestions:', err));
+    }
+
+    const BULK_URLS = {
+        excel: "{{ url_for('export_excel_bulk', view_type='PLACEHOLDER_V', filter_value='PLACEHOLDER_F') }}",
+        word: "{{ url_for('export_word_bulk', view_type='PLACEHOLDER_V', filter_value='PLACEHOLDER_F') }}",
+        pdf: "{{ url_for('export_pdf_bulk', view_type='PLACEHOLDER_V', filter_value='PLACEHOLDER_F') }}"
+    };
+
+    function handleBulkDownload(viewType, filterValue) {
+        const format = document.querySelector('input[name="bulkFormat"]:checked').value;
+        const title = `${format.toUpperCase()} Bulk Export`;
+        const baseUrl = BULK_URLS[format];
+        const url = baseUrl.replace('PLACEHOLDER_V', viewType).replace('PLACEHOLDER_F', filterValue);
+
+        handleServerDownload(url, title, format === 'pdf');
+    }
+
+    let exportActive = false;
+    let exportTimer = null;
+
+    function handleServerDownload(url, title, isPdf = false) {
+        if (exportTimer) clearInterval(exportTimer);
+        showExportOverlay(title, "Connecting to server...");
+        updateExportProgress(10, "Requesting data...");
+
+        let p = 10;
+        exportTimer = setInterval(() => {
+            p += 5;
+            if (p > 95) clearInterval(exportTimer);
+            updateExportProgress(p);
+        }, 300);
+
+        setTimeout(() => {
+            if (!exportActive) {
+                if (exportTimer) clearInterval(exportTimer);
+                return;
+            }
+
+            if (isPdf) {
+                window.open(url, '_blank');
+                hideExportOverlay();
+                showToast("Bulk print view opened in new tab.", "success");
+            } else {
+                window.location.href = url;
+                setTimeout(() => {
+                    hideExportOverlay(false);
+                    showToast("Download started.", "success");
+                    exportActive = false;
+                }, 2000);
+            }
+        }, 1200);
+    }
+
+    function showExportOverlay(title, status) {
+        exportActive = true;
+        if (exportTimer) clearInterval(exportTimer);
+        document.getElementById('exportTitle').innerText = title;
+        document.getElementById('exportStatus').innerText = status;
+        document.getElementById('exportProgressBar').style.width = '0%';
+        document.getElementById('exportOverlay').style.display = 'flex';
+    }
+
+    function cancelExport() {
+        if (!exportActive) return;
+        exportActive = false;
+        if (exportTimer) clearInterval(exportTimer);
+        hideExportOverlay(false);
+        showToast("Export cancelled.", "info");
+    }
+
+    function updateExportProgress(percent, status) {
+        if (!exportActive) return;
+        document.getElementById('exportProgressBar').style.width = percent + '%';
+        if (status) document.getElementById('exportStatus').innerText = status;
+    }
+
+    function hideExportOverlay(resetActive = true) {
+        if (resetActive) exportActive = false;
+        if (exportTimer) clearInterval(exportTimer);
+        document.getElementById('exportOverlay').style.display = 'none';
+    }
+
+    function openResetSchedulesModal() {
+        window.systemConfirm(
+            'Reset All Schedules?',
+            "This will permanently remove all generated JHS and SHS schedule assignments. This action cannot be undone.",
+            'danger',
+            'Yes, Reset All',
+            () => {
+                const btn = document.getElementById('resetBtn');
+                const originalHtml = btn.innerHTML;
+                
+                btn.innerHTML = '<i class="lucide-loader" style="animation: spin 1s linear infinite;"></i> Resetting...';
+                btn.disabled = true;
+
+                fetch("{{ url_for('admin_reset_schedule') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                    
+                    if (data.success) {
+                        showToast(data.message, 'success');
+                        setTimeout(() => {
+                            window.location.reload();
+                        }, 1000);
+                    } else {
+                        showToast(data.message || 'Error resetting schedules.', 'error');
+                    }
+                })
+                .catch(error => {
+                    btn.innerHTML = originalHtml;
+                    btn.disabled = false;
+                    showToast('Communication error occurred.', 'error');
+                    console.error("Error resetting schedules:", error);
+                });
+            }
+        );
+    }
+</script>
+{% endblock %}

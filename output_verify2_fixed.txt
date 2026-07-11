@@ -1,0 +1,784 @@
+﻿[Env Config] Loaded environment variables from .env file.
+Startup: Orphaned accounts cleaned up.
+Starting Verification...
+DEBUG: Incoming section list before processing: ['J1', 'J2', 'J3', 'J4', 'J5', 'J6', 'J7', 'J8', 'J9', 'J10', 'J11', 'J12', 'J13', 'J14', 'J15', 'J16', 'J17', 'J18', 'J19', 'J20', 'J21', 'J22', 'J23', 'J24', 'J25', 'J26', 'J27', 'J28', 'J29', 'J30', 'J31', 'J32', 'J33', 'J34', 'J35', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8', 'S9', 'S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After normalization: Section 'J26' -> repr: 'J26'
+DEBUG: After normalization: Section 'J34' -> repr: 'J34'
+DEBUG: After normalization: Section 'J35' -> repr: 'J35'
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: Enrichment step for J34: cfg_extra_sub='Homeroom', extra_obj_found=True
+J34 Friday pass 1 day_res length: 4
+   Homeroom 07:00
+   Filipino 07:40
+   MAPEH 08:20
+   Math 09:15
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: Enrichment step for J34: cfg_extra_sub='Homeroom', extra_obj_found=True
+J34 Friday pass 1 day_res length: 4
+   Homeroom 07:00
+   Filipino 07:40
+   MAPEH 08:20
+   Math 09:15
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: Enrichment step for J34: cfg_extra_sub='Homeroom', extra_obj_found=True
+J34 Friday pass 1 day_res length: 4
+   Homeroom 07:00
+   Filipino 07:40
+   MAPEH 08:20
+   Math 09:15
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J35' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: Enrichment step for J35: cfg_extra_sub='Homeroom', extra_obj_found=True
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J26' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: Enrichment step for J26: cfg_extra_sub='Homeroom', extra_obj_found=True
+DEBUG: current_sch len before best_solution = 1148
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: best_solution len after second pass = 1141
+[OBJ1] Fifth Pass Item: sec=51, sub=40, needed=0, dyn_placed=3, req=3
+[OBJ23] Placed in Fifth Pass: sec=6, sub=8, sub_name=TLE, teacher=39, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=8, sub_name=TLE, teacher=39, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=8, sub_name=TLE, teacher=40, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=51, sub=25, sub_name=MIL, teacher=71, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=1, sub_name=Araling Panlipunan, teacher=41, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=1, sub_name=Araling Panlipunan, teacher=41, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=1, sub_name=Araling Panlipunan, teacher=34, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=2, sub_name=Filipino, teacher=1, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=2, sub_name=Filipino, teacher=1, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=2, sub_name=Filipino, teacher=1, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=3, sub_name=English, teacher=9, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=3, sub_name=English, teacher=9, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=3, sub_name=English, teacher=14, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=4, sub_name=Science, teacher=25, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=4, sub_name=Science, teacher=25, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=4, sub_name=Science, teacher=25, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=5, sub_name=Math, teacher=16, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=5, sub_name=Math, teacher=16, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=5, sub_name=Math, teacher=16, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=6, sub_name=MAPEH, teacher=57, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=6, sub_name=MAPEH, teacher=57, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=6, sub_name=MAPEH, teacher=57, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=7, sub_name=Values Education, teacher=51, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=6, sub=7, sub_name=Values Education, teacher=51, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=27, sub=6, sub_name=MAPEH, teacher=60, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=27, sub=6, sub_name=MAPEH, teacher=64, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=4, sub_name=Science, teacher=29, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=4, sub_name=Science, teacher=29, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=5, sub_name=Math, teacher=16, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=5, sub_name=Math, teacher=16, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=6, sub_name=MAPEH, teacher=61, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=6, sub_name=MAPEH, teacher=57, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=8, sub=2, sub_name=Filipino, teacher=5, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=8, sub=2, sub_name=Filipino, teacher=1, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=9, sub=4, sub_name=Science, teacher=25, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=9, sub=4, sub_name=Science, teacher=29, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=16, sub=7, sub_name=Values Education, teacher=52, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=16, sub=7, sub_name=Values Education, teacher=52, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=4, sub_name=Science, teacher=26, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=4, sub_name=Science, teacher=26, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=6, sub_name=MAPEH, teacher=62, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=6, sub_name=MAPEH, teacher=62, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=7, sub_name=Values Education, teacher=52, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=7, sub_name=Values Education, teacher=56, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=1, sub_name=Araling Panlipunan, teacher=35, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=1, sub_name=Araling Panlipunan, teacher=35, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=2, sub_name=Filipino, teacher=6, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=2, sub_name=Filipino, teacher=6, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=4, sub_name=Science, teacher=30, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=4, sub_name=Science, teacher=30, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=5, sub_name=Math, teacher=21, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=5, sub_name=Math, teacher=17, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=6, sub_name=MAPEH, teacher=62, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=6, sub_name=MAPEH, teacher=62, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=1, sub_name=Araling Panlipunan, teacher=35, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=1, sub_name=Araling Panlipunan, teacher=35, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=7, sub_name=Values Education, teacher=56, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=7, sub_name=Values Education, teacher=52, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=25, sub=4, sub_name=Science, teacher=27, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=25, sub=4, sub_name=Science, teacher=31, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=25, sub=7, sub_name=Values Education, teacher=56, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=1, sub_name=Araling Panlipunan, teacher=34, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=2, sub_name=Filipino, teacher=1, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=3, sub_name=English, teacher=9, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=7, sub=7, sub_name=Values Education, teacher=51, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=8, sub=4, sub_name=Science, teacher=25, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=8, sub=6, sub_name=MAPEH, teacher=61, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=8, sub=7, sub_name=Values Education, teacher=51, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=9, sub=2, sub_name=Filipino, teacher=1, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=9, sub=6, sub_name=MAPEH, teacher=57, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=9, sub=7, sub_name=Values Education, teacher=51, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=16, sub=2, sub_name=Filipino, teacher=2, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=16, sub=3, sub_name=English, teacher=10, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=16, sub=5, sub_name=Math, teacher=21, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=1, sub_name=Araling Panlipunan, teacher=35, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=2, sub_name=Filipino, teacher=2, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=17, sub=3, sub_name=English, teacher=15, day=Thursday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=3, sub_name=English, teacher=10, day=Friday
+[OBJ23] Placed in Fifth Pass: sec=18, sub=7, sub_name=Values Education, teacher=52, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=2, sub_name=Filipino, teacher=6, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=3, sub_name=English, teacher=10, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=4, sub_name=Science, teacher=26, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=5, sub_name=Math, teacher=17, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=19, sub=6, sub_name=MAPEH, teacher=58, day=Wednesday
+[OBJ23] Placed in Fifth Pass: sec=25, sub=1, sub_name=Araling Panlipunan, teacher=36, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=25, sub=3, sub_name=English, teacher=15, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=25, sub=6, sub_name=MAPEH, teacher=59, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=31, sub=2, sub_name=Filipino, teacher=4, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=31, sub=7, sub_name=Values Education, teacher=55, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=32, sub=2, sub_name=Filipino, teacher=8, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=32, sub=7, sub_name=Values Education, teacher=54, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=33, sub=2, sub_name=Filipino, teacher=4, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=33, sub=7, sub_name=Values Education, teacher=54, day=Thursday
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+[OBJ23] Placed in Fifth Pass: sec=34, sub=7, sub_name=Values Education, teacher=54, day=Monday
+[OBJ23] Placed in Fifth Pass: sec=33, sub=5, sub_name=Math, teacher=19, day=Tuesday
+[OBJ23] Placed in Fifth Pass: sec=33, sub=5, sub_name=Math, teacher=19, day=Wednesday
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+[OBJ23] Placed in Fifth Pass: sec=34, sub=1, sub_name=Araling Panlipunan, teacher=41, day=Wednesday
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+[OBJ23] Placed in Fifth Pass: sec=34, sub=1, sub_name=Araling Panlipunan, teacher=37, day=Friday
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Tuesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Wednesday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Thursday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Friday: is_special_day=True, spec_enabled=True, spec_days=['Friday']
+DEBUG: After eligibility filtering for section 'J34' on Monday: is_special_day=False, spec_enabled=True, spec_days=['Friday']
+[OBJ23] Placed in Fifth Pass: sec=34, sub=5, sub_name=Math, teacher=24, day=Monday
+DEBUG: Fifth pass recovered 99 sessions. best_solution len = 1240
+DEBUG: 24 sessions remain unresolvable after fifth pass.
+DEBUG FINAL LEN: 1240
+Total in best_solution: 1240
+[EVIDENCE] sec=26, sub=7, day=Monday, teacher=56, name=Values Education
+[EVIDENCE] sec=26, sub=7, day=Wednesday, teacher=56, name=Values Education
+[EVIDENCE] sec=26, sub=7, day=Friday, teacher=56, name=Values Education
+[MIXING CONFIRMED] sec=7, sub=7 -> teachers={51, 55}
+[MIXING CONFIRMED] sec=7, sub=1 -> teachers={41, 34}
+[MIXING CONFIRMED] sec=7, sub=2 -> teachers={1, 5}
+[MIXING CONFIRMED] sec=7, sub=6 -> teachers={57, 61}
+[MIXING CONFIRMED] sec=7, sub=5 -> teachers={16, 20}
+[MIXING CONFIRMED] sec=8, sub=7 -> teachers={51, 55}
+[MIXING CONFIRMED] sec=8, sub=4 -> teachers={25, 29}
+[MIXING CONFIRMED] sec=9, sub=2 -> teachers={1, 5}
+[MIXING CONFIRMED] sec=10, sub=3 -> teachers={9, 14}
+[MIXING CONFIRMED] sec=31, sub=7 -> teachers={54, 55}
+[MIXING CONFIRMED] sec=32, sub=2 -> teachers={8, 4}
+[MIXING CONFIRMED] sec=33, sub=2 -> teachers={8, 4}
+[MIXING CONFIRMED] sec=33, sub=7 -> teachers={54, 55}
+[MIXING CONFIRMED] sec=34, sub=5 -> teachers={24, 23}
+[MIXING CONFIRMED] sec=16, sub=2 -> teachers={2, 6}
+[MIXING CONFIRMED] sec=16, sub=3 -> teachers={10, 15}
+[MIXING CONFIRMED] sec=17, sub=2 -> teachers={2, 6}
+[MIXING CONFIRMED] sec=18, sub=6 -> teachers={58, 62}
+[MIXING CONFIRMED] sec=18, sub=2 -> teachers={2, 6}
+[MIXING CONFIRMED] sec=19, sub=2 -> teachers={2, 6}
+[MIXING CONFIRMED] sec=19, sub=4 -> teachers={26, 30}
+[MIXING CONFIRMED] sec=25, sub=3 -> teachers={11, 15}
+[MIXING CONFIRMED] sec=25, sub=7 -> teachers={56, 53}
+[MIXING CONFIRMED] sec=25, sub=4 -> teachers={27, 31}
+[MIXING CONFIRMED] sec=8, sub=2 -> teachers={1, 5}
+[MIXING CONFIRMED] sec=9, sub=4 -> teachers={25, 29}
+[MIXING CONFIRMED] sec=34, sub=1 -> teachers={41, 37}
+[MIXING CONFIRMED] sec=17, sub=6 -> teachers={58, 62}
+[MIXING CONFIRMED] sec=17, sub=7 -> teachers={56, 52}
+[MIXING CONFIRMED] sec=18, sub=5 -> teachers={17, 21}
+[MIXING CONFIRMED] sec=19, sub=7 -> teachers={56, 52}
+[MIXING CONFIRMED] sec=6, sub=1 -> teachers={41, 34}
+[MIXING CONFIRMED] sec=6, sub=3 -> teachers={9, 14}
+[MIXING CONFIRMED] sec=27, sub=6 -> teachers={64, 60}

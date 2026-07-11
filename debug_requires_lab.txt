@@ -1,0 +1,904 @@
+EDIT_SUBJECT id=1
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'name', 'department', 'duration_mins', 'meetings_per_week', 'grade_level', 'requires_lab']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'track_select']
+EDIT_SUBJECT id=22
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'meetings_per_week', 'grade_level', 'track_select']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'lab_room', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'lab_room', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'lab_room', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=35
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'lab_room', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=35
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'meetings_per_week', 'grade_level', 'track_select']
+EDIT_SUBJECT id=28
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'lab_room', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=28
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'lab_room', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=18
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'data_version', 'department', 'category', 'name', 'duration_mins', 'lecture_sessions', 'lab_sessions', 'lab_room', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=18
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=18
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=18
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=28
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=18
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=28
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=18
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=28
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select']
+EDIT_SUBJECT id=16
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=16
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=16
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=16
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=16
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=16
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=21
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=18
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=28
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=20
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=35
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=34
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=29
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=30
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=35
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=34
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=16
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=29
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=30
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=8
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'requires_lab']
+EDIT_SUBJECT id=8
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'category', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id']
+EDIT_SUBJECT id=2
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=1
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=2
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=1
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=3
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=9
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=37
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=32
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=33
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=6
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=8
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=7
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=9
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=6
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=8
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=7
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=6
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=8
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=7
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=6
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=8
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=7
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level']
+EDIT_SUBJECT id=46
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=9
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=37
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=32
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=33
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=9
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=41
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'name', 'department', 'grade_level', 'duration_mins']
+EDIT_SUBJECT id=51
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'name', 'department', 'grade_level', 'duration_mins']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=37
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=32
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=33
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=49
+  Raw val: 'yes'
+  Evaluated bool: True
+  Form keys: ['name', 'department', 'requires_lab', 'lab_room_id', 'duration_mins', 'grade_level']
+EDIT_SUBJECT id=50
+  Raw val: 'yes'
+  Evaluated bool: True
+  Form keys: ['name', 'department', 'requires_lab', 'lab_room_id', 'duration_mins', 'grade_level', 'meetings_per_week']
+EDIT_SUBJECT id=1
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=3
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=2
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=9
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=6
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=5
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=4
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=8
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=7
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=9
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=37
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=32
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=33
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=43
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=43
+  Raw val: None
+  Evaluated bool: False
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'grade_level']
+EDIT_SUBJECT id=11
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=10
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=9
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'requires_lab', 'is_tle_specialization']
+EDIT_SUBJECT id=38
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=22
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=37
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=19
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=32
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']
+EDIT_SUBJECT id=33
+  Raw val: '1'
+  Evaluated bool: True
+  Form keys: ['id', 'department', 'name', 'duration_mins', 'meetings_per_week', 'lecture_sessions', 'lab_sessions', 'lab_room_id', 'grade_level', 'track_select', 'requires_lab']

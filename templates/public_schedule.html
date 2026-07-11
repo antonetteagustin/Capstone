@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+
+{% block head %}
+{% endblock %}
+
+{% block login_content %}
+<div style="min-height: 100vh; background: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.05) 0px, transparent 50%); padding: 2rem; display: flex; justify-content: center;">
+    <div style="max-width: 1000px; width: 100%;">
+        
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem;">
+            <div>
+                <h1 style="font-size: 2.25rem; font-weight: 800; color: var(--text-main);">Class Schedules</h1>
+                <p style="color: var(--text-muted); font-size: 1rem;">Select a section to view its current timetable.</p>
+            </div>
+            
+            <div style="background: white; padding: 0.5rem 1rem; border-radius: 12px; border: 1px solid var(--border); box-shadow: var(--shadow-sm); display: flex; align-items: center; gap: 0.75rem;">
+                <div style="width: 10px; height: 10px; border-radius: 50%; background: {{ '#10b981' if active_run else '#ef4444' }};"></div>
+                <span style="font-size: 0.875rem; font-weight: 600; color: var(--text-main);">
+                    {{ 'Schedule Live' if active_run else 'No Active Schedule' }}
+                </span>
+            </div>
+        </div>
+
+        <div class="card" style="margin-bottom: 2rem;">
+            <form method="GET" action="{{ url_for('public_schedule') }}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+                <div style="flex: 1; min-width: 250px;">
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Search & Select Section</label>
+                    <div style="position: relative;">
+                        <!-- Visible input for typing and autocomplete -->
+                        <input type="text" id="sectionSearchInput" list="sectionList" placeholder="Type to search for a section..." autocomplete="off" style="width: 100%; padding: 0.75rem 1rem; padding-left: 2.75rem; border: 1px solid var(--border); border-radius: 12px; font-size: 1rem; font-family: inherit; background: var(--bg-main);">
+                        <i data-lucide="search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted);"></i>
+                    </div>
+                    
+                    <!-- Datalist for autocomplete suggestions -->
+                    <datalist id="sectionList">
+                        {% for s in sections %}
+                            <option data-id="{{ s.id }}" value="{{ s.name }} (Grade {{ s.grade_level }}) - {{ s.department }}"></option>
+                        {% endfor %}
+                    </datalist>
+                    
+                    <!-- Hidden input to submit the actual section ID -->
+                    <input type="hidden" name="section_id" id="hiddenSectionId" value="{{ section.id if section else '' }}">
+                </div>
+            </form>
+            
+            <form method="GET" action="{{ url_for('public_schedule') }}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; margin-top: 1rem;">
+                <div style="flex: 1; min-width: 250px;">
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Search & Select Classroom</label>
+                    <div style="position: relative;">
+                        <!-- Visible input for typing and autocomplete -->
+                        <input type="text" id="classroomSearchInput" list="classroomList" placeholder="Type to search for a classroom..." autocomplete="off" style="width: 100%; padding: 0.75rem 1rem; padding-left: 2.75rem; border: 1px solid var(--border); border-radius: 12px; font-size: 1rem; font-family: inherit; background: var(--bg-main);">
+                        <i data-lucide="search" style="position: absolute; left: 14px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--text-muted);"></i>
+                    </div>
+                    
+                    <!-- Datalist for autocomplete suggestions -->
+                    <datalist id="classroomList">
+                        {% for c in classrooms %}
+                            <option data-id="{{ c.id }}" value="{{ c.name }} - {{ c.building }}"></option>
+                        {% endfor %}
+                    </datalist>
+                    
+                    <!-- Hidden input to submit the actual classroom ID -->
+                    <input type="hidden" name="classroom_id" id="hiddenClassroomId" value="{{ classroom.id if classroom else '' }}">
+                </div>
+            </form>
+        </div>
+
+        {% if section and grid_data %}
+            <div class="card" style="animation: slideUp 0.4s ease-out;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem;">
+                    <div>
+                        <div style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem; background: var(--primary-light); color: var(--primary); border-radius: 9999px; font-size: 0.75rem; font-weight: 700; margin-bottom: 1rem;">
+                            {{ section.department }}
+                        </div>
+                        <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">Grade {{ section.grade_level }} - {{ section.name }}</h2>
+                        <div style="display: flex; gap: 1.5rem; color: var(--text-muted); font-size: 0.9375rem;">
+                            <span style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="user" style="width: 16px;"></i> Adviser: <strong style="color: var(--text-main);">{{ section.adviser.name if section.adviser else '--' }}</strong></span>
+                            {% if section.department == 'SHS' %}
+                            <span style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="book-marked" style="width: 16px;"></i> Track: <strong style="color: var(--text-main);">{{ section.track or '--' }}</strong></span>
+                            {% endif %}
+                            {% if section.shift %}
+                            <span style="display: flex; align-items: center; gap: 0.5rem;"><i data-lucide="clock" style="width: 16px;"></i> Shift: <strong style="color: var(--text-main);">{{ section.shift }}</strong></span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem;">
+                        <a href="{{ url_for('export_image', view_type='section', id=section.id) }}" target="_blank" class="export-btn export-btn-image">
+                            <i data-lucide="image" style="width: 16px;"></i> Image
+                        </a>
+                        <a href="{{ url_for('export_pdf', view_type='section', id=section.id) }}" target="_blank" class="export-btn export-btn-pdf">
+                            <i data-lucide="file-text" style="width: 16px;"></i> PDF
+                        </a>
+                    </div>
+                </div>
+
+                {% with color_type='section' %}
+                    {% include "_timetable_grid.html" %}
+                {% endwith %}
+            </div>
+        {% elif classroom and grid_data %}
+            <div class="card" style="animation: slideUp 0.4s ease-out;">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem;">
+                    <div>
+                        <div style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.25rem 0.75rem; background: var(--primary-light); color: var(--primary); border-radius: 9999px; font-size: 0.75rem; font-weight: 700; margin-bottom: 1rem;">
+                            {{ classroom.building }}
+                        </div>
+                        <h2 style="font-size: 2rem; margin-bottom: 0.5rem;">{{ classroom.name }}</h2>
+                        
+                        <!-- Assigned Sections Display -->
+                        <div style="font-size: 0.9rem; font-weight: 500; color: var(--text-muted); margin-bottom: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center;">
+                            <i data-lucide="users" style="width: 16px;"></i> 
+                            {% if classroom.building == 'JHS' %}
+                                {% if grid_data.am_sections or grid_data.pm_sections %}
+                                    {% if grid_data.am_sections %}AM: <strong style="color: var(--text-main);">{{ grid_data.am_sections | map(attribute='name') | join(' • ') }}</strong>{% endif %}
+                                    {% if grid_data.am_sections and grid_data.pm_sections %} <span style="color: #cbd5e1;">|</span> {% endif %}
+                                    {% if grid_data.pm_sections %}PM: <strong style="color: var(--text-main);">{{ grid_data.pm_sections | map(attribute='name') | join(' • ') }}</strong>{% endif %}
+                                {% else %}
+                                    Unassigned
+                                {% endif %}
+                            {% else %}
+                                {% if grid_data.assigned_sections %}
+                                    <strong style="color: var(--text-main);">{{ grid_data.assigned_sections | map(attribute='name') | join(' • ') }}</strong>
+                                {% else %}
+                                    Unassigned
+                                {% endif %}
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div style="display: flex; gap: 0.5rem;">
+                        <a href="{{ url_for('export_image', view_type='classroom', id=classroom.id) }}" target="_blank" class="export-btn export-btn-image">
+                            <i data-lucide="image" style="width: 16px;"></i> Image
+                        </a>
+                        <a href="{{ url_for('export_pdf', view_type='classroom', id=classroom.id) }}" target="_blank" class="export-btn export-btn-pdf">
+                            <i data-lucide="file-text" style="width: 16px;"></i> PDF
+                        </a>
+                    </div>
+                </div>
+
+                {% with color_type='classroom' %}
+                    {% include "_timetable_grid.html" %}
+                {% endwith %}
+            </div>
+        {% elif section or classroom %}
+            <div class="card" style="text-align: center; padding: 4rem 2rem;">
+                <i data-lucide="calendar-x" style="width: 48px; height: 48px; color: var(--error); margin-bottom: 1rem; opacity: 0.8;"></i>
+                <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem;">No Schedule Found</h3>
+                <p style="color: var(--text-muted);">There is no active schedule published for {{ section.name if section else classroom.name }} at this time.</p>
+            </div>
+        {% else %}
+            <div style="text-align: center; padding: 4rem 2rem; background: white; border-radius: 20px; border: 1px dashed var(--border);">
+                <i data-lucide="mouse-pointer-click" style="width: 48px; height: 48px; color: var(--primary); margin-bottom: 1rem; opacity: 0.5;"></i>
+                <h3 style="font-size: 1.25rem; margin-bottom: 0.5rem; color: var(--text-main);">Select a Section or Classroom</h3>
+                <p style="color: var(--text-muted);">Choose a section from the dropdown above to view its schedule.</p>
+            </div>
+        {% endif %}
+
+    <!-- Add bottom padding so content isn't hidden behind the fixed button -->
+    <div style="height: 4rem;"></div>
+</div>
+
+<!-- Fixed Bottom Action Bar -->
+<div style="position: fixed; bottom: 2rem; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 50;">
+    <a href="{{ url_for('index') }}" class="btn btn-secondary" style="pointer-events: auto; padding: 0.75rem 2rem; font-size: 0.9375rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 9999px; background: white; border: 1px solid #cbd5e1; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); font-weight: 600; color: var(--text-main); transition: all 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='translateY(0)';">
+        <i data-lucide="arrow-left" style="width: 18px;"></i> Back to Home
+    </a>
+</div>
+
+<style>
+    @keyframes slideUp {
+        from { opacity: 0; transform: translateY(20px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    
+    /* Print styles */
+    @media print {
+        @page { size: landscape; margin: 1cm; }
+        body { background: white !important; }
+        .card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+        form, .btn, a { display: none !important; }
+        /* Make table headers stand out in print */
+        th { background: #f8fafc !important; -webkit-print-color-adjust: exact; }
+    }
+</style>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (typeof lucide !== 'undefined') {
+            lucide.createIcons();
+        }
+        
+        // Datalist Logic
+        const searchInput = document.getElementById('sectionSearchInput');
+        const hiddenId = document.getElementById('hiddenSectionId');
+        
+        if (searchInput && hiddenId) {
+            // Optional: pre-fill the search input if a section is already loaded
+            {% if section %}
+            searchInput.value = "{{ section.name }} (Grade {{ section.grade_level }}) - {{ section.department }}";
+            {% endif %}
+            
+            searchInput.addEventListener('input', function(e) {
+                const val = e.target.value;
+                const listId = e.target.getAttribute('list');
+                const options = document.getElementById(listId).options;
+                
+                let foundId = '';
+                for (let i = 0; i < options.length; i++) {
+                    if (options[i].value === val) {
+                        foundId = options[i].getAttribute('data-id');
+                        break;
+                    }
+                }
+                
+                // If a matching option was clicked/selected, submit form
+                if (foundId) {
+                    hiddenId.value = foundId;
+                    searchInput.closest('form').submit();
+                } else {
+                    hiddenId.value = ''; // Reset if typing unrecognised text
+                }
+            });
+        }
+        
+        const cSearchInput = document.getElementById('classroomSearchInput');
+        const cHiddenId = document.getElementById('hiddenClassroomId');
+        
+        if (cSearchInput && cHiddenId) {
+            {% if classroom %}
+            cSearchInput.value = "{{ classroom.name }} - {{ classroom.building }}";
+            {% endif %}
+            
+            cSearchInput.addEventListener('input', function(e) {
+                const val = e.target.value;
+                const listId = e.target.getAttribute('list');
+                const options = document.getElementById(listId).options;
+                
+                let foundId = '';
+                for (let i = 0; i < options.length; i++) {
+                    if (options[i].value === val) {
+                        foundId = options[i].getAttribute('data-id');
+                        break;
+                    }
+                }
+                
+                if (foundId) {
+                    cHiddenId.value = foundId;
+                    cSearchInput.closest('form').submit();
+                } else {
+                    cHiddenId.value = '';
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}
