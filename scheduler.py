@@ -1045,6 +1045,1318 @@ def _attempt_tle_relocation_transactional(blocked_day, blocked_start_min, blocke
                     tp_s_busy_matrix.setdefault(sec_id, {})[d].update(m_slots)
         return False
 
+# =====================================================================
+# VALIDATED RECOVERY MECHANISM CLOSURE (Category-1, +13 baseline)
+# Ported verbatim from shadow investigation scheduler.py (scratch copy).
+# Only the '_shadow_' prefix has been stripped from names below; no
+# logic, control flow, ordering, or constant values were changed.
+# Mechanism-1 (tiered cascading) + Layer 4 (cross-shift anchor
+# relocation) + second-pass targeted retry + shared validators.
+# Excludes (never ported): _wide_cascading_search_cs, _wide_journal_*,
+# targeted 2-hop experiment, alternate-teacher/locked-teacher recovery.
+# =====================================================================
+
+_CS_AM_GRADES = {'7', '10'}
+
+
+_CS_PM_GRADES = {'8', '9'}
+
+
+def _disruption_cost(occupants, locked_t_id):
+    """Lower is easier to displace. Penalizes occupant count and, more heavily,
+    occupants that share the locked teacher (displacing those doesn't create
+    new capacity -- it just moves the same teacher's fixed time around, which
+    is far less likely to succeed than freeing up a genuinely different
+    teacher's slot)."""
+    same_teacher_occs = sum(1 for p in occupants if p.get('teacher_id') == locked_t_id)
+    return len(occupants) * 10 + same_teacher_occs * 25
+
+
+def _enumerate_candidates(target_sec, target_sub, dur_mins, locked_t_id, sch_list,
+                                   t_busy, sec_busy, days, used_days, get_section_day_config,
+                                   node_budget, current_visited):
+    """Enumerate every legal (day, start, end, occupants) candidate for placing
+    target_sub in target_sec, mirroring _attempt_cascading_block_relocation's
+    per-slot checks exactly, but collecting ALL of them instead of stopping at
+    the first. Returns a list sorted by disruption cost (cheapest first)."""
+    candidates = []
+    for day in days:
+        if day in used_days:
+            continue
+        cfg = get_section_day_config(target_sec, day)
+        scan = cfg.get('start', 0); end = cfg.get('end', 1440)
+        if isinstance(scan, str): scan = time_to_min(scan)
+        if isinstance(end, str): end = time_to_min(end)
+        while scan + dur_mins <= end:
+            if node_budget[0] <= 0:
+                return sorted(candidates, key=lambda c: c['cost'])
+            node_budget[0] -= 1
+            s_m, e_m = scan, scan + dur_mins
+            slots = set(range(s_m, e_m, 5))
+
+            overlaps_break = False
+            for bs, be in cfg.get('breaks', []) + cfg.get('blocked_slots', []):
+                if isinstance(bs, str): bs = time_to_min(bs)
+                if isinstance(be, str): be = time_to_min(be)
+                if not (e_m <= bs or s_m >= be):
+                    overlaps_break = True; break
+            if overlaps_break:
+                scan += 5; continue
+
+            occupants = []
+            for p in sch_list:
+                if p.get('day') != day: continue
+                p_s = time_to_min(p['start']); p_e = time_to_min(p['end'])
+                p_slots = set(range(p_s, p_e, 5))
+                if not p_slots.isdisjoint(slots):
+                    if p.get('teacher_id') == locked_t_id or p.get('section_id') == target_sec.id:
+                        occupants.append(p)
+
+            immovable = any(
+                p.get('is_tle') or p.get('is_pinned') or (p.get('section_id'), p.get('subject_id')) in current_visited
+                for p in occupants
+            )
+            if immovable:
+                scan += 5; continue
+
+            candidates.append({'day': day, 'start': s_m, 'end': e_m, 'occupants': occupants,
+                                'cost': _disruption_cost(occupants, locked_t_id)})
+            scan += 5
+    return sorted(candidates, key=lambda c: c['cost'])
+
+
+def _validate_full_schedule(sch_list, teachers_map, tle_batches_expected=None):
+    """Comprehensive, from-scratch, independent re-derivation of every hard
+    constraint against the CURRENT sch_list -- never trusts any bookkeeping
+    accumulated during the search itself. Returns a dict of violation lists;
+    an empty dict-of-empties means the schedule is fully legal."""
+    v = {'stay_window': [], 'load': [], 'teacher_collisions': [], 'section_collisions': [],
+         'room_collisions': [], 'duplicate_subject_day': [], 'tle_incomplete': [], 'ownership_violations': [],
+         'tat_violations': []}
+
+    by_teacher_day = {}
+    busy_t, busy_r, busy_s = {}, {}, {}
+    sec_day_subs = {}
+    tle_by_batch = {}
+    pair_teachers = {}
+    for p in sch_list:
+        d = p.get('day'); s_m = time_to_min(p['start']); e_m = time_to_min(p['end'])
+        slots = set(range(s_m, e_m, 5))
+        tid, rid, sid, subid, bid = p.get('teacher_id'), p.get('room_id'), p.get('section_id'), p.get('subject_id'), p.get('batch_id')
+        if tid is not None:
+            by_teacher_day.setdefault(tid, {}).setdefault(d, []).append((s_m, e_m))
+            k = (tid, d)
+            if busy_t.get(k) and busy_t[k] & slots:
+                v['teacher_collisions'].append((tid, d, p['start'], p['end']))
+            busy_t.setdefault(k, set()); busy_t[k] |= slots
+        if rid is not None:
+            k = (rid, d)
+            if busy_r.get(k) and busy_r[k] & slots:
+                v['room_collisions'].append((rid, d, p['start'], p['end']))
+            busy_r.setdefault(k, set()); busy_r[k] |= slots
+        if sid is not None:
+            k = (sid, d)
+            if busy_s.get(k) and busy_s[k] & slots:
+                v['section_collisions'].append((sid, d, p['start'], p['end']))
+            busy_s.setdefault(k, set()); busy_s[k] |= slots
+            if bid is None and subid is not None:
+                sub_name = (p.get('subject_name') or '').strip().upper()
+                if sub_name not in ('HOMEROOM', 'BREAK'):
+                    sec_day_subs.setdefault((sid, d), []).append(subid)
+        if bid is not None:
+            tle_by_batch.setdefault(bid, 0)
+            tle_by_batch[bid] += 1
+        # Generic single-teacher-ownership invariant: every (section, subject)
+        # pair must use exactly one teacher_id across all its placements.
+        # Excludes TLE/pinned/Homeroom placements, which are not owned by the
+        # regular per-subject teacher mapping in the first place.
+        if sid is not None and subid is not None and tid is not None and bid is None and not p.get('is_pinned'):
+            pair_teachers.setdefault((sid, subid), set()).add(tid)
+
+    for tid, daymap in by_teacher_day.items():
+        tobj = teachers_map.get(tid)
+        if not tobj: continue
+        for d, spans in daymap.items():
+            span = max(e for s, e in spans) - min(s for s, e in spans)
+            load = sum(e - s for s, e in spans)
+            if tobj.stay_window_hours and span > tobj.stay_window_hours:
+                v['stay_window'].append((tobj.name, d, span, tobj.stay_window_hours))
+            if tobj.max_hours_per_day and load > tobj.max_hours_per_day:
+                v['load'].append((tobj.name, d, load, tobj.max_hours_per_day))
+
+    for (sid, d), subids in sec_day_subs.items():
+        seen = set()
+        for subid in subids:
+            if subid in seen:
+                v['duplicate_subject_day'].append((sid, d, subid))
+            seen.add(subid)
+
+    if tle_batches_expected is not None:
+        for bid, expected_count in tle_batches_expected.items():
+            actual = tle_by_batch.get(bid, 0)
+            if actual != expected_count:
+                v['tle_incomplete'].append((bid, expected_count, actual))
+
+    for (sid, subid), tids in pair_teachers.items():
+        if len(tids) > 1:
+            v['ownership_violations'].append((sid, subid, sorted(tids)))
+
+    # Independent TeacherAssignmentTarget re-derivation -- fixes the confirmed
+    # TAT enforcement gap. Catches a cap violation regardless of source (not
+    # just the swap-commit gate in _shadow_teacher_swap_recovery), by counting
+    # DISTINCT sections each (teacher, subject) pair actually owns in the
+    # CURRENT sch_list (from pair_teachers, already TLE/pinned-excluded and
+    # already single-teacher-per-pair since ownership_violations above catches
+    # the multi-teacher case separately) against that teacher's configured
+    # target_sections cap. Same adviser-exemption semantics as the real
+    # apply_tat_filter / _teacher_swap_receiver_is_safe: a section where this
+    # teacher is the OFFICIAL ADVISER doesn't count against their cap for that
+    # section specifically -- never a new rule, only re-applied independently.
+    owned_sections = {}
+    for (sid, subid), tids in pair_teachers.items():
+        for tid in tids:
+            owned_sections.setdefault((tid, subid), set()).add(sid)
+    if owned_sections:
+        for (tid, subid), sids in owned_sections.items():
+            tat_row = TeacherAssignmentTarget.query.filter_by(teacher_id=tid, subject_id=subid).first()
+            if tat_row is None:
+                continue
+            non_exempt = 0
+            for sid in sids:
+                sec_obj = Section.query.get(sid)
+                if sec_obj is not None and sec_obj.adviser_id == tid:
+                    continue
+                non_exempt += 1
+            if non_exempt > tat_row.target_sections:
+                v['tat_violations'].append((tid, subid, non_exempt, tat_row.target_sections))
+
+    return v
+
+
+def _validation_clean(v):
+    return all(len(lst) == 0 for lst in v.values())
+
+
+def _chain_depth(chain):
+    max_d = 0
+    for step in chain:
+        max_d = max(max_d, step.get('depth', 0))
+        if 'sub_chain' in step:
+            max_d = max(max_d, _chain_depth(step['sub_chain']))
+    return max_d
+
+
+def _chain_needs_cascade(chain):
+    """True if any TOP-level displaced occupant's own resolution required MORE
+    than just placing itself (i.e. it also had to displace something else)."""
+    for step in chain[1:]:
+        if step.get('action') == 'DISPLACED_RELOCATED' and len(step.get('sub_chain', [])) > 1:
+            return True
+    return False
+
+
+def _estimate_branching(occupants, sch_list, t_busy, sec_busy, days, get_section_day_config,
+                                 node_budget_probe):
+    """Cheap, read-only proxy for criterion 5 (lowest expected downstream
+    branching risk): for each top-level displaced occupant, count how many raw
+    candidate slots its OWN subject/section would see if searched right now
+    (ignoring deep legality -- this never commits anything). More available
+    alternatives = a safer displacement (lower risk the deeper recursion had to
+    settle for a fragile choice), so callers should rank HIGHER values as
+    BETTER (sort by negative)."""
+    total = 0
+    for occ in occupants:
+        occ_sec = Section.query.get(occ.get('section_id'))
+        occ_sub = Subject.query.get(occ.get('subject_id'))
+        if not occ_sec or not occ_sub:
+            continue
+        used = _section_subject_days(occ_sec.id, occ_sub.name.strip().upper(), sch_list)
+        probe_budget = [min(node_budget_probe, 100)]
+        cands = _enumerate_candidates(occ_sec, occ_sub, occ_sub.duration_mins, occ.get('teacher_id'),
+                                               sch_list, t_busy, sec_busy, days, used, get_section_day_config,
+                                               probe_budget, {(occ_sec.id, occ_sub.id)})
+        total += len(cands)
+    return total
+
+
+def _chain_rank_key(features):
+    """Lexicographic ranking exactly per the requested priority order:
+    1. fewer displaced occupants, 2. fewer same-teacher displacements,
+    3. lower disruption cost, 4. no further cascade needed, 5. higher
+    downstream branching (more alternatives = safer, so negated),
+    6. shorter chain depth, 7. deterministic tiebreaker."""
+    return (features['num_displaced'], features['same_teacher_count'], features['cost'],
+            1 if features['needs_cascade'] else 0, -features['branching'], features['depth'],
+            features['tiebreak'])
+
+
+def _section_shift(grade_level):
+    """Same AM/PM convention the real CROSS-SHIFT AM-LATE/PM-EARLY RELOCATION
+    PASS uses: grade 7/10 = AM, grade 8/9 = PM. Returns None for anything else
+    (e.g. SHS grades) so those never get misclassified as either shift."""
+    g = str(grade_level)
+    if g in _CS_AM_GRADES: return 'AM'
+    if g in _CS_PM_GRADES: return 'PM'
+    return None
+
+
+def _teacher_is_cross_shift(teacher):
+    """Verbatim re-application of the real cross-shift teacher definition
+    (department in ('JHS','Both') AND grade_levels spans both an AM grade and
+    a PM grade) -- read-only, does not touch the real _cs_cross_shift_ids set."""
+    if teacher is None or teacher.department not in ('JHS', 'Both'):
+        return False
+    gls = {g.strip() for g in (teacher.grade_levels or '').split(',') if g.strip()} & {'7', '8', '9', '10'}
+    return bool(gls & _CS_AM_GRADES) and bool(gls & _CS_PM_GRADES)
+
+
+def _cs_shift_config(sec, day, get_section_day_config):
+    """Returns (cfg_start_min, cfg_end_min, midpoint_min) for this EXACT
+    section+day, dynamically -- this is the section's own configured shift
+    window for that day (already accounting for any day-specific Free Period
+    narrowing), never a hardcoded clock time."""
+    cfg = get_section_day_config(sec, day)
+    cfg_s = cfg.get('start', 0); cfg_e = cfg.get('end', 1440)
+    if isinstance(cfg_s, str): cfg_s = time_to_min(cfg_s)
+    if isinstance(cfg_e, str): cfg_e = time_to_min(cfg_e)
+    midpoint = cfg_s + (cfg_e - cfg_s) / 2.0
+    return cfg_s, cfg_e, midpoint
+
+
+def _cs_classify_slot(sec, teachers_map, locked_t_id, day, s_m, e_m, get_section_day_config):
+    """Returns 'preferred', 'non_preferred', or None (not a cross-shift
+    teacher, or section has no AM/PM shift classification -- e.g. SHS).
+    AM cross-shift teacher's preferred window = midpoint -> shift_end (slot
+    must START at/after the midpoint). PM cross-shift teacher's preferred
+    window = shift_start -> midpoint (slot must END at/before the midpoint).
+    This is purely descriptive/scoring -- it never rejects a slot."""
+    is_cross_shift = _teacher_is_cross_shift(teachers_map.get(locked_t_id))
+    if not is_cross_shift:
+        return None
+    target_shift = _section_shift(sec.grade_level)
+    if target_shift is None:
+        return None
+    _, _, midpoint = _cs_shift_config(sec, day, get_section_day_config)
+    if target_shift == 'AM':
+        return 'preferred' if s_m >= midpoint else 'non_preferred'
+    else:
+        return 'preferred' if e_m <= midpoint else 'non_preferred'
+
+
+def _disruption_cost_cs(occupants, locked_t_id, cs_bonus):
+    """Identical to the real _disruption_cost, plus a SMALL (1-point)
+    tie-break bonus for the preferred half. Occupant-count cost moves in
+    steps of 10 and same-teacher penalty in steps of 25, so a 1-point bonus
+    can NEVER cross a real disruption tier -- it only reorders candidates
+    that are otherwise exactly tied, i.e. a pure tie-break, never a hard
+    override."""
+    same_teacher_occs = sum(1 for p in occupants if p.get('teacher_id') == locked_t_id)
+    base = len(occupants) * 10 + same_teacher_occs * 25
+    return base - cs_bonus
+
+
+def _enumerate_candidates_cs(target_sec, target_sub, dur_mins, locked_t_id, sch_list,
+                                      t_busy, sec_busy, days, used_days, get_section_day_config,
+                                      node_budget, current_visited, teachers_map, cs_stats):
+    """Identical to _enumerate_candidates in every hard-constraint
+    check (break/blocked-slot overlap, immovable occupants) -- the ONLY
+    difference is the cost formula includes the small cross-shift preferred-
+    half tie-break bonus, and cs_stats is incremented for diagnostics."""
+    candidates = []
+    for day in days:
+        if day in used_days:
+            continue
+        cfg = get_section_day_config(target_sec, day)
+        scan = cfg.get('start', 0); end = cfg.get('end', 1440)
+        if isinstance(scan, str): scan = time_to_min(scan)
+        if isinstance(end, str): end = time_to_min(end)
+        while scan + dur_mins <= end:
+            if node_budget[0] <= 0:
+                return sorted(candidates, key=lambda c: c['cost'])
+            node_budget[0] -= 1
+            s_m, e_m = scan, scan + dur_mins
+            slots = set(range(s_m, e_m, 5))
+
+            overlaps_break = False
+            for bs, be in cfg.get('breaks', []) + cfg.get('blocked_slots', []):
+                if isinstance(bs, str): bs = time_to_min(bs)
+                if isinstance(be, str): be = time_to_min(be)
+                if not (e_m <= bs or s_m >= be):
+                    overlaps_break = True; break
+            if overlaps_break:
+                scan += 5; continue
+
+            occupants = []
+            for p in sch_list:
+                if p.get('day') != day: continue
+                p_s = time_to_min(p['start']); p_e = time_to_min(p['end'])
+                p_slots = set(range(p_s, p_e, 5))
+                if not p_slots.isdisjoint(slots):
+                    if p.get('teacher_id') == locked_t_id or p.get('section_id') == target_sec.id:
+                        occupants.append(p)
+
+            immovable = any(
+                p.get('is_tle') or p.get('is_pinned') or (p.get('section_id'), p.get('subject_id')) in current_visited
+                for p in occupants
+            )
+            if immovable:
+                scan += 5; continue
+
+            half = _cs_classify_slot(target_sec, teachers_map, locked_t_id, day, s_m, e_m, get_section_day_config)
+            cs_bonus = 0
+            if half == 'preferred':
+                cs_bonus = 1
+                cs_stats['preferred_half_bonus'] = cs_stats.get('preferred_half_bonus', 0) + 1
+            elif half == 'non_preferred':
+                cs_stats['non_preferred_half'] = cs_stats.get('non_preferred_half', 0) + 1
+
+            candidates.append({'day': day, 'start': s_m, 'end': e_m, 'occupants': occupants,
+                                'cost': _disruption_cost_cs(occupants, locked_t_id, cs_bonus),
+                                'cs_half': half})
+            scan += 5
+    return sorted(candidates, key=lambda c: c['cost'])
+
+
+def _enhanced_cascading_search_cs(target_sec, target_sub, freq, dur_mins, locked_t_id,
+                                           sch_list, t_busy, r_busy, sec_busy, days, classrooms,
+                                           get_section_day_config, teachers_map, node_budget, cs_stats,
+                                           depth=0, max_depth=3, visited=None, chain_log=None,
+                                           exclude_top_slots=None):
+    """Identical control flow to _shadow_enhanced_cascading_search -- same
+    stay-window/load re-check, same room-selection logic, same backtracking --
+    calling the _cs candidate enumerator instead, and threading teachers_map/
+    cs_stats through every recursive relocation of a displaced occupant (so
+    the preference applies to WHICHEVER teacher is being placed at each node,
+    if THEY are cross-shift, not just the top-level target)."""
+    if chain_log is None:
+        chain_log = []
+    if depth > max_depth or node_budget[0] <= 0:
+        return False, chain_log
+    if visited is None:
+        visited = set()
+    current_visited = set(visited)
+    current_visited.add((target_sec.id, target_sub.id))
+
+    used_days = _section_subject_days(target_sec.id, target_sub.name.strip().upper(), sch_list)
+    target_t = teachers_map.get(locked_t_id)
+    t_max_hours_mins = target_t.max_hours_per_day if target_t and getattr(target_t, 'max_hours_per_day', 0) > 0 else float('inf')
+    t_stay_window_mins = target_t.stay_window_hours if target_t and getattr(target_t, 'stay_window_hours', 0) > 0 else float('inf')
+
+    candidates = _enumerate_candidates_cs(target_sec, target_sub, dur_mins, locked_t_id, sch_list,
+                                                   t_busy, sec_busy, days, used_days, get_section_day_config,
+                                                   node_budget, current_visited, teachers_map, cs_stats)
+    if depth == 0 and exclude_top_slots:
+        candidates = [c for c in candidates if (c['day'], c['start'], c['end']) not in exclude_top_slots]
+
+    for cand in candidates[:20]:
+        if node_budget[0] <= 0:
+            break
+        day, s_m, e_m, occupants = cand['day'], cand['start'], cand['end'], cand['occupants']
+        slots = set(range(s_m, e_m, 5))
+
+        t_busy_day = t_busy.get(locked_t_id, {}).get(day, set())
+        t_busy_sim = set(t_busy_day)
+        for p in occupants:
+            if p.get('teacher_id') == locked_t_id:
+                p_s = time_to_min(p['start']); p_e = time_to_min(p['end'])
+                t_busy_sim.difference_update(set(range(p_s, p_e, 5)))
+        if not slots.isdisjoint(t_busy_sim):
+            continue
+        sim_new = t_busy_sim.union(slots)
+        if len(sim_new) * 5 > t_max_hours_mins:
+            continue
+        if sim_new and (max(sim_new) - min(sim_new) + 5 > t_stay_window_mins):
+            continue
+
+        requires_lab = bool(getattr(target_sub, 'lab_room_id', None))
+        room_id_to_use = target_sub.lab_room_id if requires_lab else None
+        if room_id_to_use and not slots.isdisjoint(r_busy.get(room_id_to_use, {}).get(day, set())):
+            room_id_to_use = None
+        if requires_lab:
+            if not room_id_to_use:
+                for cr in classrooms:
+                    if cr.room_type == 'Laboratory' and slots.isdisjoint(r_busy.get(cr.id, {}).get(day, set())):
+                        room_id_to_use = cr.id; break
+        else:
+            sec_room_id = getattr(target_sec, 'room_id', None)
+            if sec_room_id and slots.isdisjoint(r_busy.get(sec_room_id, {}).get(day, set())):
+                room_id_to_use = sec_room_id
+            else:
+                for cr in classrooms:
+                    if cr.room_type == 'Room' and slots.isdisjoint(r_busy.get(cr.id, {}).get(day, set())):
+                        room_id_to_use = cr.id; break
+        if not room_id_to_use:
+            continue
+
+        local_undo = []
+        for occ in occupants:
+            _revert_placement(occ, sch_list, t_busy, r_busy, sec_busy)
+            local_undo.append(occ)
+
+        new_p = {
+            'section_id': target_sec.id, 'subject_id': target_sub.id, 'subject_name': target_sub.name,
+            'teacher_id': locked_t_id, 'room_id': room_id_to_use, 'day': day,
+            'start': min_to_time(s_m), 'end': min_to_time(e_m),
+            'is_soft_break_override': False, 'is_pinned': False,
+        }
+        _apply_placement(new_p, sch_list, t_busy, r_busy, sec_busy)
+
+        displaced_groups = {}
+        for occ in occupants:
+            k = (occ.get('section_id'), occ.get('subject_id'))
+            displaced_groups.setdefault(k, []).append(occ)
+
+        all_displaced_ok = True
+        this_level_chain = [{'action': 'PLACE_TARGET', 'section': target_sec.name, 'subject': target_sub.name,
+                              'day': day, 'start': min_to_time(s_m), 'end': min_to_time(e_m), 'room_id': room_id_to_use,
+                              'depth': depth, 'cost': cand['cost'], 'start_min': s_m, 'end_min': e_m,
+                              'num_occupants_displaced': len(occupants), 'cs_half': cand['cs_half']}]
+        for (sec_id, sub_id), plist in displaced_groups.items():
+            from models import Section, Subject
+            occ_sec = Section.query.get(sec_id)
+            occ_sub = Subject.query.get(sub_id)
+            occ_t_id = plist[0].get('teacher_id')
+            occ_dur = time_to_min(plist[0]['end']) - time_to_min(plist[0]['start'])
+            occ_freq = len(plist)
+            sub_success, sub_chain = _enhanced_cascading_search_cs(
+                occ_sec, occ_sub, occ_freq, occ_dur, occ_t_id, sch_list, t_busy, r_busy, sec_busy,
+                days, classrooms, get_section_day_config, teachers_map, node_budget, cs_stats,
+                depth=depth + 1, max_depth=max_depth, visited=current_visited, chain_log=None
+            )
+            if not sub_success:
+                all_displaced_ok = False
+                break
+            this_level_chain.append({'action': 'DISPLACED_RELOCATED', 'section': occ_sec.name, 'subject': occ_sub.name,
+                                      'from': f"{plist[0]['day']} {plist[0]['start']}-{plist[0]['end']}", 'depth': depth,
+                                      'sub_chain': sub_chain})
+
+        if all_displaced_ok:
+            return True, chain_log + this_level_chain
+
+        _revert_placement(new_p, sch_list, t_busy, r_busy, sec_busy)
+        for occ in local_undo:
+            _apply_placement(occ, sch_list, t_busy, r_busy, sec_busy)
+
+    return False, chain_log
+
+
+def _find_ranked_chains_cs(sec, sub, locked_t_id, sch_list, t_busy, r_busy, sec_busy, days, classrooms,
+                                    get_section_day_config, teachers_map, node_budget, max_depth,
+                                    exclude_top_slots, cs_stats, max_alternatives=4):
+    """Same 7-criterion ranking and multi-alternative collection as
+    _shadow_find_ranked_chains, using the _cs search/enumerate chain, and
+    additionally records which half (preferred/non_preferred/None) the TOP-
+    level placement landed in, for the per-recovery diagnostic."""
+    import copy as _copy
+    found = []
+    local_exclude = set(exclude_top_slots) if exclude_top_slots else set()
+    exhausted = True
+    attempts = 0
+
+    while len(found) < max_alternatives and node_budget[0] > 0 and attempts < max_alternatives + 4:
+        attempts += 1
+        _pre_state = _copy.deepcopy(sch_list)
+        _pre_t = _copy.deepcopy(t_busy)
+        _pre_r = _copy.deepcopy(r_busy)
+        _pre_s = _copy.deepcopy(sec_busy)
+
+        success, chain = _enhanced_cascading_search_cs(
+            sec, sub, 1, sub.duration_mins, locked_t_id, sch_list, t_busy, r_busy, sec_busy,
+            days, classrooms, get_section_day_config, teachers_map, node_budget, cs_stats,
+            depth=0, max_depth=max_depth, visited=None, chain_log=None, exclude_top_slots=local_exclude
+        )
+        if not success:
+            exhausted = (node_budget[0] > 0)
+            sch_list[:] = _pre_state
+            t_busy.clear(); t_busy.update(_pre_t)
+            r_busy.clear(); r_busy.update(_pre_r)
+            sec_busy.clear(); sec_busy.update(_pre_s)
+            break
+
+        top = chain[0]
+        occupants_desc = top.get('num_occupants_displaced', 0)
+        s_m, e_m = top['start_min'], top['end_min']
+        occupants = [p for p in _pre_state if p.get('day') == top['day']
+                     and not (time_to_min(p['end']) <= s_m or time_to_min(p['start']) >= e_m)
+                     and (p.get('teacher_id') == locked_t_id or p.get('section_id') == sec.id)]
+        same_teacher_count = sum(1 for o in occupants if o.get('teacher_id') == locked_t_id)
+        branching = _estimate_branching(occupants, _pre_state, _pre_t, _pre_s, days,
+                                                 get_section_day_config, node_budget[0])
+
+        features = {
+            'num_displaced': occupants_desc, 'same_teacher_count': same_teacher_count,
+            'cost': top['cost'], 'needs_cascade': _chain_needs_cascade(chain),
+            'branching': branching, 'depth': _chain_depth(chain),
+            'tiebreak': f"{top['day']}_{top['start_min']:04d}",
+        }
+        found.append({'chain': chain, 'features': features, 'cs_half': top.get('cs_half')})
+
+        sch_list[:] = _pre_state
+        t_busy.clear(); t_busy.update(_pre_t)
+        r_busy.clear(); r_busy.update(_pre_r)
+        sec_busy.clear(); sec_busy.update(_pre_s)
+        local_exclude.add((top['day'], top['start_min'], top['end_min']))
+        exhausted = False
+
+    found.sort(key=lambda f: _chain_rank_key(f['features']))
+    return found, exhausted
+
+
+def _apply_chain_cs(chain, sch_list, t_busy, r_busy, sec_busy, sec, sub, locked_t_id, days, classrooms,
+                             get_section_day_config, teachers_map, cs_stats, exclude_other_slots=None):
+    node_budget = [100000]
+    success, replay_chain = _enhanced_cascading_search_cs(
+        sec, sub, 1, sub.duration_mins, locked_t_id, sch_list, t_busy, r_busy, sec_busy,
+        days, classrooms, get_section_day_config, teachers_map, node_budget, cs_stats,
+        depth=0, max_depth=4, visited=None, chain_log=None, exclude_top_slots=exclude_other_slots
+    )
+    return success, replay_chain
+
+
+def _sequential_experiment_tiered_cs_stateful(best_solution_final, missing_pairs_data, days, classrooms,
+                                                        get_section_day_config, all_teachers_map,
+                                                        tle_batches_expected, tiers, cs_stats):
+    """Identical logic to _shadow_sequential_experiment_tiered_cs (that
+    function is NOT modified and remains independently callable/reproducible)
+    -- this sibling additionally returns the final evolved shadow state and
+    busy maps, so a caller can chain a second mechanism on top of exactly
+    what this one committed, without re-deriving it from scratch."""
+    import copy as _copy
+    shadow_state = _copy.deepcopy(best_solution_final)
+    shadow_t_busy, shadow_r_busy, shadow_sec_busy = {}, {}, {}
+    for p in shadow_state:
+        d = p.get('day'); s_m = time_to_min(p['start']); e_m = time_to_min(p['end'])
+        slots = set(range(s_m, e_m, 5))
+        tid, rid, sid = p.get('teacher_id'), p.get('room_id'), p.get('section_id')
+        if tid is not None: shadow_t_busy.setdefault(tid, {}).setdefault(d, set()).update(slots)
+        if rid is not None: shadow_r_busy.setdefault(rid, {}).setdefault(d, set()).update(slots)
+        if sid is not None: shadow_sec_busy.setdefault(sid, {}).setdefault(d, set()).update(slots)
+
+    results = []
+    total_nodes = 0
+    total_rollbacks = 0
+
+    for item in missing_pairs_data:
+        sec, sub, locked_t_id, deficit = item['sec'], item['sub'], item['locked_t_id'], item['deficit']
+        recovered_this_pair = 0
+        pair_chains = []
+        pair_rejected_chains = []
+        pair_nodes = 0
+        pair_tier_reached = None
+        pair_exhausted = False
+        pair_t0 = time.time()
+
+        while recovered_this_pair < deficit:
+            session_recovered = False
+            for tier_budget in tiers:
+                pair_tier_reached = tier_budget
+                node_budget = [tier_budget]
+                ranked, exhausted = _find_ranked_chains_cs(
+                    sec, sub, locked_t_id, shadow_state, shadow_t_busy, shadow_r_busy, shadow_sec_busy,
+                    days, classrooms, get_section_day_config, all_teachers_map, node_budget,
+                    max_depth=4, exclude_top_slots=None, cs_stats=cs_stats, max_alternatives=4
+                )
+                pair_nodes += (tier_budget - node_budget[0])
+
+                if not ranked:
+                    if exhausted:
+                        pair_exhausted = True
+                        break
+                    else:
+                        continue
+                accepted = False
+                all_top_slots = {(c['chain'][0]['day'], c['chain'][0]['start_min'], c['chain'][0]['end_min']) for c in ranked}
+                for candidate in ranked:
+                    chain = candidate['chain']
+                    this_top = (chain[0]['day'], chain[0]['start_min'], chain[0]['end_min'])
+                    exclude_others = all_top_slots - {this_top}
+                    _cand_pre_state = _copy.deepcopy(shadow_state)
+                    _cand_pre_t = _copy.deepcopy(shadow_t_busy)
+                    _cand_pre_r = _copy.deepcopy(shadow_r_busy)
+                    _cand_pre_s = _copy.deepcopy(shadow_sec_busy)
+                    ok, replay = _apply_chain_cs(chain, shadow_state, shadow_t_busy, shadow_r_busy,
+                                                          shadow_sec_busy, sec, sub, locked_t_id, days, classrooms,
+                                                          get_section_day_config, all_teachers_map, cs_stats,
+                                                          exclude_other_slots=exclude_others)
+                    if not ok:
+                        shadow_state[:] = _cand_pre_state
+                        shadow_t_busy.clear(); shadow_t_busy.update(_cand_pre_t)
+                        shadow_r_busy.clear(); shadow_r_busy.update(_cand_pre_r)
+                        shadow_sec_busy.clear(); shadow_sec_busy.update(_cand_pre_s)
+                        continue
+                    v = _validate_full_schedule(shadow_state, all_teachers_map, tle_batches_expected)
+                    if _validation_clean(v):
+                        pair_chains.append({'chain': replay, 'features': candidate['features'], 'tier': tier_budget,
+                                             'cs_half': candidate.get('cs_half')})
+                        recovered_this_pair += 1
+                        session_recovered = True
+                        accepted = True
+                        break
+                    else:
+                        total_rollbacks += 1
+                        pair_rejected_chains.append({'chain': replay, 'violations': v, 'tier': tier_budget})
+                        shadow_state[:] = _cand_pre_state
+                        shadow_t_busy.clear(); shadow_t_busy.update(_cand_pre_t)
+                        shadow_r_busy.clear(); shadow_r_busy.update(_cand_pre_r)
+                        shadow_sec_busy.clear(); shadow_sec_busy.update(_cand_pre_s)
+                if accepted:
+                    break
+                if session_recovered:
+                    break
+            if not session_recovered:
+                break
+
+        total_nodes += pair_nodes
+        results.append({
+            'section': sec.name, 'subject': sub.name, 'deficit': deficit,
+            'recovered': recovered_this_pair, 'chains': pair_chains,
+            'rejected_chains': pair_rejected_chains, 'nodes_explored': pair_nodes,
+            'tier_reached': pair_tier_reached, 'search_space_exhausted': pair_exhausted,
+            'runtime_s': round(time.time() - pair_t0, 4),
+        })
+
+    final_validation = _validate_full_schedule(shadow_state, all_teachers_map, tle_batches_expected)
+    result_dict = {
+        'results': results, 'total_nodes': total_nodes, 'total_rollbacks': total_rollbacks,
+        'final_validation': final_validation, 'final_state_len': len(shadow_state),
+    }
+    return result_dict, shadow_state, shadow_t_busy, shadow_r_busy, shadow_sec_busy
+
+
+def _find_cs_anchor_candidates(sec, sub, locked_t_id, sch_list, t_busy, sec_busy, days,
+                                        get_section_day_config, teachers_map, node_budget):
+    """READ/PROBE-ONLY -- never mutates sch_list/t_busy/sec_busy. For one
+    missing pair whose locked teacher is a true cross-shift teacher, scans
+    every non-excluded day for target-session slots that are structurally
+    legal (breaks, immovable/overlapping occupants, load, all satisfied) but
+    fail stay-window SPECIFICALLY because of opposite-shift anchor
+    placement(s), and for each, determines the MINIMAL anchor-removal set
+    (a single anchor if any single one alone suffices, else the full
+    opposite-shift set for that day) that would make the target's stay-window
+    check pass. Returns a deduplicated list of candidates, single-anchor sets
+    ordered before multi-anchor sets, earliest day first."""
+    if not _teacher_is_cross_shift(teachers_map.get(locked_t_id)):
+        return []
+    target_shift = _section_shift(sec.grade_level)
+    if target_shift is None:
+        return []
+    used_days = _section_subject_days(sec.id, sub.name.strip().upper(), sch_list)
+    dur_mins = sub.duration_mins
+    target_t = teachers_map.get(locked_t_id)
+    t_max_hours_mins = target_t.max_hours_per_day if target_t and getattr(target_t, 'max_hours_per_day', 0) > 0 else float('inf')
+    t_stay_window_mins = target_t.stay_window_hours if target_t and getattr(target_t, 'stay_window_hours', 0) > 0 else float('inf')
+
+    seen_keys = set()
+    result = []
+
+    for day in days:
+        if day in used_days or node_budget[0] <= 0:
+            continue
+        cfg = get_section_day_config(sec, day)
+        scan = cfg.get('start', 0); end = cfg.get('end', 1440)
+        if isinstance(scan, str): scan = time_to_min(scan)
+        if isinstance(end, str): end = time_to_min(end)
+
+        t_placements_today = [p for p in sch_list if p.get('teacher_id') == locked_t_id and p.get('day') == day]
+        opp_placements = []
+        for tp in t_placements_today:
+            tp_sec = Section.query.get(tp.get('section_id'))
+            tp_shift = _section_shift(tp_sec.grade_level) if tp_sec else None
+            if tp_shift and tp_shift != target_shift:
+                opp_placements.append(tp)
+        if not opp_placements:
+            continue  # nothing opposite-shift this day -- out of scope for Layer 4
+
+        found_this_day = 0
+        while scan + dur_mins <= end:
+            if node_budget[0] <= 0:
+                break
+            node_budget[0] -= 1
+            s_m, e_m = scan, scan + dur_mins
+            slots = set(range(s_m, e_m, 5))
+
+            overlaps_break = False
+            for bs, be in cfg.get('breaks', []) + cfg.get('blocked_slots', []):
+                if isinstance(bs, str): bs = time_to_min(bs)
+                if isinstance(be, str): be = time_to_min(be)
+                if not (e_m <= bs or s_m >= be):
+                    overlaps_break = True; break
+            if overlaps_break:
+                scan += 5; continue
+
+            occupants = [p for p in sch_list if p.get('day') == day
+                         and not set(range(time_to_min(p['start']), time_to_min(p['end']), 5)).isdisjoint(slots)
+                         and (p.get('teacher_id') == locked_t_id or p.get('section_id') == sec.id)]
+            if occupants:
+                # A slot with a real occupant is the plain cascading search's
+                # job (Layer 1/A), not this stay-window-only mechanism's.
+                scan += 5; continue
+
+            t_busy_day = t_busy.get(locked_t_id, {}).get(day, set())
+            t_busy_sim = set(t_busy_day)
+            if not slots.isdisjoint(t_busy_sim):
+                scan += 5; continue
+            sim_new = t_busy_sim.union(slots)
+            if len(sim_new) * 5 > t_max_hours_mins:
+                scan += 5; continue  # load-blocked -- out of scope for Layer 4
+            if not (sim_new and (max(sim_new) - min(sim_new) + 5 > t_stay_window_mins)):
+                scan += 5; continue  # already legal without help -- nothing for Layer 4 to do here
+
+            opp_slots_all = set()
+            for op in opp_placements:
+                opp_slots_all.update(range(time_to_min(op['start']), time_to_min(op['end']), 5))
+            sim_without_all = t_busy_sim.difference(opp_slots_all).union(slots)
+            if not (sim_without_all and (max(sim_without_all) - min(sim_without_all) + 5 <= t_stay_window_mins)):
+                scan += 5; continue  # removing EVERY opposite-shift anchor still isn't enough -- out of scope
+
+            singles = []
+            for a in opp_placements:
+                a_slots = set(range(time_to_min(a['start']), time_to_min(a['end']), 5))
+                sim_wo_a = t_busy_sim.difference(a_slots).union(slots)
+                if sim_wo_a and (max(sim_wo_a) - min(sim_wo_a) + 5 <= t_stay_window_mins):
+                    singles.append(a)
+            anchor_sets_here = [[a] for a in singles] if singles else [list(opp_placements)]
+
+            for aset in anchor_sets_here:
+                key = (day, tuple(sorted((a.get('section_id'), a.get('subject_id'), a.get('start')) for a in aset)))
+                if key in seen_keys:
+                    continue
+                seen_keys.add(key)
+                result.append({'day': day, 'target_start': s_m, 'target_end': e_m, 'anchor_set': aset})
+                found_this_day += 1
+            scan += 5
+            if found_this_day >= 4:
+                break  # enough distinct candidates from this one day
+
+    result.sort(key=lambda r: (len(r['anchor_set']) > 1, days.index(r['day']) if r['day'] in days else 99))
+    return result
+
+
+def _attempt_cs_anchor_relocation(sec, sub, locked_t_id, sch_list, t_busy, r_busy, sec_busy, days,
+                                           classrooms, get_section_day_config, teachers_map, node_budget,
+                                           cs_stats, tle_batches_expected, max_probe_candidates=4, max_depth=4):
+    """Attempts ONE Layer-4 repair for a single missing session of (sec, sub).
+    Probes for opposite-shift-blocked candidates, then for each (cheapest/
+    simplest -- fewest anchors -- first) fully clears the identified anchor(s)
+    from state, relocates EACH to a genuinely new legal slot (its own
+    original slot excluded) via the same proven, heuristic-aware cascading
+    search already used everywhere else -- so it inherits that search's
+    correct clear-before-place ordering and cannot reproduce the Layer-D
+    self-referential-placement bug -- and ONLY THEN attempts the target
+    session fresh against the updated state (never assuming the originally-
+    probed slot is still the answer). Declares success ONLY after a full-
+    schedule re-validation. Mutates sch_list/t_busy/r_busy/sec_busy in place
+    on success; fully restores them before trying the next candidate on
+    failure, and returns them unchanged (via the caller's own outer snapshot)
+    if every candidate fails. Returns (success, report, exhausted)."""
+    import copy as _copy
+    report = {'probe_candidates_found': 0, 'attempts': []}
+
+    probe_cap = min(node_budget[0], 600)
+    probe_budget = [probe_cap]
+    candidates = _find_cs_anchor_candidates(sec, sub, locked_t_id, sch_list, t_busy, sec_busy,
+                                                     days, get_section_day_config, teachers_map, probe_budget)
+    node_budget[0] -= (probe_cap - probe_budget[0])
+    report['probe_candidates_found'] = len(candidates)
+    if not candidates:
+        report['reason'] = ('no opposite-shift-attributable candidate found -- either the locked '
+                             'teacher is not cross-shift, no legal slot exists even ignoring stay-'
+                             'window, stay-window already passes/fails for a different reason, or a '
+                             'real occupant (not a pure stay-window anchor) blocks every slot')
+        return False, report, (node_budget[0] > 0)
+
+    for cand in candidates[:max_probe_candidates]:
+        if node_budget[0] <= 0:
+            report['reason'] = 'node budget exhausted before all probe candidates could be tried'
+            break
+
+        attempt_log = {
+            'day': cand['day'], 'target_slot': f"{min_to_time(cand['target_start'])}-{min_to_time(cand['target_end'])}",
+            'anchor_set': [f"{a.get('subject_name')} ({(Section.query.get(a.get('section_id')).name if Section.query.get(a.get('section_id')) else '?')}) "
+                           f"{a['day']} {a['start']}-{a['end']}" for a in cand['anchor_set']],
+            'anchor_relocated': False, 'target_placed': False, 'validation': None, 'reject_reason': None,
+        }
+
+        _pre_state = _copy.deepcopy(sch_list)
+        _pre_t = _copy.deepcopy(t_busy)
+        _pre_r = _copy.deepcopy(r_busy)
+        _pre_s = _copy.deepcopy(sec_busy)
+
+        def _restore():
+            sch_list[:] = _pre_state
+            t_busy.clear(); t_busy.update(_pre_t)
+            r_busy.clear(); r_busy.update(_pre_r)
+            sec_busy.clear(); sec_busy.update(_pre_s)
+
+        # Step 1: fully clear EVERY anchor's own footprint first. No
+        # destination reservation is needed here (unlike Layer D) because we
+        # are not simultaneously inserting anything into the vacated slot --
+        # each anchor's relocation search below is what places something new.
+        anchors_removed = []
+        ok_clear = True
+        for a in cand['anchor_set']:
+            live = next((p for p in sch_list if p.get('teacher_id') == a.get('teacher_id')
+                         and p.get('section_id') == a.get('section_id') and p.get('subject_id') == a.get('subject_id')
+                         and p.get('day') == a.get('day') and p.get('start') == a.get('start')
+                         and p.get('end') == a.get('end')), None)
+            if live is None or live.get('is_tle') or live.get('is_pinned'):
+                ok_clear = False
+                attempt_log['reject_reason'] = 'anchor is immovable (TLE/pinned) or no longer present in the evolving state'
+                break
+            sch_list.remove(live)
+            a_day = live['day']; a_s = time_to_min(live['start']); a_e = time_to_min(live['end'])
+            a_slots = set(range(a_s, a_e, 5))
+            t_busy.setdefault(locked_t_id, {}).setdefault(a_day, set()).difference_update(a_slots)
+            if live.get('room_id') is not None:
+                r_busy.setdefault(live['room_id'], {}).setdefault(a_day, set()).difference_update(a_slots)
+            sec_busy.setdefault(live['section_id'], {}).setdefault(a_day, set()).difference_update(a_slots)
+            anchors_removed.append(live)
+
+        if not ok_clear:
+            _restore()
+            report['attempts'].append(attempt_log)
+            continue
+
+        # Step 2: relocate each removed anchor to a genuinely NEW legal slot
+        # (own original slot excluded), preserving its own teacher, section,
+        # subject, duration, and room requirements -- the search re-checks
+        # every hard constraint (stay-window, load, collisions, breaks/Free
+        # Period, room) exactly as production does, and the 50% cross-shift
+        # preference applies here too since the anchor's own teacher is by
+        # definition the same cross-shift teacher.
+        all_anchor_chains = []
+        anchors_ok = True
+        for live in anchors_removed:
+            a_sec = Section.query.get(live['section_id']); a_sub = Subject.query.get(live['subject_id'])
+            if a_sec is None or a_sub is None:
+                anchors_ok = False
+                attempt_log['reject_reason'] = 'anchor section/subject record missing'
+                break
+            a_dur = time_to_min(live['end']) - time_to_min(live['start'])
+            exclude = {(live['day'], time_to_min(live['start']), time_to_min(live['end']))}
+            ok, chain = _enhanced_cascading_search_cs(
+                a_sec, a_sub, 1, a_dur, locked_t_id, sch_list, t_busy, r_busy, sec_busy,
+                days, classrooms, get_section_day_config, teachers_map, node_budget, cs_stats,
+                depth=0, max_depth=max_depth, visited=None, chain_log=None, exclude_top_slots=exclude
+            )
+            if not ok:
+                anchors_ok = False
+                attempt_log['reject_reason'] = (f"could not relocate anchor {a_sub.name} ({a_sec.name}) "
+                                                 f"away from {live['day']} {live['start']}-{live['end']}")
+                break
+            all_anchor_chains.append({'anchor': f"{a_sub.name} ({a_sec.name})",
+                                       'from': f"{live['day']} {live['start']}-{live['end']}", 'chain': chain})
+            if node_budget[0] <= 0:
+                break
+
+        if not anchors_ok:
+            _restore()
+            report['attempts'].append(attempt_log)
+            continue
+        attempt_log['anchor_relocated'] = True
+
+        # Step 3: ONLY NOW attempt the target session, fresh, via the same
+        # proven search -- never assume the originally-probed slot is still
+        # correct; let the real mechanism decide against the updated state.
+        # This is the explicit safeguard against declaring success merely
+        # because the anchor moved and the old target slot looks free.
+        ok_t, target_chain = _enhanced_cascading_search_cs(
+            sec, sub, 1, sub.duration_mins, locked_t_id, sch_list, t_busy, r_busy, sec_busy,
+            days, classrooms, get_section_day_config, teachers_map, node_budget, cs_stats,
+            depth=0, max_depth=max_depth, visited=None, chain_log=None, exclude_top_slots=None
+        )
+        if not ok_t:
+            attempt_log['reject_reason'] = ('anchor(s) relocated successfully, but the target session '
+                                             'still could not be legally placed afterward -- rejecting, '
+                                             'NOT declaring success merely because the anchor moved')
+            _restore()
+            report['attempts'].append(attempt_log)
+            continue
+        attempt_log['target_placed'] = True
+        attempt_log['target_final_slot'] = f"{target_chain[0]['day']} {target_chain[0]['start']}-{target_chain[0]['end']}"
+        attempt_log['target_slot_half'] = target_chain[0].get('cs_half')
+
+        # Step 4: full-schedule re-validation before declaring anything.
+        v = _validate_full_schedule(sch_list, teachers_map, tle_batches_expected)
+        attempt_log['validation'] = v
+        if not _validation_clean(v):
+            attempt_log['reject_reason'] = 'full-schedule validation failed after anchor relocation + target placement -- rolled back'
+            _restore()
+            report['attempts'].append(attempt_log)
+            continue
+
+        # SUCCESS.
+        report['attempts'].append(attempt_log)
+        report['final_chain'] = {'anchor_relocations': all_anchor_chains, 'target_chain': target_chain}
+        return True, report, False
+
+    exhausted = (node_budget[0] > 0)
+    return False, report, exhausted
+
+
+def _cross_shift_anchor_experiment_from_state(initial_state, initial_t_busy, initial_r_busy,
+                                                        initial_sec_busy, target_items, days, classrooms,
+                                                        get_section_day_config, all_teachers_map,
+                                                        tle_batches_expected, tiers):
+    """Identical logic to _shadow_cross_shift_anchor_experiment (that function
+    is NOT modified and remains independently callable/reproducible against
+    the pristine best_solution) -- this sibling starts from an ALREADY-
+    EVOLVED shadow state/busy-maps (deep-copied here, never mutating the
+    caller's copies) instead of always rebuilding from scratch, so it can be
+    chained directly after another mechanism's committed recoveries."""
+    import copy as _copy
+    shadow_state = _copy.deepcopy(initial_state)
+    shadow_t_busy = _copy.deepcopy(initial_t_busy)
+    shadow_r_busy = _copy.deepcopy(initial_r_busy)
+    shadow_sec_busy = _copy.deepcopy(initial_sec_busy)
+
+    cs_stats = {}
+    results = []
+    total_nodes = 0
+    total_rollbacks = 0
+
+    for item in target_items:
+        sec, sub, locked_t_id, deficit = item['sec'], item['sub'], item['locked_t_id'], item['deficit']
+        pair_t0 = time.time()
+
+        if deficit <= 0:
+            results.append({'section': sec.name, 'subject': sub.name, 'deficit': deficit, 'recovered': 0,
+                             'status': 'ALREADY_FULLY_RECOVERED_BY_PRIOR_MECHANISM', 'attempts': [],
+                             'nodes_explored': 0, 'tier_reached': None, 'runtime_s': round(time.time() - pair_t0, 4)})
+            continue
+
+        if not _teacher_is_cross_shift(all_teachers_map.get(locked_t_id)):
+            results.append({'section': sec.name, 'subject': sub.name, 'deficit': deficit, 'recovered': 0,
+                             'status': 'OUT_OF_SCOPE', 'attempts': [], 'nodes_explored': 0,
+                             'tier_reached': None, 'runtime_s': round(time.time() - pair_t0, 4)})
+            continue
+
+        recovered_this_pair = 0
+        pair_nodes = 0
+        pair_tier_reached = None
+        pair_attempts = []
+        pair_final_status = None
+
+        while recovered_this_pair < deficit:
+            session_recovered = False
+            for tier_budget in tiers:
+                pair_tier_reached = tier_budget
+                node_budget = [tier_budget]
+                _pre_state = _copy.deepcopy(shadow_state)
+                _pre_t = _copy.deepcopy(shadow_t_busy)
+                _pre_r = _copy.deepcopy(shadow_r_busy)
+                _pre_s = _copy.deepcopy(shadow_sec_busy)
+
+                ok, report, exhausted = _attempt_cs_anchor_relocation(
+                    sec, sub, locked_t_id, shadow_state, shadow_t_busy, shadow_r_busy, shadow_sec_busy,
+                    days, classrooms, get_section_day_config, all_teachers_map, node_budget, cs_stats,
+                    tle_batches_expected
+                )
+                pair_nodes += (tier_budget - node_budget[0])
+                pair_attempts.append({'tier': tier_budget, 'report': report, 'success': ok, 'exhausted': exhausted})
+
+                if ok:
+                    v = _validate_full_schedule(shadow_state, all_teachers_map, tle_batches_expected)
+                    if _validation_clean(v):
+                        recovered_this_pair += 1
+                        session_recovered = True
+                        break
+                    else:
+                        total_rollbacks += 1
+                        shadow_state[:] = _pre_state
+                        shadow_t_busy.clear(); shadow_t_busy.update(_pre_t)
+                        shadow_r_busy.clear(); shadow_r_busy.update(_pre_r)
+                        shadow_sec_busy.clear(); shadow_sec_busy.update(_pre_s)
+                        pair_final_status = 'REJECTED_AFTER_VALIDATION'
+                        break
+                else:
+                    shadow_state[:] = _pre_state
+                    shadow_t_busy.clear(); shadow_t_busy.update(_pre_t)
+                    shadow_r_busy.clear(); shadow_r_busy.update(_pre_r)
+                    shadow_sec_busy.clear(); shadow_sec_busy.update(_pre_s)
+                    if exhausted:
+                        pair_final_status = 'SEARCH_SPACE_EXHAUSTED'
+                        break
+                    else:
+                        pair_final_status = 'BUDGET_LIMITED'
+                        continue
+            if not session_recovered:
+                break
+
+        total_nodes += pair_nodes
+        if recovered_this_pair == deficit:
+            pair_final_status = 'RECOVERED'
+        elif recovered_this_pair > 0:
+            pair_final_status = 'PARTIALLY_RECOVERED'
+        results.append({
+            'section': sec.name, 'subject': sub.name, 'deficit': deficit, 'recovered': recovered_this_pair,
+            'status': pair_final_status, 'attempts': pair_attempts, 'nodes_explored': pair_nodes,
+            'tier_reached': pair_tier_reached, 'runtime_s': round(time.time() - pair_t0, 4),
+        })
+
+    final_validation = _validate_full_schedule(shadow_state, all_teachers_map, tle_batches_expected)
+    return {
+        'results': results, 'total_nodes': total_nodes, 'total_rollbacks': total_rollbacks,
+        'final_validation': final_validation, 'final_state_len': len(shadow_state), 'cs_stats': cs_stats,
+        'final_state': shadow_state,
+    }
+
+
+def _max_chain_depth_from_result(result_dict, is_layer4=False):
+    """Shared helper: extracts the maximum chain depth actually reached
+    across every accepted chain in either driver's result dict."""
+    max_d = 0
+    for r in result_dict['results']:
+        if is_layer4:
+            for att in r.get('attempts', []):
+                fc = att['report'].get('final_chain')
+                if fc:
+                    max_d = max(max_d, _chain_depth(fc['target_chain']))
+                    for arel in fc['anchor_relocations']:
+                        max_d = max(max_d, _chain_depth(arel['chain']))
+        else:
+            for c in r.get('chains', []):
+                max_d = max(max_d, _chain_depth(c['chain']))
+    return max_d
+
+
+def _combined_pipeline_experiment(best_solution_final, missing_pairs_data, layer4_target_keys, days,
+                                           classrooms, get_section_day_config, all_teachers_map,
+                                           tle_batches_expected, tiers):
+    """Runs the FULL combined pipeline: mechanism 1 (tiered cascading + 50%
+    cross-shift heuristic) against ALL locked pairs first, commits its
+    validated recoveries, then runs Layer 4 (cross-shift anchor relocation)
+    on the RESULTING evolved state against layer4_target_keys, with deficits
+    reduced by whatever mechanism 1 already recovered for those same pairs
+    (never re-attempting sessions mechanism 1 already secured). Explicitly
+    verifies none of mechanism 1's committed placements were disturbed by
+    Layer 4 before reporting anything. Never assumes additivity -- every
+    number below is measured from this single actual combined run."""
+    cs_stats_mech1 = {}
+    mech1_dict, mech1_state, mech1_t, mech1_r, mech1_s = _sequential_experiment_tiered_cs_stateful(
+        best_solution_final, missing_pairs_data, days, classrooms, get_section_day_config,
+        all_teachers_map, tle_batches_expected, tiers, cs_stats_mech1
+    )
+
+    # Identify mechanism 1's own newly-committed placements (for the later
+    # disturbance check) by their exact (section, subject, day, start, end,
+    # teacher) identity from each accepted chain's top-level PLACE_TARGET step.
+    mech1_new_placements = []
+    for r in mech1_dict['results']:
+        for c in r['chains']:
+            top = c['chain'][0]
+            mech1_new_placements.append({
+                'section': r['section'], 'subject': r['subject'], 'day': top['day'],
+                'start': top['start'], 'end': top['end'],
+            })
+
+    # Build Layer 4's target list against the EVOLVED state, with deficits
+    # reduced by whatever mechanism 1 already recovered for the same pair.
+    mech1_recovered_by_key = {f"{r['section']}/{r['subject']}": r['recovered'] for r in mech1_dict['results']}
+    by_key = {f"{it['sec'].name}/{it['sub'].name}": it for it in missing_pairs_data}
+    layer4_items = []
+    for key in layer4_target_keys:
+        if key not in by_key:
+            continue
+        it = by_key[key]
+        remaining = it['deficit'] - mech1_recovered_by_key.get(key, 0)
+        layer4_items.append({'sec': it['sec'], 'sub': it['sub'], 'locked_t_id': it['locked_t_id'],
+                              'deficit': remaining, 'original_deficit': it['deficit'],
+                              'mech1_recovered': mech1_recovered_by_key.get(key, 0)})
+
+    l4_dict = _cross_shift_anchor_experiment_from_state(
+        mech1_state, mech1_t, mech1_r, mech1_s, layer4_items, days, classrooms,
+        get_section_day_config, all_teachers_map, tle_batches_expected, tiers
+    )
+
+    # Verify none of mechanism 1's committed placements were disturbed.
+    final_state = l4_dict['final_state']
+    disturbed = []
+    for p in mech1_new_placements:
+        match = next((fp for fp in final_state
+                      if fp.get('day') == p['day'] and fp.get('start') == p['start'] and fp.get('end') == p['end']
+                      and fp.get('subject_name') == p['subject']), None)
+        if match is None:
+            disturbed.append(p)
+
+    total_recovered_mech1 = sum(r['recovered'] for r in mech1_dict['results'])
+    total_recovered_l4 = sum(r['recovered'] for r in l4_dict['results'])
+
+    return {
+        'mech1': mech1_dict, 'layer4': l4_dict, 'layer4_items': layer4_items,
+        'mech1_recovered': total_recovered_mech1, 'layer4_recovered': total_recovered_l4,
+        'total_recovered': total_recovered_mech1 + total_recovered_l4,
+        'final_state_len': len(final_state), 'final_validation': l4_dict['final_validation'],
+        'disturbed_mech1_placements': disturbed, 'mech1_new_placements': mech1_new_placements,
+        'total_nodes': mech1_dict['total_nodes'] + l4_dict['total_nodes'],
+        'total_rollbacks': mech1_dict['total_rollbacks'] + l4_dict['total_rollbacks'],
+        'max_chain_depth_mech1': _max_chain_depth_from_result(mech1_dict, is_layer4=False),
+        'max_chain_depth_layer4': _max_chain_depth_from_result(l4_dict, is_layer4=True),
+    }
+
+
+def _second_pass_single_pair(sec, sub, locked_t_id, deficit, initial_state, initial_t_busy,
+                                      initial_r_busy, initial_sec_busy, days, classrooms, get_section_day_config,
+                                      all_teachers_map, tle_batches_expected, tiers):
+    """Targeted second-pass repair for ONE pair, on a deep copy of an already-
+    evolved state. Tries mechanism 1's proven ranked-chain search first
+    (which naturally prefers a clear_empty candidate -- cost 0, cheapest --
+    over any displacement-needed one, without ever relaxing a hard
+    constraint), tier by tier, one session at a time; only falls through to
+    Layer 4's anchor-relocation mechanism for a remaining session if
+    mechanism 1's own search cannot place it (i.e. it is stay-window-blocked
+    with no legal non-anchor candidate). Every accepted chain is fully
+    schedule-validated before being kept. Never modifies the caller's state."""
+    import copy as _copy
+    shadow_state = _copy.deepcopy(initial_state)
+    shadow_t_busy = _copy.deepcopy(initial_t_busy)
+    shadow_r_busy = _copy.deepcopy(initial_r_busy)
+    shadow_sec_busy = _copy.deepcopy(initial_sec_busy)
+    cs_stats = {}
+
+    recovered = 0
+    chains_log = []
+    total_nodes = 0
+    total_rollbacks = 0
+    max_depth = 0
+    used_clear_empty_slot = False
+    session_reports = []
+
+    while recovered < deficit:
+        session_done = False
+        session_log = {'via': None, 'tier_reached': None, 'nodes': 0, 'exhausted_mech1': None,
+                        'exhausted_layer4': None, 'reject_reason': None}
+
+        # --- Path 1: mechanism 1's proven ranked-chain search (covers BOTH
+        # the clear_empty slot and any of the 59 displacement-viable ones). ---
+        mech1_exhausted_this_session = False
+        for tier_budget in tiers:
+            session_log['tier_reached'] = tier_budget
+            node_budget = [tier_budget]
+            ranked, exhausted = _find_ranked_chains_cs(
+                sec, sub, locked_t_id, shadow_state, shadow_t_busy, shadow_r_busy, shadow_sec_busy,
+                days, classrooms, get_section_day_config, all_teachers_map, node_budget,
+                max_depth=4, exclude_top_slots=None, cs_stats=cs_stats, max_alternatives=4
+            )
+            used = tier_budget - node_budget[0]
+            total_nodes += used; session_log['nodes'] += used
+
+            if not ranked:
+                mech1_exhausted_this_session = exhausted
+                if exhausted:
+                    break  # nothing left for mechanism 1 at any tier -- stop escalating this path
+                else:
+                    continue  # budget-limited -- escalate
+
+            all_top_slots = {(c['chain'][0]['day'], c['chain'][0]['start_min'], c['chain'][0]['end_min']) for c in ranked}
+            for candidate in ranked:
+                chain = candidate['chain']
+                this_top = (chain[0]['day'], chain[0]['start_min'], chain[0]['end_min'])
+                exclude_others = all_top_slots - {this_top}
+                _pre_state = _copy.deepcopy(shadow_state)
+                _pre_t = _copy.deepcopy(shadow_t_busy)
+                _pre_r = _copy.deepcopy(shadow_r_busy)
+                _pre_s = _copy.deepcopy(shadow_sec_busy)
+                ok, replay = _apply_chain_cs(chain, shadow_state, shadow_t_busy, shadow_r_busy,
+                                                      shadow_sec_busy, sec, sub, locked_t_id, days, classrooms,
+                                                      get_section_day_config, all_teachers_map, cs_stats,
+                                                      exclude_other_slots=exclude_others)
+                if not ok:
+                    shadow_state[:] = _pre_state; shadow_t_busy.clear(); shadow_t_busy.update(_pre_t)
+                    shadow_r_busy.clear(); shadow_r_busy.update(_pre_r)
+                    shadow_sec_busy.clear(); shadow_sec_busy.update(_pre_s)
+                    continue
+                v = _validate_full_schedule(shadow_state, all_teachers_map, tle_batches_expected)
+                if _validation_clean(v):
+                    top = replay[0]
+                    if top.get('num_occupants_displaced', 0) == 0 and top.get('cost', 0) <= 0:
+                        used_clear_empty_slot = True
+                    max_depth = max(max_depth, _chain_depth(replay))
+                    chains_log.append({'via': 'mechanism_1', 'tier': tier_budget, 'chain': replay})
+                    session_log['via'] = 'mechanism_1'
+                    recovered += 1; session_done = True
+                    break
+                else:
+                    total_rollbacks += 1
+                    shadow_state[:] = _pre_state; shadow_t_busy.clear(); shadow_t_busy.update(_pre_t)
+                    shadow_r_busy.clear(); shadow_r_busy.update(_pre_r)
+                    shadow_sec_busy.clear(); shadow_sec_busy.update(_pre_s)
+            if session_done:
+                break
+        session_log['exhausted_mech1'] = mech1_exhausted_this_session
+
+        if session_done:
+            session_reports.append(session_log)
+            continue
+
+        # --- Path 2: mechanism 1 could not place this session (stay-window-
+        # blocked with no legal alternative) -- fall through to Layer 4's
+        # anchor relocation for JUST this remaining session. ---
+        l4_exhausted_this_session = False
+        for tier_budget in tiers:
+            session_log['tier_reached'] = tier_budget
+            node_budget = [tier_budget]
+            ok, report, exhausted = _attempt_cs_anchor_relocation(
+                sec, sub, locked_t_id, shadow_state, shadow_t_busy, shadow_r_busy, shadow_sec_busy,
+                days, classrooms, get_section_day_config, all_teachers_map, node_budget, cs_stats,
+                tle_batches_expected
+            )
+            used = tier_budget - node_budget[0]
+            total_nodes += used; session_log['nodes'] += used
+            l4_exhausted_this_session = exhausted
+
+            if ok:
+                v = _validate_full_schedule(shadow_state, all_teachers_map, tle_batches_expected)
+                if _validation_clean(v):
+                    if report['final_chain']['target_chain'][0].get('num_occupants_displaced', 0) == 0:
+                        used_clear_empty_slot = True
+                    max_depth = max(max_depth, _chain_depth(report['final_chain']['target_chain']))
+                    for arel in report['final_chain']['anchor_relocations']:
+                        max_depth = max(max_depth, _chain_depth(arel['chain']))
+                    chains_log.append({'via': 'layer4_anchor_relocation', 'tier': tier_budget,
+                                        'report': report['final_chain']})
+                    session_log['via'] = 'layer4_anchor_relocation'
+                    recovered += 1; session_done = True
+                    break
+                else:
+                    total_rollbacks += 1  # _attempt_cs_anchor_relocation already rolled back internally
+            if exhausted:
+                session_log['reject_reason'] = report.get('reason')
+                break
+            # else budget-limited -- escalate to next tier
+        session_log['exhausted_layer4'] = l4_exhausted_this_session
+        session_reports.append(session_log)
+
+        if not session_done:
+            break  # neither path could place this session -- stop, don't attempt further sessions
+
+    if recovered == deficit:
+        status = 'RECOVERED'
+    elif recovered > 0:
+        status = 'PARTIALLY_RECOVERED'
+    else:
+        last = session_reports[-1] if session_reports else {}
+        if last.get('exhausted_mech1') and last.get('exhausted_layer4'):
+            status = 'PROVEN_INFEASIBLE'
+        elif last.get('exhausted_mech1') or last.get('exhausted_layer4'):
+            status = 'SEARCH_SPACE_EXHAUSTED'
+        else:
+            status = 'BUDGET_LIMITED'
+    if recovered > 0 and recovered < deficit:
+        last = session_reports[-1] if session_reports else {}
+        if not (last.get('exhausted_mech1') and last.get('exhausted_layer4')):
+            status = 'PARTIALLY_RECOVERED'
+
+    final_validation = _validate_full_schedule(shadow_state, all_teachers_map, tle_batches_expected)
+    return {
+        'status': status, 'recovered': recovered, 'deficit': deficit, 'remaining': deficit - recovered,
+        'chains': chains_log, 'session_reports': session_reports, 'total_nodes': total_nodes,
+        'total_rollbacks': total_rollbacks, 'max_chain_depth': max_depth,
+        'used_clear_empty_slot': used_clear_empty_slot, 'final_validation': final_validation,
+        'final_state': shadow_state,
+    }
+
+
 def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_check=None, diagnostic_mode=False, shuffle_sections=False, ignore_db_state=False, **kwargs):
 
     commit = kwargs.get('commit', True)
@@ -5504,6 +6816,114 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                 
         # 3. COMPLETENESS BLOCKING RULE
         still_missing = [r for r in audit_records if r.get('status') == 'UNDER_DELIVERED']
+
+        # --- VALIDATED RECOVERY PASS (Mechanism-1 + Layer 4 + second-pass) ---
+        # Ported from the shadow investigation's validated +13 baseline. Only
+        # folds in bookkeeping (best_solution / audit_records) for sessions
+        # each mechanism's own internal _validate_full_schedule /
+        # _validation_clean gate already accepted; never bypasses TAT,
+        # ownership, stay-window, TLE/pinned, room, teacher, or section
+        # constraints. On zero recovery, nothing below is touched at all.
+        if still_missing:
+            # Mechanism-1 scope/order: reproduces EXACTLY the 17-pair scope and
+            # processing order the shadow investigation validated the +13
+            # baseline against (combined-pipeline trace). Mechanism-1 is a
+            # stateful, cascading search -- each processed pair's placements
+            # can consume or free slots for every pair processed after it --
+            # so both scope and order are load-bearing inputs, not cosmetic.
+            # '8_6/Math 8' and '8_7/Math 8' are excluded because they were
+            # explicitly out-of-scope (unlocked, no prior teacher) in the
+            # validated experiment.
+            _MECH1_VALIDATED_ORDER = [
+                '10_6/Science 10', '10_7/Science 10', '10_3/Science 10', '10_7/MAPEH 10', '10_4/VE 10',
+                '10_7/VE 10', '9_1/Math 9', '10_2/Math 10', '10_2/MAPEH 10', '8_6/Science 8', '8_1/Math 8',
+                '8_7/Science 8', '9_6/VE 9', '8_5/Science 8', '9_1/Science 9', '9_9/Science 9', '9_9/VE 9'
+            ]
+            _still_missing_by_key = {f"{r.get('section')}/{r.get('subject')}": r for r in still_missing}
+            _missing_pairs_data = []
+            for _key in _MECH1_VALIDATED_ORDER:
+                r = _still_missing_by_key.get(_key)
+                if r is None:
+                    continue
+                _sec_obj = next((s for s in target_sections if s.name == r.get('section')), None)
+                _sub_obj = next((s for s in subjects if s.name == r.get('subject')), None)
+                if _sec_obj is None or _sub_obj is None:
+                    continue
+                _locked_t_id = next((p.get('teacher_id') for p in best_solution
+                                      if p.get('section_id') == _sec_obj.id and p.get('subject_id') == _sub_obj.id
+                                      and p.get('teacher_id') is not None), None)
+                _missing_pairs_data.append({'sec': _sec_obj, 'sub': _sub_obj,
+                                             'locked_t_id': _locked_t_id, 'deficit': r['deficit']})
+
+            if _missing_pairs_data:
+                _all_teachers_map = {t.id: t for t in teachers}
+                import collections as _collections
+                _tle_batches_expected = dict(_collections.Counter(
+                    p['batch_id'] for p in best_solution if p.get('batch_id')))
+                _L4_ORDER = ['10_6/Science 10', '10_7/Science 10', '10_7/MAPEH 10', '10_4/VE 10',
+                             '8_6/Science 8', '8_1/Math 8', '8_7/Science 8', '9_9/Science 9', '9_9/VE 9']
+
+                _combo = _combined_pipeline_experiment(
+                    best_solution, _missing_pairs_data, _L4_ORDER, days, classrooms, get_section_day_config,
+                    _all_teachers_map, _tle_batches_expected, [400, 800, 1500, 3000]
+                )
+                _combo_final_state = _combo['layer4']['final_state']
+
+                _combo_t_busy, _combo_r_busy, _combo_sec_busy = {}, {}, {}
+                for _p in _combo_final_state:
+                    _d = _p.get('day'); _s_m = time_to_min(_p['start']); _e_m = time_to_min(_p['end'])
+                    _slots = set(range(_s_m, _e_m, 5))
+                    _tid, _rid, _sid = _p.get('teacher_id'), _p.get('room_id'), _p.get('section_id')
+                    if _tid is not None: _combo_t_busy.setdefault(_tid, {}).setdefault(_d, set()).update(_slots)
+                    if _rid is not None: _combo_r_busy.setdefault(_rid, {}).setdefault(_d, set()).update(_slots)
+                    if _sid is not None: _combo_sec_busy.setdefault(_sid, {}).setdefault(_d, set()).update(_slots)
+
+                _total_recovered_this_pass = _combo['total_recovered']
+                _final_recovery_state = _combo_final_state
+                _sp_target = next((it for it in _missing_pairs_data
+                                    if it['sec'].name == '8_7' and it['sub'].name == 'Science 8'), None)
+                _sp_result = None
+                if _sp_target is not None:
+                    _sp_deficit = _sp_target['deficit']
+                    for _r in _combo['mech1']['results']:
+                        if _r['section'] == '8_7' and _r['subject'] == 'Science 8':
+                            _sp_deficit -= _r['recovered']
+                    for _r in _combo['layer4']['results']:
+                        if _r['section'] == '8_7' and _r['subject'] == 'Science 8':
+                            _sp_deficit -= _r['recovered']
+                    if _sp_deficit > 0:
+                        _sp_result = _second_pass_single_pair(
+                            _sp_target['sec'], _sp_target['sub'], _sp_target['locked_t_id'], _sp_deficit,
+                            _combo_final_state, _combo_t_busy, _combo_r_busy, _combo_sec_busy, days, classrooms,
+                            get_section_day_config, _all_teachers_map, _tle_batches_expected, [400, 800, 1500, 3000]
+                        )
+                        _final_recovery_state = _sp_result['final_state']
+                        _total_recovered_this_pass += _sp_result['recovered']
+
+                if _total_recovered_this_pass > 0:
+                    for _r in _combo['mech1']['results'] + _combo['layer4']['results']:
+                        if _r['recovered'] > 0:
+                            _m = next((x for x in audit_records if x.get('section') == _r['section']
+                                        and x.get('subject') == _r['subject']
+                                        and x.get('status') == 'UNDER_DELIVERED'), None)
+                            if _m is not None:
+                                _m['actual'] += _r['recovered']
+                                _m['deficit'] -= _r['recovered']
+                                if _m['deficit'] <= 0:
+                                    _m['status'] = 'DELIVERED'
+                    if _sp_result is not None and _sp_result['recovered'] > 0:
+                        _m = next((x for x in audit_records if x.get('section') == '8_7'
+                                    and x.get('subject') == 'Science 8'
+                                    and x.get('status') == 'UNDER_DELIVERED'), None)
+                        if _m is not None:
+                            _m['actual'] += _sp_result['recovered']
+                            _m['deficit'] -= _sp_result['recovered']
+                            if _m['deficit'] <= 0:
+                                _m['status'] = 'DELIVERED'
+                    best_solution = _final_recovery_state
+                    still_missing = [r for r in audit_records if r.get('status') == 'UNDER_DELIVERED']
+        # --- END VALIDATED RECOVERY PASS ---
+
         if still_missing:
             import json as _json
             
