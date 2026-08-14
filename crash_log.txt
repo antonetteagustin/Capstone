@@ -4884,3 +4884,581 @@ Traceback (most recent call last):
              ^^^^^^^^^^^^^
 TypeError: argument of type 'NoneType' is not a container or iterable
 --------------------
+
+--- 2026-07-17 20:40:01.386949 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\app.py", line 1516, in admin_teachers
+    teacher_targets_raw = db.session.query(TeacherAssignmentTarget, Subject).join(Subject, TeacherAssignmentTarget.subject_id == Subject.id).all()
+                                           ^^^^^^^^^^^^^^^^^^^^^^^
+NameError: name 'TeacherAssignmentTarget' is not defined
+--------------------
+
+--- 2026-07-17 23:15:18.586690 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\app.py", line 2573, in load_analyzer
+    t_data = get_unified_teacher_load(t.id, active_run.id)
+                                            ^^^^^^^^^^
+NameError: name 'active_run' is not defined. Did you mean: 'active_runs'?
+--------------------
+
+--- 2026-07-17 23:38:44.077318 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\app.py", line 1485, in admin_teachers
+    return render_template('admin_teachers.html',
+                          teachers=teachers,
+    ...<4 lines>...
+                          jhs_standard_weekly_load=jhs_standard_weekly_load,
+                          shs_standard_weekly_load=shs_standard_weekly_load)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\admin_teachers.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\admin_teachers.html", line 275, in block 'content'
+    {% include 'partials/_teacher_row.html' %}
+    ^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\partials\_teacher_row.html", line 102, in top-level template code
+    data-targets="{{ teacher_targets.get(t.id, {}) | tojson | forceescape }}">
+    ~~~~^~~~~
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'teacher_targets' is undefined
+--------------------
+
+--- 2026-07-17 23:43:14.001784 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\app.py", line 1485, in admin_teachers
+    return render_template('admin_teachers.html',
+                          teachers=teachers,
+    ...<4 lines>...
+                          jhs_standard_weekly_load=jhs_standard_weekly_load,
+                          shs_standard_weekly_load=shs_standard_weekly_load)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\admin_teachers.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\admin_teachers.html", line 275, in block 'content'
+    {% include 'partials/_teacher_row.html' %}
+    ^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\templates\partials\_teacher_row.html", line 102, in top-level template code
+    data-targets="{{ teacher_targets.get(t.id, {}) | tojson | forceescape }}">
+    ~~~~^~~~~
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'teacher_targets' is undefined
+--------------------
+
+--- 2026-07-18 08:55:00.094922 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\app.py", line 1494, in admin_teachers
+    teacher_targets[tgt.teacher_id][tgt.subject.name] = tgt.target_sections
+                                    ^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'name'
+--------------------
+
+--- 2026-07-18 08:55:00.120691 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\July 17 sana pls\app.py", line 1494, in admin_teachers
+    teacher_targets[tgt.teacher_id][tgt.subject.name] = tgt.target_sections
+                                    ^^^^^^^^^^^^^^^^
+AttributeError: 'NoneType' object has no attribute 'name'
+--------------------
+
+--- 2026-08-07 16:58:00.435671 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\app.py", line 7762, in generation_diagnostics
+    return render_template('generation_diagnostics.html',
+                           run=run,
+    ...<13 lines>...
+                           teacher_grids=teacher_grids,
+                           room_grids=room_grids)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 193, in block 'content'
+    {% include "_timetable_explorer.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_explorer.html", line 264, in top-level template code
+    {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+    
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_grid.html", line 19, in top-level template code
+    {% for day in grid_data.days %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'str object' has no attribute 'grid'
+--------------------
+
+--- 2026-08-07 16:58:02.268528 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\app.py", line 7762, in generation_diagnostics
+    return render_template('generation_diagnostics.html',
+                           run=run,
+    ...<13 lines>...
+                           teacher_grids=teacher_grids,
+                           room_grids=room_grids)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 193, in block 'content'
+    {% include "_timetable_explorer.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_explorer.html", line 264, in top-level template code
+    {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+    
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_grid.html", line 19, in top-level template code
+    {% for day in grid_data.days %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'str object' has no attribute 'grid'
+--------------------
+
+--- 2026-08-07 17:04:46.643392 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\app.py", line 7762, in generation_diagnostics
+    return render_template('generation_diagnostics.html',
+                           run=run,
+    ...<13 lines>...
+                           teacher_grids=teacher_grids,
+                           room_grids=room_grids)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 193, in block 'content'
+    {% include "_timetable_explorer.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_explorer.html", line 264, in top-level template code
+    {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+    
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_grid.html", line 19, in top-level template code
+    {% for day in grid_data.days %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'str object' has no attribute 'grid'
+--------------------
+
+--- 2026-08-07 17:04:49.642884 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\app.py", line 7762, in generation_diagnostics
+    return render_template('generation_diagnostics.html',
+                           run=run,
+    ...<13 lines>...
+                           teacher_grids=teacher_grids,
+                           room_grids=room_grids)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 193, in block 'content'
+    {% include "_timetable_explorer.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_explorer.html", line 264, in top-level template code
+    {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+    
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_grid.html", line 19, in top-level template code
+    {% for day in grid_data.days %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'str object' has no attribute 'grid'
+--------------------
+
+--- 2026-08-07 17:04:57.577106 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\app.py", line 7762, in generation_diagnostics
+    return render_template('generation_diagnostics.html',
+                           run=run,
+    ...<13 lines>...
+                           teacher_grids=teacher_grids,
+                           room_grids=room_grids)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 193, in block 'content'
+    {% include "_timetable_explorer.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_explorer.html", line 264, in top-level template code
+    {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+    
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_grid.html", line 19, in top-level template code
+    {% for day in grid_data.days %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'str object' has no attribute 'grid'
+--------------------
+
+--- 2026-08-07 17:04:59.271391 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\app.py", line 7762, in generation_diagnostics
+    return render_template('generation_diagnostics.html',
+                           run=run,
+    ...<13 lines>...
+                           teacher_grids=teacher_grids,
+                           room_grids=room_grids)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 150, in render_template
+    return _render(app, template, context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\templating.py", line 131, in _render
+    rv = template.render(context)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 1295, in render
+    self.environment.handle_exception()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 942, in handle_exception
+    raise rewrite_traceback_stack(source=source)
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 1, in top-level template code
+    {% extends "base.html" %}
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\base.html", line 120, in top-level template code
+    {% block content %}{% endblock %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\generation_diagnostics.html", line 193, in block 'content'
+    {% include "_timetable_explorer.html" %}
+    ^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_explorer.html", line 264, in top-level template code
+    {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+    
+  File "C:\Users\82XM011NPH\Downloads\Aug 7\templates\_timetable_grid.html", line 19, in top-level template code
+    {% for day in grid_data.days %}
+    ^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\jinja2\environment.py", line 490, in getattr
+    return getattr(obj, attribute)
+jinja2.exceptions.UndefinedError: 'str object' has no attribute 'grid'
+--------------------
+
+--- 2026-08-11 09:19:34.142735 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 11\app.py", line 7731, in generation_diagnostics
+    if sub.grade_level == s.grade_level and (not sub.track or sub.track == s.track):
+                                                 ^^^^^^^^^
+AttributeError: 'Subject' object has no attribute 'track'. Did you mean: 'tracks'?
+--------------------
+
+--- 2026-08-11 09:19:34.169612 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 11\app.py", line 7731, in generation_diagnostics
+    if sub.grade_level == s.grade_level and (not sub.track or sub.track == s.track):
+                                                 ^^^^^^^^^
+AttributeError: 'Subject' object has no attribute 'track'. Did you mean: 'tracks'?
+--------------------
+
+--- 2026-08-11 09:21:28.216126 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 11\app.py", line 7731, in generation_diagnostics
+    if sub.grade_level == s.grade_level:
+    
+AttributeError: 'Subject' object has no attribute 'track'. Did you mean: 'tracks'?
+--------------------
+
+--- 2026-08-11 09:21:28.251651 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 11\app.py", line 7731, in generation_diagnostics
+    if sub.grade_level == s.grade_level:
+    
+AttributeError: 'Subject' object has no attribute 'track'. Did you mean: 'tracks'?
+--------------------
+
+--- 2026-08-11 09:36:04.014862 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 11\app.py", line 7724, in generation_diagnostics
+    all_subjects = {s.id: s for s in Subject.query.all()}
+                                     ^^^^^^^
+UnboundLocalError: cannot access local variable 'Subject' where it is not associated with a value
+--------------------
+
+--- 2026-08-11 09:36:54.140066 ---
+Traceback (most recent call last):
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 1473, in wsgi_app
+    response = self.full_dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 882, in full_dispatch_request
+    rv = self.handle_user_exception(e)
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 880, in full_dispatch_request
+    rv = self.dispatch_request()
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask\app.py", line 865, in dispatch_request
+    return self.ensure_sync(self.view_functions[rule.endpoint])(**view_args)  # type: ignore[no-any-return]
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\AppData\Local\Programs\Python\Python314\Lib\site-packages\flask_login\utils.py", line 290, in decorated_view
+    return current_app.ensure_sync(func)(*args, **kwargs)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "C:\Users\82XM011NPH\Downloads\Aug 11\app.py", line 7724, in generation_diagnostics
+    all_subjects = {s.id: s for s in Subject.query.all()}
+                                     ^^^^^^^
+UnboundLocalError: cannot access local variable 'Subject' where it is not associated with a value
+--------------------

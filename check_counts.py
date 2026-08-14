@@ -1,12 +1,18 @@
+"""
+Verify row counts across tables.
+"""
+import sys, os
+sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 from app import app
-from models import db, Schedule, ScheduleRun
+from models import Section, Subject, Teacher, TeacherAssignmentTarget, Schedule, db
 
-with app.app_context():
-    run = ScheduleRun.query.filter_by(is_active=True).order_by(ScheduleRun.id.desc()).first()
-    if run:
-        count = Schedule.query.filter_by(run_id=run.id).count()
-        print(f"Run ID: {run.id}")
-        print(f"Conflicts: {run.conflicts}")
-        print(f"Schedule Records: {count}")
-    else:
-        print("No active run found.")
+def run():
+    with app.app_context():
+        print(f"Teachers: {Teacher.query.count()}")
+        print(f"Subjects: {Subject.query.count()}")
+        print(f"Sections: {Section.query.count()}")
+        print(f"Targets: {TeacherAssignmentTarget.query.count()}")
+        print(f"Schedule: {Schedule.query.count()}")
+
+if __name__ == '__main__':
+    run()

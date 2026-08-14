@@ -83,7 +83,7 @@ scheduler_status = {
     'last_result': None,
     'cancel_requested': False
 }
-from models import db, User, Teacher, Classroom, Section, Subject, Setting, Schedule, ScheduleRun, ActivityLog, TeacherGradeLevel, TLEBatch, TLEBatchSection, Track
+from models import db, User, Teacher, Classroom, Section, Subject, Setting, Schedule, ScheduleRun, ActivityLog, TeacherGradeLevel, TLEBatch, TLEBatchSection, Track, TeacherAssignmentTarget
 
 def log_activity(actor_username, role, action, module):
     try:
@@ -1356,6 +1356,85 @@ def update_recovery_email():
     flash("Recovery email updated successfully.", "success")
     return redirect(url_for('admin_change_password'))
 
+def get_teacher_handled_stats(teacher_ids=None):
+    from models import TeacherAssignmentTarget, Schedule, ScheduleRun, Subject, Teacher
+    from sqlalchemy import func
+    
+    target_sums = {}
+    target_query = TeacherAssignmentTarget.query
+    if teacher_ids:
+        target_query = target_query.filter(TeacherAssignmentTarget.teacher_id.in_(teacher_ids))
+    for tgt in target_query.all():
+        if tgt.teacher_id:
+            target_sums[tgt.teacher_id] = target_sums.get(tgt.teacher_id, 0) + (tgt.target_sections or 0)
+            
+    assigned_sums = {}
+    active_runs = get_visible_schedule_runs()
+    if active_runs:
+        run_ids = [r.id for r in active_runs]
+        
+        # Get IDs of configured special subjects (e.g. Homeroom) to exclude them
+        special_subject_ids = []
+        from models import Setting
+        for key in ['jhs_special_extra_subject', 'shs_special_extra_subject']:
+            s_setting = Setting.query.filter_by(key=key).first()
+            if s_setting and s_setting.value.strip():
+                subs = Subject.query.filter(Subject.name.ilike(s_setting.value.strip()), Subject.is_system == True).all()
+                special_subject_ids.extend([s.id for s in subs])
+                
+        results_query = db.session.query(
+            Schedule.teacher_id,
+            Schedule.subject_id,
+            Schedule.section_id
+        ).filter(
+            Schedule.run_id.in_(run_ids),
+            Schedule.section_id.isnot(None),
+            Schedule.subject_id.isnot(None),
+            Schedule.teacher_id.isnot(None)
+        )
+        if special_subject_ids:
+            results_query = results_query.filter(Schedule.subject_id.notin_(special_subject_ids))
+            
+        if teacher_ids:
+            results_query = results_query.filter(Schedule.teacher_id.in_(teacher_ids))
+        results = results_query.distinct().all()
+        
+        for t_id, sub_id, sec_id in results:
+            assigned_sums[t_id] = assigned_sums.get(t_id, 0) + 1
+
+        # TLE Batch assignments: Count distinct (teacher_id, subject_id, batch_id)
+        tle_query = db.session.query(
+            Schedule.teacher_id,
+            Schedule.subject_id,
+            Schedule.batch_id
+        ).filter(
+            Schedule.run_id.in_(run_ids),
+            Schedule.batch_id.isnot(None),
+            Schedule.subject_id.isnot(None),
+            Schedule.teacher_id.isnot(None)
+        )
+        if special_subject_ids:
+            tle_query = tle_query.filter(Schedule.subject_id.notin_(special_subject_ids))
+            
+        if teacher_ids:
+            tle_query = tle_query.filter(Schedule.teacher_id.in_(teacher_ids))
+        tle_results = tle_query.distinct().all()
+        
+        for t_id, sub_id, batch_id in tle_results:
+            assigned_sums[t_id] = assigned_sums.get(t_id, 0) + 1
+            
+    stats = {}
+    if teacher_ids:
+        ids_to_process = teacher_ids
+    else:
+        ids_to_process = [t.id for t in Teacher.query.all()]
+        
+    for t_id in ids_to_process:
+        assigned = assigned_sums.get(t_id, 0)
+        target = target_sums.get(t_id, 0)
+        stats[t_id] = f"{assigned}/{target}"
+    return stats
+
 @app.route('/admin/teachers', methods=['GET', 'POST'])
 @login_required
 def admin_teachers():
@@ -1407,6 +1486,17 @@ def admin_teachers():
                     db.session.add(tgl)
             db.session.commit()
             
+            # Sync TeacherAssignmentTarget
+            for subj_name in request.form.getlist('subjects'):
+                subj_name = subj_name.strip()
+                if not subj_name: continue
+                subj = Subject.query.filter(Subject.name.ilike(subj_name)).first()
+                if subj:
+                    t_val = request.form.get(f'target_sections_{subj.name}')
+                    t_secs = int(t_val) if t_val and t_val.isdigit() else 0
+                    db.session.add(TeacherAssignmentTarget(teacher_id=teacher.id, subject_id=subj.id, target_sections=t_secs))
+            db.session.commit()
+            
             # Auto-create User account for the teacher
             if not User.query.filter_by(username=name).first():
                 user = User(username=name, password=generate_password_hash(get_default_password()), role='teacher', related_id=teacher.id)
@@ -1418,7 +1508,12 @@ def admin_teachers():
             
             log_activity(current_user.username, current_user.role, f"Created Teacher Profile: {name}", "Teachers")
             if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
-                return jsonify({'success': True, 'msg': 'Teacher added!', 'row_html': render_template('partials/_teacher_row.html', t=teacher, teacher_loads={}, teacher_sections_count={}), 'dept': department})
+                tgt_dict = {}
+                for tgt in TeacherAssignmentTarget.query.filter_by(teacher_id=teacher.id).all():
+                    if tgt.subject:
+                        tgt_dict[tgt.subject.name] = tgt.target_sections
+                teacher_targets = {teacher.id: tgt_dict} if tgt_dict else {}
+                return jsonify({'success': True, 'msg': 'Teacher added!', 'row_html': render_template('partials/_teacher_row.html', t=teacher, teacher_loads={}, teacher_sections_count=get_teacher_handled_stats([teacher.id]), teacher_targets=teacher_targets), 'dept': department})
                 
             flash(f'Teacher added successfully. Default password is {get_default_password()}')
             return redirect(url_for('admin_teachers'))
@@ -1451,18 +1546,9 @@ def admin_teachers():
             if t_id:
                 teacher_loads[t_id] = int(total_mins)
                 
-        # Count distinct sections assigned to each teacher
-        section_results = db.session.query(
-            Schedule.teacher_id,
-            func.count(func.distinct(Schedule.section_id))
-        ).filter(
-            Schedule.run_id.in_(run_ids),
-            Schedule.section_id.isnot(None)
-        ).group_by(Schedule.teacher_id).all()
-        
-        teacher_sections_count = {t_id: count for t_id, count in section_results if t_id}
+        teacher_sections_count = get_teacher_handled_stats()
     else:
-        teacher_sections_count = {}
+        teacher_sections_count = get_teacher_handled_stats()
     
     # The loads are already in hours and rounded from the query results loop above
 
@@ -1482,6 +1568,15 @@ def admin_teachers():
     teachers = [t for t in base_query.all() if t.name.lower() != 'tba']
     subjects_list = filter_queryset_by_department(Subject.query, Subject).all()
     subjects_list.sort(key=lambda x: natural_sort_key(x.name))
+    
+    teacher_targets = {}
+    for tgt in TeacherAssignmentTarget.query.all():
+        if tgt.subject is None:
+            continue
+        if tgt.teacher_id not in teacher_targets:
+            teacher_targets[tgt.teacher_id] = {}
+        teacher_targets[tgt.teacher_id][tgt.subject.name] = tgt.target_sections
+        
     return render_template('admin_teachers.html', 
                           teachers=teachers, 
                           subjects=subjects_list, 
@@ -1489,7 +1584,8 @@ def admin_teachers():
                           teacher_sections_count=teacher_sections_count,
                           school_days=school_days,
                           jhs_standard_weekly_load=jhs_standard_weekly_load,
-                          shs_standard_weekly_load=shs_standard_weekly_load)
+                          shs_standard_weekly_load=shs_standard_weekly_load,
+                          teacher_targets=teacher_targets)
 
 @app.route('/admin/import/<module>/preview', methods=['POST'])
 @login_required
@@ -1508,10 +1604,11 @@ def admin_import_preview(module):
             'max_hours_per_day': ['teaching load', 'max hours', 'max hours per day', 'hours', 'limit', 'max teaching load (minutes)'],
             'stay_window_hours': ['stay window', 'stay hours', 'school stay', 'stay hours per day', 'stay window (minutes)'],
             'grade_levels': ['grade levels', 'grades', 'handled grades'],
-            'is_master': ['master teacher', 'master', 'is master', 'master?'],
-            'handle_sec_a': ['handle sec a', 'section a', 'handle a', 'sec a', 'is a?'],
-            'preferred_days': ['preferred days', 'days', 'schedule preference'],
-            'subjects': ['subjects', 'assigned subjects']
+            'subjects': ['subjects', 'subject expertise', 'expertise', 'handled subjects'],
+            'preferred_days': ['preferred days', 'availability', 'schedule', 'days'],
+            'is_master': ['is master', 'master teacher', 'master'],
+            'handle_sec_a': ['handle sec a', 'section a', 'sec a', 'priority sec a'],
+            'assignment_targets': ['assignment targets', 'assignment distribution targets', 'targets', 'assignment distribution']
         },
         'classrooms': {
             'name': ['room name', 'name', 'room', 'rm', 'rm name', 'classroom'],
@@ -1573,10 +1670,12 @@ def admin_import_preview(module):
             
             # Map columns to internal keys
             col_to_field = {}
+            print(f"[DEBUG IMPORT PREVIEW] Available columns: {df.columns.tolist()}")
             for col in df.columns:
                 matched_field = get_field_match(col, module_map)
                 if matched_field:
                     col_to_field[col] = matched_field
+                    print(f"[DEBUG IMPORT PREVIEW] Mapped column '{col}' -> '{matched_field}'")
             
             final_data = []
             for _, row in df.iterrows():
@@ -1808,6 +1907,27 @@ def admin_import_preview(module):
                         status_str = 'Incomplete Section' if existing_sec.data_status == 'Incomplete' else 'Section'
                         row['_missing_fields'].append(f'Adviser "{adv.name}" is already assigned to {status_str} "{existing_sec.name}". Adviser will be unassigned.')
 
+        if module == 'teachers':
+            print(f"[DEBUG IMPORT PREVIEW] row assignment_targets: '{row.get('assignment_targets')}'")
+            if row.get('assignment_targets'):
+                targets_str = str(row['assignment_targets']).strip()
+                if targets_str:
+                    for t_item in targets_str.split(','):
+                        t_item = t_item.strip()
+                        if not t_item: continue
+                        parts = t_item.split(':')
+                        if len(parts) != 2:
+                            row['_errors'].append(f"Invalid Assignment Target format '{t_item}'. Expected 'Subject:Count'.")
+                        else:
+                            subj_name = parts[0].strip()
+                            t_secs = parts[1].strip()
+                            if not t_secs.isdigit() or int(t_secs) <= 0:
+                                row['_errors'].append(f"Invalid target sections '{t_secs}' for subject '{subj_name}'. Must be positive integer.")
+                            else:
+                                subj = Subject.query.filter(Subject.name.ilike(subj_name)).first()
+                                if not subj:
+                                    row['_errors'].append(f"Subject '{subj_name}' not found.")
+
         elif module == 'subjects':
             if not row.get('name'): row['_errors'].append('Missing Subject Name')
             if not row.get('department'): row['_missing_fields'].append('Missing Department')
@@ -1831,6 +1951,7 @@ def admin_import_preview(module):
                 if val is None: return True
                 if isinstance(val, str) and str(val).strip() == '': return True
                 if isinstance(val, (int, float)) and val == 0: return True
+                if isinstance(val, (list, tuple, dict)) and not val: return True
                 return False
 
             for field, incoming_val in row.items():
@@ -1840,8 +1961,8 @@ def admin_import_preview(module):
                 
                 existing_val = getattr(existing_obj, field)
                 
-                if is_empty(existing_val):
-                    updates.append(field)
+                if is_empty(existing_val) or field == 'assignment_targets':
+                    if field not in updates: updates.append(field)
                 # We no longer check for conflicts here. differences on already populated fields are ignored.
 
             if updates:
@@ -2118,6 +2239,27 @@ def admin_import_confirm(module):
                             else:
                                 log_activity(current_user.username, current_user.role, f"Smart Update: {obj.name} (Fields: {', '.join(updates)})", module.capitalize())
                             
+                            if module == 'teachers' and 'assignment_targets' in updates:
+                                TeacherAssignmentTarget.query.filter_by(teacher_id=obj.id).delete()
+                                targets_str = str(row.get('assignment_targets', '')).strip()
+                                print(f"[DEBUG IMPORT CONFIRM UPDATE] Processing targets_str: '{targets_str}' for teacher: {obj.name}")
+                                if targets_str:
+                                    for t_item in targets_str.split(','):
+                                        t_item = t_item.strip()
+                                        if not t_item: continue
+                                        parts = t_item.split(':')
+                                        if len(parts) == 2:
+                                            subj_name = parts[0].strip()
+                                            t_secs = parts[1].strip()
+                                            if t_secs.isdigit():
+                                                subj = Subject.query.filter(Subject.name.ilike(subj_name)).first()
+                                                if subj:
+                                                    print(f"[DEBUG IMPORT CONFIRM UPDATE] Adding target {subj.name} -> {t_secs} sections for {obj.name}")
+                                                    db.session.add(TeacherAssignmentTarget(
+                                                        teacher_id=obj.id,
+                                                        subject_id=subj.id,
+                                                        target_sections=int(t_secs)
+                                                    ))
                             if new_status == 'Incomplete': incomplete_count += 1
                             updated_count += 1
                     else: # status == 'new'
@@ -2137,6 +2279,26 @@ def admin_import_confirm(module):
                         db.session.flush()
                         
                         if module == 'teachers':
+                            targets_str = str(row.get('assignment_targets', '')).strip()
+                            print(f"[DEBUG IMPORT CONFIRM NEW] Processing targets_str: '{targets_str}' for teacher: {obj.name}")
+                            if targets_str:
+                                for t_item in targets_str.split(','):
+                                    t_item = t_item.strip()
+                                    if not t_item: continue
+                                    parts = t_item.split(':')
+                                    if len(parts) == 2:
+                                        subj_name = parts[0].strip()
+                                        t_secs = parts[1].strip()
+                                        if t_secs.isdigit():
+                                            subj = Subject.query.filter(Subject.name.ilike(subj_name)).first()
+                                            if subj:
+                                                print(f"[DEBUG IMPORT CONFIRM NEW] Adding target {subj.name} -> {t_secs} sections for {obj.name}")
+                                                db.session.add(TeacherAssignmentTarget(
+                                                    teacher_id=obj.id,
+                                                    subject_id=subj.id,
+                                                    target_sections=int(t_secs)
+                                                ))
+
                             if not User.query.filter_by(username=obj.name).first():
                                 user = User(username=obj.name, password=generate_password_hash(get_default_password()), role='teacher', related_id=obj.id)
                                 db.session.add(user)
@@ -2191,6 +2353,8 @@ def admin_delete_all(module):
             Section.query.update({'adviser_id': None})
             Schedule.query.filter(Schedule.teacher_id.isnot(None)).delete(synchronize_session=False)
             User.query.filter_by(role='teacher').delete(synchronize_session=False)
+            TeacherAssignmentTarget.query.delete(synchronize_session=False)
+            TeacherGradeLevel.query.delete(synchronize_session=False)
             count = Teacher.query.count()
             Teacher.query.delete(synchronize_session=False)
         elif module == 'classrooms':
@@ -2205,6 +2369,7 @@ def admin_delete_all(module):
         elif module == 'subjects':
             db.session.execute(db.text('DELETE FROM subject_track'))
             Schedule.query.filter(Schedule.subject_id.isnot(None)).delete(synchronize_session=False)
+            TeacherAssignmentTarget.query.filter(TeacherAssignmentTarget.subject_id.isnot(None)).delete(synchronize_session=False)
             count = Subject.query.count()
             Subject.query.delete(synchronize_session=False)
         else:
@@ -2301,6 +2466,34 @@ def edit_teacher(id):
                 tgl = TeacherGradeLevel(teacher_id=teacher.id, grade_level=gl)
                 db.session.add(tgl)
         
+        # Sync TeacherAssignmentTarget
+        new_subject_names = [s.strip() for s in request.form.getlist('subjects') if s.strip()]
+        existing_targets = TeacherAssignmentTarget.query.filter_by(teacher_id=teacher.id).all()
+        existing_subject_names = []
+        
+        for tgt in existing_targets:
+            if tgt.subject:
+                if tgt.subject.name not in new_subject_names:
+                    db.session.delete(tgt)
+                else:
+                    existing_subject_names.append(tgt.subject.name)
+            else:
+                db.session.delete(tgt)
+                
+        for subj_name in new_subject_names:
+            if subj_name not in existing_subject_names:
+                subj = Subject.query.filter(Subject.name.ilike(subj_name)).first()
+                if subj:
+                    t_val = request.form.get(f'target_sections_{subj.name}')
+                    t_secs = int(t_val) if t_val and t_val.isdigit() else 0
+                    db.session.add(TeacherAssignmentTarget(teacher_id=teacher.id, subject_id=subj.id, target_sections=t_secs))
+            else:
+                t_val = request.form.get(f'target_sections_{subj_name}')
+                if t_val and t_val.isdigit():
+                    tgt = next((t for t in existing_targets if t.subject and t.subject.name == subj_name), None)
+                    if tgt:
+                        tgt.target_sections = int(t_val)
+        
         # Sync User account
         user = User.query.filter_by(username=old_name, role='teacher', related_id=teacher.id).first()
         if user:
@@ -2311,10 +2504,15 @@ def edit_teacher(id):
         log_activity(current_user.username, current_user.role, f"Edited Teacher Profile: {teacher.name}", "Teachers")
         
         if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            tgt_dict = {}
+            for tgt in TeacherAssignmentTarget.query.filter_by(teacher_id=teacher.id).all():
+                if tgt.subject:
+                    tgt_dict[tgt.subject.name] = tgt.target_sections
+            teacher_targets = {teacher.id: tgt_dict} if tgt_dict else {}
             return jsonify({
                 'success': True, 
                 'message': 'Teacher updated.',
-                'row_html': render_template('partials/_teacher_row.html', t=teacher, teacher_loads={}, teacher_sections_count={})
+                'row_html': render_template('partials/_teacher_row.html', t=teacher, teacher_loads={}, teacher_sections_count=get_teacher_handled_stats([teacher.id]), teacher_targets=teacher_targets)
             })
             
         flash('Teacher updated.')
@@ -3775,6 +3973,7 @@ def delete_subject(id):
 
     # Cascade remove schedules and tracks
     Schedule.query.filter_by(subject_id=id).delete()
+    TeacherAssignmentTarget.query.filter_by(subject_id=id).delete()
     s.tracks = []
     db.session.delete(s)
     db.session.commit()
@@ -4263,6 +4462,27 @@ def admin_bulk_import(module):
                 teacher.stay_window_hours = int(row.get('stay_window_hours', 0))
                 teacher.is_master = row.get('is_master', '').lower() in ['yes', 'true', '1']
                 if not teacher.id: db.session.add(teacher)
+                db.session.flush()
+                
+                TeacherAssignmentTarget.query.filter_by(teacher_id=teacher.id).delete()
+                targets_str = row.get('assignment targets', '')
+                if targets_str:
+                    for t_item in targets_str.split(','):
+                        t_item = t_item.strip()
+                        if not t_item: continue
+                        parts = t_item.split(':')
+                        if len(parts) == 2:
+                            subj_name = parts[0].strip()
+                            t_secs = parts[1].strip()
+                            if t_secs.isdigit():
+                                subj = Subject.query.filter(Subject.name.ilike(subj_name)).first()
+                                if subj:
+                                    db.session.add(TeacherAssignmentTarget(
+                                        teacher_id=teacher.id,
+                                        subject_id=subj.id,
+                                        target_sections=int(t_secs)
+                                    ))
+                                    
                 imported_objects.append(teacher)
                 
             elif module == 'classrooms':
@@ -5028,10 +5248,10 @@ def get_entity_schedules(entity_id, view_type, run_id=None):
         return [s for s in all_schedules if s.room_id == entity_id]
     return []
 
-def get_schedule_grid_data(entity_id, view_type, schedules=None):
+def get_schedule_grid_data(entity_id, view_type, schedules=None, run_id=None):
     """Unified transformation layer that automatically fetches and builds the grid."""
     if schedules is None:
-        schedules = get_entity_schedules(entity_id, view_type)
+        schedules = get_entity_schedules(entity_id, view_type, run_id=run_id)
     g_start, g_end = get_global_schedule_bounds()
     return prepare_schedule_grid(entity_id, view_type, schedules, force_start=g_start, force_end=g_end)
 
@@ -5566,7 +5786,42 @@ def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, for
         'special_days_info': special_days_info
     }
     
-    if view_type in ['classroom', 'teacher']:
+    if view_type == 'teacher':
+        special_subject_ids = []
+        for key in ['jhs_special_extra_subject', 'shs_special_extra_subject']:
+            s_setting = Setting.query.filter_by(key=key).first()
+            if s_setting and s_setting.value.strip():
+                subs = Subject.query.filter(Subject.name.ilike(s_setting.value.strip()), Subject.is_system == True).all()
+                special_subject_ids.extend([s.id for s in subs])
+
+        unique_sections = set()
+        seen_keys = set()
+        
+        class HandledSectionWrapper:
+            def __init__(self, name, grade_level, track):
+                self.name = name
+                self.grade_level = grade_level
+                self.track = track
+            def __repr__(self):
+                return f"<HandledSectionWrapper {self.name}>"
+
+        for s in schedules:
+            if s.subject_id in special_subject_ids:
+                continue
+            if s.section:
+                if s.section not in unique_sections:
+                    unique_sections.add(s.section)
+            elif s.batch_id is not None and s.batch and s.subject:
+                key = (s.subject_id, s.batch_id)
+                if key not in seen_keys:
+                    seen_keys.add(key)
+                    unique_sections.add(HandledSectionWrapper(
+                        name=f"{s.subject.name} — {s.batch.name}",
+                        grade_level=s.batch.grade_level,
+                        track=None
+                    ))
+        res['assigned_sections'] = sorted(list(unique_sections), key=lambda x: x.name)
+    elif view_type == 'classroom':
         res['assigned_sections'] = sorted(list({s.section for s in schedules if s.section}), key=lambda x: x.name)
         
     return res
@@ -6169,23 +6424,8 @@ def admin_generate_schedule():
         with app_context:
             try:
                 # --- PRE-GENERATION CLEANUP ---
-                # Ensure the same cleanup happens automatically before every Generate action
-                # to prevent persistent state bugs where the AI reads its own previous outputs.
-                active_r = ScheduleRun.query.filter_by(is_active=True).first()
-                if active_r:
-                    if phase == 'all':
-                        ScheduleRun.query.filter_by(is_active=True).update({'is_active': False})
-                        db.session.commit()
-                    elif phase in ['jhs', 'shs']:
-                        old_schedules = []
-                        for s in Schedule.query.filter_by(run_id=active_r.id).all():
-                            if s.section is not None and s.section.department == phase.upper():
-                                old_schedules.append(s)
-                            elif s.batch_id is not None and phase.upper() == 'JHS':
-                                old_schedules.append(s)
-                        for s in old_schedules:
-                            db.session.delete(s)
-                        db.session.commit()
+                # (Removed cleanup to preserve historical schedule generations, 
+                # scheduler.py will handle making the old runs inactive)
                 # ------------------------------
 
                 global scheduler_status
@@ -6318,26 +6558,6 @@ def admin_setup():
             self.is_active = run.is_active
             self.schedules = run.schedules
             self.department = run.department
-            if not self.schedules and run.conflict_log:
-                try:
-                    import json
-                    log_data = json.loads(run.conflict_log)
-                    depts = log_data.get('departments')
-                    if depts and isinstance(depts, list):
-                        self.schedules = []
-                        for d in depts:
-                            class MockSection: department = d
-                            class MockSchedule: section = MockSection()
-                            self.schedules.append(MockSchedule())
-                    else:
-                        phase = log_data.get('phase', '').upper()
-                        if phase == 'ALL': phase = 'JHS'
-                        if phase:
-                            class MockSection: department = phase
-                            class MockSchedule: section = MockSection()
-                            self.schedules = [MockSchedule()]
-                except Exception:
-                    pass
 
     raw_runs = ScheduleRun.query.order_by(ScheduleRun.id.desc()).all()
     runs = [RunUIWrapper(r) for r in raw_runs]
@@ -6367,6 +6587,12 @@ def admin_setup():
 def restore_schedule(run_id):
     if current_user.role not in ['admin', 'admin_jhs', 'admin_shs']: return redirect(url_for('index'))
     run_to_restore = ScheduleRun.query.get_or_404(run_id)
+    
+    if run_to_restore.conflicts > 0:
+        if request.headers.get('X-Requested-With') == 'XMLHttpRequest':
+            return jsonify({'success': False, 'error': 'Cannot restore an incomplete or failed schedule generation.'})
+        flash('Cannot restore an incomplete or failed schedule generation.', 'error')
+        return redirect(url_for('admin_setup'))
     
     if run_to_restore.department:
         ScheduleRun.query.filter_by(department=run_to_restore.department, is_active=True).update({ScheduleRun.is_active: False})
@@ -6579,7 +6805,15 @@ def public_schedule():
     
     selected_sec_id = request.args.get('section_id')
     selected_class_id = request.args.get('classroom_id')
-    active_run = get_visible_schedule_run()
+    
+    run_id_param = request.args.get('run_id')
+    is_embedded = request.args.get('embedded') == '1'
+    if run_id_param:
+        active_run = ScheduleRun.query.get(run_id_param)
+        run_id_val = int(run_id_param)
+    else:
+        active_run = get_visible_schedule_run()
+        run_id_val = None
     
     section = None
     classroom = None
@@ -6593,7 +6827,7 @@ def public_schedule():
             return redirect(url_for('public_schedule'))
             
         if section and active_run:
-            grid_data = get_schedule_grid_data(section.id, 'section')
+            grid_data = get_schedule_grid_data(section.id, 'section', run_id=run_id_val)
             if grid_data: grid_data = compress_grid_for_export(grid_data)
             section.shift = get_section_shift(section.department, section.grade_level, settings_dict)
             
@@ -6605,7 +6839,7 @@ def public_schedule():
             return redirect(url_for('public_schedule'))
             
         if classroom and active_run:
-            schedules = get_entity_schedules(classroom.id, 'classroom')
+            schedules = get_entity_schedules(classroom.id, 'classroom', run_id=run_id_val)
             grid_data = prepare_condensed_grid(classroom.id, 'classroom', schedules)
             if grid_data and classroom.building == 'JHS':
                 am_secs = set()
@@ -6619,7 +6853,7 @@ def public_schedule():
                 grid_data['am_sections'] = sorted(list(am_secs), key=lambda x: x.name)
                 grid_data['pm_sections'] = sorted(list(pm_secs), key=lambda x: x.name)
             
-    return render_template('public_schedule.html', sections=sections, section=section, classrooms=classrooms, classroom=classroom, grid_data=grid_data, active_run=active_run)
+    return render_template('public_schedule.html', sections=sections, section=section, classrooms=classrooms, classroom=classroom, grid_data=grid_data, active_run=active_run, is_embedded=is_embedded, run_id=run_id_val)
 
 @app.route('/export_pdf_bulk/<view_type>/<filter_value>', strict_slashes=False)
 @login_required
@@ -7454,6 +7688,128 @@ def get_conflict_suggestions(run_id):
     from conflict_analyzer import generate_suggestions
     suggestions = generate_suggestions(run_id)
     return jsonify({'success': True, 'data': suggestions})
+
+@app.route('/admin/generation/<int:run_id>', methods=['GET'])
+@login_required
+def generation_diagnostics(run_id):
+    if current_user.role not in ['admin', 'admin_jhs', 'admin_shs']:
+        flash('Unauthorized access.', 'error')
+        return redirect(url_for('admin_dashboard'))
+    
+    run = ScheduleRun.query.get_or_404(run_id)
+    
+    diag_data = {}
+    if run.conflict_log:
+        try:
+            import json
+            diag_data = json.loads(run.conflict_log)
+        except Exception:
+            pass
+            
+    failed_completeness = diag_data.get('failed_completeness', [])
+    trace = diag_data.get('trace', [])
+    
+    # Calculate missing and required from failed_completeness if available
+    missing_count = 0
+    if failed_completeness:
+        missing_count = sum(item.get('deficit', 1) for item in failed_completeness)
+
+    schedules = get_all_active_schedules([run.id])
+    persisted_count = len(schedules)
+    
+    # Materialize partial best_solution as transient objects if rollback occurred
+    best_solution = diag_data.get('best_solution', [])
+    if persisted_count == 0 and best_solution:
+        from models import Schedule, TLEBatch, Section, Subject, Teacher, Classroom
+        all_sections = {s.id: s for s in Section.query.all()}
+        all_subjects = {s.id: s for s in Subject.query.all()}
+        all_teachers = {t.id: t for t in Teacher.query.all()}
+        all_rooms = {r.id: r for r in Classroom.query.all()}
+        all_batches = {b.id: b for b in TLEBatch.query.all()}
+        
+        for sch in best_solution:
+            transient_sch = Schedule(
+                section_id=sch.get('section_id'),
+                batch_id=sch.get('batch_id'),
+                subject_id=sch.get('subject_id'),
+                teacher_id=sch.get('teacher_id'),
+                room_id=sch.get('room_id'),
+                day_of_week=sch.get('day'),
+                start_time=sch.get('start', sch.get('start_time')),
+                end_time=sch.get('end', sch.get('end_time')),
+                is_soft_break_override=sch.get('is_soft_break_override', False)
+            )
+            if transient_sch.section_id: transient_sch.section = all_sections.get(transient_sch.section_id)
+            if transient_sch.batch_id: transient_sch.batch = all_batches.get(transient_sch.batch_id)
+            if transient_sch.subject_id: transient_sch.subject = all_subjects.get(transient_sch.subject_id)
+            if transient_sch.teacher_id: transient_sch.teacher = all_teachers.get(transient_sch.teacher_id)
+            if transient_sch.room_id: transient_sch.room = all_rooms.get(transient_sch.room_id)
+            schedules.append(transient_sch)
+    
+    # Calculate total required from dataset to accurately reflect completeness
+    sections = filter_queryset_by_department(Section.query, Section).all()
+    complete_section_ids = [s.id for s in sections if s.data_status == 'Complete' or not s.data_status]
+    
+    from models import Subject
+    subjects = Subject.query.filter(Subject.data_status.in_(['Complete', '']) | (Subject.data_status == None)).all()
+    
+    total_required = 0
+    for s in sections:
+        if s.id not in complete_section_ids: continue
+        for sub in subjects:
+            if sub.grade_level == s.grade_level:
+                if not sub.tracks or (s.track and s.track in sub.tracks):
+                    total_required += sub.meetings_per_week or 0
+
+    if persisted_count > 0:
+        scheduled_count = persisted_count
+    else:
+        # If no rows persisted (rollback), simulate how much was scheduled before failure
+        # by subtracting missing_count from total_required.
+        scheduled_count = max(0, total_required - missing_count)
+
+    completion_pct = 0
+    if total_required > 0:
+        completion_pct = (scheduled_count / total_required) * 100
+        
+    constraint_counts = {}
+    for item in trace:
+        cls = item.get('classification', 'Unknown')
+        constraint_counts[cls] = constraint_counts.get(cls, 0) + 1
+    sections = filter_queryset_by_department(Section.query, Section).all()
+    sections.sort(key=lambda x: (str(x.department or ""), natural_sort_key(str(x.grade_level)), natural_sort_key(x.name)))
+    teachers = [t for t in filter_queryset_by_department(Teacher.query, Teacher).all() if t.name.lower() != 'tba']
+    teachers.sort(key=lambda x: (str(x.department or ""), natural_sort_key(x.name)))
+    classrooms = filter_queryset_by_department(Classroom.query, Classroom).all()
+    classrooms.sort(key=lambda x: (str(x.building or ""), natural_sort_key(x.name)))
+    
+    jhs_grades = sorted(list(set(s.grade_level for s in sections if s.department == 'JHS')), key=natural_sort_key)
+    shs_grades = sorted(list(set(s.grade_level for s in sections if s.department == 'SHS')), key=natural_sort_key)
+    
+    g_start, g_end = get_global_schedule_bounds()
+    section_grids = {s.id: prepare_condensed_grid(s.id, 'section', schedules, force_start=g_start, force_end=g_end) for s in sections}
+    teacher_grids = {t.id: prepare_condensed_grid(t.id, 'teacher', schedules, force_start=g_start, force_end=g_end) for t in teachers}
+    settings_dict = {s.key: s.value for s in Setting.query.all()}
+    room_grids = {r.id: get_classroom_shift_grids(r, schedules, settings_dict, is_condensed=True, default_force_start=g_start, default_force_end=g_end) for r in classrooms}
+        
+    return render_template('generation_diagnostics.html', 
+                           run=run, 
+                           diag=diag_data,
+                           scheduled_count=scheduled_count,
+                           persisted_count=persisted_count,
+                           missing_count=missing_count,
+                           total_required=total_required,
+                           completion_pct=completion_pct,
+                           constraint_counts=constraint_counts,
+                           failed_completeness=failed_completeness,
+                           sections=sections,
+                           teachers=teachers,
+                           classrooms=classrooms,
+                           jhs_grades=jhs_grades,
+                           shs_grades=shs_grades,
+                           section_grids=section_grids,
+                           teacher_grids=teacher_grids,
+                           room_grids=room_grids)
 
 if __name__ == '__main__':
     app.run(host='0.0.0.0', debug=False)

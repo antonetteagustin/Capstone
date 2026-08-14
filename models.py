@@ -42,6 +42,19 @@ class Teacher(db.Model):
     subjects = db.Column(db.String(255), nullable=True) # comma separated subjects
     data_status = db.Column(db.String(20), default='Complete')
 
+class TeacherAssignmentTarget(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    teacher_id = db.Column(db.Integer, db.ForeignKey('teacher.id'), nullable=False)
+    subject_id = db.Column(db.Integer, db.ForeignKey('subject.id'), nullable=False)
+    target_sections = db.Column(db.Integer, nullable=False)
+
+    teacher = db.relationship('Teacher', backref=db.backref('assignment_targets', lazy=True, cascade="all, delete-orphan"))
+    subject = db.relationship('Subject', backref=db.backref('assignment_targets', lazy=True, cascade="all, delete-orphan"))
+
+    __table_args__ = (
+        db.UniqueConstraint('teacher_id', 'subject_id', name='_teacher_subject_target_uc'),
+    )
+
 class TeacherGradeLevel(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     teacher_id = db.Column(db.Integer, db.ForeignKey('teacher.id'), nullable=False)
@@ -130,6 +143,8 @@ class ScheduleRun(db.Model):
     is_active = db.Column(db.Boolean, default=False)
     school_year = db.Column(db.String(50), nullable=True)
     department = db.Column(db.String(50), nullable=True)
+    parent_run_id = db.Column(db.Integer, db.ForeignKey('schedule_run.id'), nullable=True)
+    parent_run = db.relationship('ScheduleRun', remote_side='ScheduleRun.id', foreign_keys='ScheduleRun.parent_run_id', backref=db.backref('child_runs', lazy=True))
 
 class Schedule(db.Model):
     id = db.Column(db.Integer, primary_key=True)

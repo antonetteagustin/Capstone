@@ -3,7 +3,7 @@ import random
 import collections
 from datetime import datetime
 import uuid
-from models import db, Teacher, Classroom, Section, Subject, Setting, Schedule, ScheduleRun
+from models import db, Teacher, Classroom, Section, Subject, Setting, Schedule, ScheduleRun, TeacherAssignmentTarget
 
 def time_to_min(t_str):
     h, m = map(int, t_str.split(':'))
@@ -89,7 +89,148 @@ def get_subject_priority(subject_name):
             return 1
     return 2
 
+def validate_teacher_placement(t, day, cursor, dur, t_busy_day, check_db=True, ignore_db_state=False, soft_tolerances=None, diagnostics=None):
+    """
+    Centralized validation path for teacher placements.
+    Evaluates overlaps, database hard locks, load utilization, and stay windows.
+    Returns (is_valid, soft_penalty).
+    """
+    slots = set(range(cursor, cursor + dur, 5))
+    if not slots.isdisjoint(t_busy_day):
+        if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Schedule Conflict"
+        return False, 0
+        
+    if check_db and not check_resource_availability(t.id, day, min_to_time(cursor), 'teacher', min_to_time(cursor + dur), ignore_db=ignore_db_state):
+        if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Database DB Conflict (Hard Lock)"
+        return False, 0
+
+    load_ok = (len(t_busy_day) * 5 + dur) <= (t.max_hours_per_day)
+    stay_ok = True
+    f_s, l_e = cursor, cursor + dur
+    if t_busy_day:
+        f_s = min(t_busy_day)
+        l_e = max(t_busy_day) + 5
+        stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours)
+        
+    if not (load_ok and stay_ok):
+        if soft_tolerances:
+            sw_grace = soft_tolerances.get('stay_window_grace_mins', 0)
+            load_grace = soft_tolerances.get('load_grace_mins', 0)
+            soft_load_ok = (len(t_busy_day) * 5 + dur) <= (t.max_hours_per_day + load_grace)
+            soft_stay_ok = True
+            if t_busy_day:
+                soft_stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours + sw_grace)
+            if not (soft_load_ok and soft_stay_ok):
+                if diagnostics is not None: 
+                    diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
+                    diagnostics['teacher'] = getattr(t, 'name', 'Unknown')
+                    diagnostics['required_duration'] = (len(t_busy_day) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
+                    diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
+                return False, 0
+            _soft_penalty = (0 if load_ok else 1) + (0 if stay_ok else 1)
+            return True, _soft_penalty
+        else:
+            if diagnostics is not None: 
+                diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
+                diagnostics['teacher'] = getattr(t, 'name', 'Unknown')
+                diagnostics['required_duration'] = (len(t_busy_day) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
+                diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
+            return False, 0
+            
+    return True, 0
+
+
+import json as _json
+import random
+
 def generate_schedule(phase='all', progress_callback=None, stop_check=None, diagnostic_mode=False, shuffle_sections=False, ignore_db_state=False, **kwargs):
+    commit = kwargs.get('commit', True)
+    
+    # Only apply bounded restart to JHS to limit regression risk
+    if phase.lower() != 'jhs':
+        return _generate_schedule_single_attempt(
+            phase=phase, progress_callback=progress_callback, stop_check=stop_check, 
+            diagnostic_mode=diagnostic_mode, shuffle_sections=shuffle_sections, 
+            ignore_db_state=ignore_db_state, **kwargs
+        )
+
+    max_attempts = kwargs.get('max_attempts', 5)
+    best_schedule = None
+    min_missing = float('inf')
+    
+    for attempt in range(max_attempts):
+        if stop_check and stop_check():
+            break
+            
+        if progress_callback:
+            progress_callback(5, f"Starting JHS generation attempt {attempt + 1}/{max_attempts}...")
+            
+        kwargs_attempt = dict(kwargs)
+        kwargs_attempt['commit'] = False # Prevent single-attempt from committing anything
+        
+        # We always want a fresh shuffle for retries
+        success, duration, miss_count, reason, diag = _generate_schedule_single_attempt(
+            phase=phase, progress_callback=progress_callback, stop_check=stop_check, 
+            diagnostic_mode=diagnostic_mode, shuffle_sections=True, 
+            ignore_db_state=ignore_db_state, **kwargs_attempt
+        )
+        
+        diag['attempt'] = attempt + 1
+        
+        if miss_count < min_missing:
+            min_missing = miss_count
+            best_schedule = (success, duration, miss_count, reason, diag)
+            
+        if miss_count == 0:
+            if progress_callback:
+                progress_callback(95, f"100% complete schedule found on attempt {attempt + 1}!")
+            break
+
+    # Extract the best result across all attempts
+    success, duration, miss_count, reason, diag = best_schedule
+
+    # Explicitly commit if requested and ONLY if completely successful
+    if miss_count == 0 and commit:
+        if progress_callback:
+            progress_callback(98, "Committing successful schedule to database...")
+            
+        school_year = Setting.query.filter_by(key='school_year').first()
+        school_year = school_year.value if school_year else 'S.Y. 2024-2025'
+
+        ScheduleRun.query.filter_by(is_active=True, department=phase.upper()).update({'is_active': False})
+        
+        conflict_log_json = _json.dumps(diag)
+        
+        target_run = ScheduleRun(
+            duration=duration, conflicts=miss_count,
+            conflict_log=conflict_log_json, is_active=True, school_year=school_year,
+            department=phase.upper()
+        )
+        db.session.add(target_run)
+        db.session.flush()
+
+        best_solution = diag.get('best_solution', [])
+        
+        # Deleting old schedules before saving new ones
+        target_sections = Section.query.filter_by(department=phase.upper()).all()
+        Schedule.query.filter(Schedule.section_id.in_([s.id for s in target_sections])).delete(synchronize_session=False)
+
+        for sch in best_solution:
+            db.session.add(Schedule(
+                section_id=sch.get('section_id'), batch_id=sch.get('batch_id'),
+                subject_id=sch['subject_id'],
+                teacher_id=sch['teacher_id'], room_id=sch['room_id'],
+                day_of_week=sch['day'], start_time=sch.get('start', sch.get('start_time')),
+                end_time=sch.get('end', sch.get('end_time')), run_id=target_run.id,
+                is_soft_break_override=sch.get('is_soft_break_override', False)
+            ))
+
+        db.session.commit()
+        
+    return best_schedule
+
+def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_check=None, diagnostic_mode=False, shuffle_sections=False, ignore_db_state=False, **kwargs):
+
     commit = kwargs.get('commit', True)
     mode = kwargs.get('mode', 'RUN')
     if [k for k in kwargs if k not in ['commit', 'mode']]:
@@ -177,6 +318,65 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         target_sections = sections
 
     # === START: EMPTY QUEUE GUARD ===
+    tats_raw = TeacherAssignmentTarget.query.all()
+    tat_map = {}
+    for tat in tats_raw:
+        tat_map[(tat.teacher_id, tat.subject_id)] = tat.target_sections
+
+    def get_tat_load(t_id, sub_id, sch_list):
+        load_set = set()
+        for p in sch_list:
+            if p.get('teacher_id') == t_id and p.get('subject_id') == sub_id:
+                b_id = p.get('batch_id')
+                if b_id:
+                    load_set.add(f"batch_{b_id}")
+                else:
+                    load_set.add(f"sec_{p.get('section_id')}")
+        return len(load_set)
+
+    def _attempt_teacher_swap(t_full_id, sub_obj, current_sec, sch_list, swaps_made, eligible_list):
+        t_obj = next((t for t in teachers if t.id == t_full_id), None)
+        if not t_obj: return None
+        for idx, p in enumerate(sch_list):
+            if p.get('teacher_id') == t_full_id and p.get('subject_id') == sub_obj.id:
+                placed_sec = next((s for s in target_sections if s.id == p.get('section_id')), None)
+                if placed_sec and placed_sec.adviser_id == t_full_id:
+                    continue
+                if p.get('batch_id'):
+                    continue
+                
+                # We need eligible_list for placed_sec. It's the same subject, different section.
+                elig_for_placed = teachers_by_sub_gl.get(sub_obj.id, {}).get(str(placed_sec.grade_level), [])
+                if placed_sec.adviser_id:
+                    adv_elig = [tx for tx in elig_for_placed if tx.id == placed_sec.adviser_id]
+                    if adv_elig: elig_for_placed = adv_elig
+                
+                for cand in elig_for_placed:
+                    if cand.id == t_full_id: continue
+                    cand_target = tat_map.get((cand.id, sub_obj.id), None)
+                    if cand_target is not None:
+                        c_load = get_tat_load(cand.id, sub_obj.id, sch_list)
+                        if c_load >= cand_target:
+                            continue
+                    
+                    cand_busy = False
+                    p_s_min = time_to_min(p['start'])
+                    p_e_min = time_to_min(p['end'])
+                    for other_p in sch_list:
+                        if other_p.get('teacher_id') == cand.id and other_p.get('day') == p['day']:
+                            o_s_min = time_to_min(other_p['start'])
+                            o_e_min = time_to_min(other_p['end'])
+                            if max(p_s_min, o_s_min) < min(p_e_min, o_e_min):
+                                cand_busy = True
+                                break
+                    if not cand_busy and check_resource_availability(cand.id, p['day'], p['start'], 'teacher', p['end'], ignore_db=ignore_db_state):
+                        old_p = dict(p)
+                        p['teacher_id'] = cand.id
+                        p['reason'] = f"Swapped to accommodate TAT capacity for {current_sec.name}"
+                        swaps_made.append((idx, old_p))
+                        return t_full_id
+        return None
+
     if not target_sections:
         import json as _json
         msg = "No eligible sections found for scheduling. Please ensure all sections have their required information completed."
@@ -400,6 +600,45 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             if b_id in batch_placements_by_day and day in batch_placements_by_day[b_id]:
                 blocked_slots.append(batch_placements_by_day[b_id][day])
                 
+        # Free Period Configuration
+        free_placement = settings.get(f'{dept.lower()}_free_period_{day}_placement')
+        if free_placement in ['first', 'last']:
+            try:
+                free_count = int(settings.get(f'{dept.lower()}_free_period_{day}_count', 0))
+            except ValueError:
+                free_count = 0
+                
+            if free_count > 0:
+                period_dur = 50 if dept == 'JHS' else 60
+                
+                # Dynamically simulate valid instructional periods avoiding breaks
+                _curr = s_start
+                _actual_periods = []
+                while _curr + period_dur <= s_end:
+                    _in_break = False
+                    for b_s, b_e in breaks:
+                        if b_s <= _curr < b_e:
+                            _curr = b_e
+                            _in_break = True
+                            break
+                    if _in_break:
+                        continue
+                    
+                    _overlaps = any(not (_curr + period_dur <= b_s or _curr >= b_e) for b_s, b_e in breaks)
+                    if _overlaps:
+                        _curr += 5
+                        continue
+                        
+                    _actual_periods.append((_curr, _curr + period_dur))
+                    _curr += period_dur
+                
+                if free_placement == 'first':
+                    for p in _actual_periods[:free_count]:
+                        blocked_slots.append(p)
+                elif free_placement == 'last':
+                    for p in _actual_periods[-free_count:] if free_count <= len(_actual_periods) else _actual_periods:
+                        blocked_slots.append(p)
+                
         cfg = {'start': s_start, 'end': s_end, 'breaks': breaks, 'blocked_slots': blocked_slots, 'is_special': is_special_day, 'spec_dur': spec_dur, 'extra_sub': extra_sub}
         if sec.name == 'J33' and day == 'Friday':
             with open('trace_pm_config.txt', 'a') as f:
@@ -537,10 +776,8 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         batch_locks = {}
         
         b_idx = batch_indices[batch.id]
-        # Deterministically rotate/offset days per batch
-        rotated_days = days[b_idx % len(days):] + days[:b_idx % len(days)]
-
-        target_days = rotated_days[:freq]
+        # Always start from the first active day (Monday) for all TLE batches
+        target_days = days[:freq]
         if not target_days: continue
         
         template_d = target_days[0]
@@ -1156,48 +1393,13 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
 
             slots = set(range(cursor, cursor + dur, 5))
             for t in c_teachers:
-                if not slots.isdisjoint(t_busy[t.id][day]): 
-                    if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Schedule Conflict"
+                is_valid, _soft_penalty = validate_teacher_placement(
+                    t, day, cursor, dur, t_busy[t.id][day],
+                    check_db=True, ignore_db_state=ignore_db_state,
+                    soft_tolerances=soft_tolerances, diagnostics=diagnostics
+                )
+                if not is_valid:
                     continue
-                
-                if not check_resource_availability(t.id, day, min_to_time(cursor), 'teacher', min_to_time(cursor + dur), ignore_db=ignore_db_state):
-                    if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Database DB Conflict (Hard Lock)"
-                    continue
-                
-                load_ok = (len(t_busy[t.id][day]) * 5 + dur) <= (t.max_hours_per_day)
-                stay_ok = True
-                if t_busy[t.id][day]:
-                    f_s = min(t_busy[t.id][day])
-                    l_e = max(t_busy[t.id][day]) + 5
-                    stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours)
-                
-                if not (load_ok and stay_ok):
-                    if soft_tolerances:
-                        sw_grace = soft_tolerances.get('stay_window_grace_mins', 0)
-                        load_grace = soft_tolerances.get('load_grace_mins', 0)
-                        soft_load_ok = (len(t_busy[t.id][day]) * 5 + dur) <= (t.max_hours_per_day + load_grace)
-                        soft_stay_ok = True
-                        if t_busy[t.id][day]:
-                            f_s = min(t_busy[t.id][day])
-                            l_e = max(t_busy[t.id][day]) + 5
-                            soft_stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours + sw_grace)
-                        if not (soft_load_ok and soft_stay_ok):
-                            if diagnostics is not None: 
-                                diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
-                                diagnostics['teacher'] = t.name
-                                diagnostics['required_duration'] = (len(t_busy[t.id][day]) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
-                                diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
-                            continue
-                        _soft_penalty = (0 if load_ok else 1) + (0 if stay_ok else 1)
-                    else:
-                        if diagnostics is not None: 
-                            diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
-                            diagnostics['teacher'] = t.name
-                            diagnostics['required_duration'] = (len(t_busy[t.id][day]) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
-                            diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
-                        continue
-                else:
-                    _soft_penalty = 0
                 
                 if not c_rooms:
                     if diagnostics is not None: diagnostics['classification'] = "Room unavailable (No matching room)"
@@ -1338,7 +1540,26 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         if shuffle_sections:
             random.shuffle(shuffled_sections)
             
+        # --- NEW: Generic Predictive Teacher Load Balancing Heuristic ---
+        unassigned_mandatory_slots = {t.id: 0 for t in teachers}
+        for sec_calc in target_sections:
+            for s_calc in sections_requirements.get(sec_calc.id, []):
+                elig_calc = apply_adviser_rule(teachers_by_sub_gl.get(s_calc.id, {}).get(str(sec_calc.grade_level), []), sec_calc)
+                if len(elig_calc) == 1:
+                    slots = (s_calc.duration_mins * s_calc.meetings_per_week) // 5
+                    unassigned_mandatory_slots[elig_calc[0].id] += slots
+        # --------------------------------------------------------------
+            
         for sec in shuffled_sections:
+            swaps_made = []
+            # --- NEW: Deduct actively assigned mandatory slots ---
+            for s_calc in sections_requirements.get(sec.id, []):
+                elig_calc = apply_adviser_rule(teachers_by_sub_gl.get(s_calc.id, {}).get(str(sec.grade_level), []), sec)
+                if len(elig_calc) == 1:
+                    slots = (s_calc.duration_mins * s_calc.meetings_per_week) // 5
+                    unassigned_mandatory_slots[elig_calc[0].id] = max(0, unassigned_mandatory_slots[elig_calc[0].id] - slots)
+            # -----------------------------------------------------
+            
             if sec.department == 'SHS' and (not sec.track or str(sec.track).strip() == ''):
                 if diagnostic_mode:
                     if False: current_failed.append({
@@ -1354,11 +1575,35 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             valid_sec_subs = []
             for s in sec_subs:
                 eligible = apply_adviser_rule(teachers_by_sub_gl[s.id][str(sec.grade_level)], sec)
+                tat_filtered = []
+                full_but_qualified = []
+                for t in eligible:
+                    if sec.adviser_id and t.id == sec.adviser_id:
+                        tat_filtered.append(t)
+                        continue
+                    t_target = tat_map.get((t.id, s.id), None)
+                    if t_target is not None:
+                        c_load = get_tat_load(t.id, s.id, current_sch)
+                        if c_load >= t_target:
+                            full_but_qualified.append(t)
+                            continue
+                    tat_filtered.append(t)
+                
+                if not tat_filtered and full_but_qualified:
+                    for t_full in full_but_qualified:
+                        recovered_t_id = _attempt_teacher_swap(t_full.id, s, sec, current_sch, swaps_made, eligible)
+                        if recovered_t_id:
+                            tat_filtered.append(t_full)
+                            break
+                            
+                eligible = tat_filtered
                 if eligible:
                     def teacher_rank(t):
                         busy_slots = sum(len(t_busy[t.id][d]) for d in days)
                         penalty = 0 if gl_match(str(sec.grade_level), t.grade_levels) else 100000
-                        return busy_slots + penalty + random.uniform(0, 0.1)
+                        future_mandatory = unassigned_mandatory_slots.get(t.id, 0)
+                        tie_breaker = t.id / 100000.0
+                        return busy_slots + future_mandatory + penalty + tie_breaker
                     
                     sec_teachers_map[s.id] = sorted(eligible, key=teacher_rank)
                     valid_sec_subs.append(s)
@@ -1484,14 +1729,6 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     _rem -= _cap
                 # -------------------------------------------------
                 
-                
-                if sec.name == 'J20':
-                    print(f"\n--- J20 PRE-PLACEMENT TRACE ---")
-                    print(f"Target caps: {_target_caps}")
-                    print("Pre-placed in dynamic_days_pools (Batch Locks):")
-                    for dx in days:
-                        print(f"  {dx}: {[sub.name for sub in dynamic_days_pools[dx]]}")
-
                 local_failed = []
                 for s in sorted_subs:
                     freq = s.meetings_per_week
@@ -1539,12 +1776,13 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                             dist_penalty = dynamic_days_pools[d].count(s) * 1000
                             
                             # --- LOCALE TARGET CAPACITY PENALTY ---
-                            if len(dynamic_days_pools[d]) >= _target_caps.get(d, 99):
+                            _cap = _target_caps.get(d, 99)
+                            if len(dynamic_days_pools[d]) >= _cap:
                                 dist_penalty += 20000  # Strong soft penalty to push excess slots to later days
                             else:
-                                # Bonus to strongly front-load subjects to early days to guarantee they fill first
+                                _fill_ratio = len(dynamic_days_pools[d]) / max(1, _cap)
                                 _d_idx = days.index(d) if d in days else 0
-                                dist_penalty -= (5 - _d_idx) * 500
+                                dist_penalty += _fill_ratio * 5000 + _d_idx * 800
                             # --------------------------------------
                             
                             if s.name.strip().upper() not in ['HOMEROOM', 'BREAK']:
@@ -1552,11 +1790,6 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                                     dist_penalty += 1000000  # Blocking penalty to prevent duplicates per day
 
                             dur_penalty = current_day_dur / 60.0
-
-                            # --- DEBUG J20 ---
-                            if sec.name == 'J20':
-                                print(f"  Scoring {s.name} for {d}: pool_size={len(dynamic_days_pools[d])}, target={_target_caps.get(d, 99)}, dist_pen={dist_penalty}, dur_pen={dur_penalty}, score_so_far={dist_penalty + dur_penalty}")
-
                             break_mins = sum((b_end - b_start) for b_start, b_end in cfg_temp['breaks'] + cfg_temp.get('blocked_slots', []))
                             shift_capacity = (cfg_temp['end'] - cfg_temp['start']) - break_mins
                             if cfg_temp['is_special'] and cfg_temp['extra_sub']:
@@ -1906,8 +2139,15 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                         if not rem_days: return False
                         spill_count = getattr(sub_to_spill, 'spill_count', 0)
                         if spill_count >= 2: return False
+                        
+                        valid_rem_days = [
+                            x for x in rem_days 
+                            if not any(s.id == sub_to_spill.id for s in dynamic_days_pools[x])
+                        ]
+                        if not valid_rem_days: return False
+                        
                         sub_to_spill.spill_count = spill_count + 1
-                        best_rem = min(rem_days, key=lambda x: len(dynamic_days_pools[x]))
+                        best_rem = min(valid_rem_days, key=lambda x: len(dynamic_days_pools[x]))
                         dynamic_days_pools[best_rem].append(sub_to_spill)
                         return True
 
@@ -2052,6 +2292,8 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     continue
                 
                 # If no retry possible, accept the failures and break
+                for idx, old_p in swaps_made:
+                    current_sch[idx] = old_p
                 current_failed.extend(local_failed)
                 break
 
@@ -2128,6 +2370,10 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                         m_slots = set(range(s_m, e_m, 5))
                         if t_m: t_busy.setdefault(t_m, {}).setdefault(day, set()).update(m_slots)
                         if r_m: r_busy.setdefault(r_m, {}).setdefault(day, set()).update(m_slots)
+                        
+                        if day in dynamic_days_pools and m_sub in dynamic_days_pools[day]:
+                            dynamic_days_pools[day].remove(m_sub)
+                            
                         placed = True
                         break
                         
@@ -2183,14 +2429,28 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                                     c_slots_new = set(range(s_c, e_c, 5))
                                     if t_c_id: t_busy.setdefault(t_c_id, {}).setdefault(c_d, set()).update(c_slots_new)
                                     if r_c_id: r_busy.setdefault(r_c_id, {}).setdefault(c_d, set()).update(c_slots_new)
+                                    
+                                    if day in dynamic_days_pools and m_sub in dynamic_days_pools[day]:
+                                        dynamic_days_pools[day].remove(m_sub)
+                                    if c_d in dynamic_days_pools and cand_sub in dynamic_days_pools[c_d]:
+                                        dynamic_days_pools[c_d].remove(cand_sub)
+                                        
                                     placed = True
                                     c_placed_day = True
                                     break
                                 
-                        if not placed:
+                            if not c_placed_day:
+                                current_sch.append(cand_p)
+                                if cand_p.get('teacher_id'): t_busy[cand_p['teacher_id']][day].update(c_slots)
+                                if cand_p.get('room_id'): r_busy[cand_p['room_id']][day].update(c_slots)
+                        else:
+                            # Revert if no gap_m was found
                             current_sch.append(cand_p)
                             if cand_p.get('teacher_id'): t_busy[cand_p['teacher_id']][day].update(c_slots)
                             if cand_p.get('room_id'): r_busy[cand_p['room_id']][day].update(c_slots)
+                            
+                        if placed:
+                            break
             
             # Clean up resolved items
             final_missing = []
@@ -2681,7 +2941,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 continue
             for _sub in sections_requirements.get(_sec.id, []):
                 # Skip TLE batch-locked subjects — placed globally in batch pass
-                if getattr(_sub, 'locked_batch_id', None):
+                if getattr(_sub, 'locked_batch_id', None) or getattr(_sub, 'is_tle_specialization', False):
                     continue
                 _dyn_placed = fp_placed_counts.get(_sec.id, {}).get(_sub.id, 0)
                 _init_needed = _sub.meetings_per_week - _dyn_placed
@@ -2970,24 +3230,50 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                             
                 _reason_str = ""
                 _reason_code_out = 'UNKNOWN_CONSTRAINT_CONFLICT'
+                _suggestions = []
                 if _valid_placements_found:
                     _reason_str = "ALGORITHMICALLY ABANDONED. Valid placements exist:\n"
                     for vp in _valid_placements_found[:5]:
                         _reason_str += f"  - {vp['day']} {vp['start']}-{vp['end']} | T: {vp['teacher']} | R: {vp['room']}\n"
                     _reason_code_out = 'ALGORITHMICALLY_ABANDONED'
+                    _suggestions.append("Valid placements exist but were abandoned to prioritize other core requirements.")
                 else:
                     _reason_str = "TRULY IMPOSSIBLE. No valid teacher-room-timeslot combination exists."
-                    # Classify
-                    if _fail_counts['no_eligible_teacher'] > 0:
-                        _reason_code_out = 'NO_ELIGIBLE_TEACHER'
-                    elif _fail_counts['t_busy'] > 0 and _fail_counts['sec_busy'] == 0:
-                        _reason_code_out = 'INSUFFICIENT_TEACHER_CAPACITY'
-                    elif _fail_counts['sec_busy'] > 0 and _fail_counts['t_busy'] == 0:
-                        _reason_code_out = 'CURRICULUM_CONFIGURATION_ISSUE'
-                    elif _fail_counts['r_busy'] > 0:
-                        _reason_code_out = 'NO_AVAILABLE_ROOM'
-                    elif _fail_counts['shift_overlap'] > 0 and _fail_counts['t_busy'] == 0 and _fail_counts['sec_busy'] == 0:
-                        _reason_code_out = 'NO_VALID_TIMESLOT'
+                    # Sort failure statistics by frequency descending
+                    sorted_failures = sorted([(k, v) for k, v in _fail_counts.items() if v > 0], key=lambda x: x[1], reverse=True)
+                    
+                    if not sorted_failures:
+                        _suggestions.append("Review the subject's duration, meetings per week, and other scheduling constraints for possible conflicts.")
+                    else:
+                        # Set primary reason code out based on dominant reason
+                        dom = sorted_failures[0][0]
+                        if dom == 'no_eligible_teacher':
+                            _reason_code_out = 'NO_ELIGIBLE_TEACHER'
+                        elif dom in ['t_busy', 't_max_hrs', 't_stay_win']:
+                            _reason_code_out = 'INSUFFICIENT_TEACHER_CAPACITY'
+                        elif dom == 'sec_busy':
+                            _reason_code_out = 'CURRICULUM_CONFIGURATION_ISSUE'
+                        elif dom == 'r_busy':
+                            _reason_code_out = 'NO_AVAILABLE_ROOM'
+                        elif dom == 'shift_overlap':
+                            _reason_code_out = 'NO_VALID_TIMESLOT'
+                        
+                        # Prioritize recommendations based on all constraints hit
+                        for fail_type, count in sorted_failures:
+                            if fail_type == 'no_eligible_teacher':
+                                _suggestions.append(f"No qualified teacher may be available for the remaining required meetings. Verify teacher-subject assignments. ({count} rejections)")
+                            elif fail_type == 't_busy':
+                                _suggestions.append(f"Teacher availability or preferred working days may be preventing placement. Review the teacher's availability settings. ({count} rejections)")
+                            elif fail_type == 't_max_hrs':
+                                _suggestions.append(f"The assigned teacher may have reached the maximum weekly teaching load. Consider increasing the load limit or assigning another qualified teacher. ({count} rejections)")
+                            elif fail_type == 't_stay_win':
+                                _suggestions.append(f"The assigned teacher's stay window restriction is preventing placement. Check teacher settings. ({count} rejections)")
+                            elif fail_type == 'sec_busy':
+                                _suggestions.append(f"The section is busy with another subject during all available valid slots. Review section constraints and durations. ({count} rejections)")
+                            elif fail_type == 'r_busy':
+                                _suggestions.append(f"Classroom or laboratory availability may be causing conflicts. Check room assignments or add another eligible room if necessary. ({count} rejections)")
+                            elif fail_type == 'shift_overlap':
+                                _suggestions.append(f"The section or teacher may have no overlapping valid timeslots due to shift/break restrictions. Verify shift configurations. ({count} rejections)")
 
                 _unresolvable.append({
                     'section': _sec.name, 'dept': _sec.department,
@@ -2998,6 +3284,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     'reason_code': _reason_code_out,
                     'reason': _reason_str,
                     'reason_raw': _reason_str,
+                    'suggestions': _suggestions,
                     'status': 'UNDER_DELIVERED',
                     'day': 'Week', 'soft_attempted': True,
                     'subject_id': _sub.id, 'subject_name': _sub.name,
@@ -3049,10 +3336,12 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     # Try to find corresponding unresolvable reason from the 5th pass
                     reason_raw = "N/A"
                     reason_code = "UNKNOWN"
+                    suggestions_out = []
                     for unres in _unresolvable:
                         if unres.get('section_id') == sec.id and unres.get('subject_id') == sub.id:
                             reason_raw = unres.get('reason_raw', 'N/A')
                             reason_code = unres.get('reason_code', 'UNKNOWN')
+                            suggestions_out = unres.get('suggestions', [])
                             break
 
                     audit_records.append({
@@ -3065,7 +3354,8 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                         'deficit': required - actual,
                         'status': 'UNDER_DELIVERED',
                         'reason_raw': reason_raw,
-                        'reason_code': reason_code
+                        'reason_code': reason_code,
+                        'suggestions': suggestions_out
                     })
                     audit_records.append({
                         'section': sec.name,
@@ -3216,6 +3506,9 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     return None
                 
                 c_teachers = sec_teachers_map.get(sub_obj.id, [])
+                _locked_t_id = next((p.get('teacher_id') for p in best_solution if p.get('section_id') == sec_obj.id and p.get('subject_id') == sub_obj.id and p.get('teacher_id') is not None), None)
+                if _locked_t_id:
+                    c_teachers = [t for t in c_teachers if t.id == _locked_t_id]
                 c_rooms = classrooms
                 if getattr(sub_obj, 'requires_lab', False) and getattr(sub_obj, 'lab_room_id', None):
                     c_rooms = [r for r in classrooms if r.id == sub_obj.lab_room_id]
@@ -3255,12 +3548,129 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             
             duration = round(time.time() - start_time_proc, 4)
             
+            # --- START: Teacher Recommendation Engine ---
+            rec_t_busy = {t.id: {d: set() for d in days} for t in teachers}
+            rec_r_busy = {r.id: {d: set() for d in days} for r in classrooms}
+            t_load_mins = {t.id: 0 for t in teachers}
+            for placement in best_solution:
+                s_m = time_to_min(placement.get('start', '00:00'))
+                e_m = time_to_min(placement.get('end', '00:00'))
+                slots = set(range(s_m, e_m, 5))
+                t_id = placement.get('teacher_id')
+                r_id = placement.get('room_id')
+                day = placement.get('day')
+                if t_id is not None and t_id in rec_t_busy and day in days: 
+                    rec_t_busy[t_id][day].update(slots)
+                    t_load_mins[t_id] += (e_m - s_m)
+                if r_id is not None and r_id in rec_r_busy and day in days: 
+                    rec_r_busy[r_id][day].update(slots)
+            # --- END: Reconstruct Global State ---
+            
             for r in still_missing:
                 r['day'] = 'N/A'
                 if not r.get('reason_code') or r['reason_code'] == 'UNKNOWN': 
                     r['reason_code'] = 'MISSING_REQUIRED_SUBJECT'
                 if not r.get('reason_raw') or r['reason_raw'] == 'N/A': 
                     r['reason_raw'] = 'Required subject was not fully scheduled.'
+                
+                # --- Teacher Recommendation System ---
+                r['recommended_teachers'] = []
+                sec_obj = next((s for s in target_sections if s.name == r.get('section')), None)
+                sub_obj = next((s for s in subjects if s.name == r.get('subject') and (sec_obj and s.id in [x.id for x in sections_requirements.get(sec_obj.id, [])])), None)
+                if sec_obj and sub_obj:
+                    assigned_t_ids = {p['teacher_id'] for p in best_solution if p['subject_id'] == sub_obj.id and p.get('section_id') == sec_obj.id and p.get('teacher_id')}
+                    c_rooms = classrooms
+                    if getattr(sub_obj, 'requires_lab', False) and getattr(sub_obj, 'lab_room_id', None):
+                        c_rooms = [rm for rm in classrooms if rm.id == sub_obj.lab_room_id]
+                    elif sec_obj.room_id:
+                        c_rooms = [rm for rm in classrooms if rm.id == sec_obj.room_id]
+                        
+                    raw_eligible = teachers_by_sub_gl.get(sub_obj.id, {}).get(str(sec_obj.grade_level), [])
+                    eligible = apply_adviser_rule(raw_eligible, sec_obj)
+                    
+                    candidate_scores = []
+                    for t in eligible:
+                        if t.id in assigned_t_ids or not t.is_active: continue
+                        
+                        valid_timeslots = 0
+                        duration_req = sub_obj.duration_mins
+                        for day in days:
+                            cfg = get_section_day_config(sec_obj, day)
+                            day_placements = sorted([p for p in best_solution if p.get('day') == day and p.get('section_id') == sec_obj.id], key=lambda x: time_to_min(x.get('start', '00:00')))
+                            blocked = []
+                            for b in cfg['breaks']:
+                                blocked.append((time_to_min(b[0]) if isinstance(b[0], str) else b[0], time_to_min(b[1]) if isinstance(b[1], str) else b[1]))
+                            if 'blocked_slots' in cfg: blocked.extend(cfg['blocked_slots'])
+                            for p in day_placements: blocked.append((time_to_min(p.get('start', '00:00')), time_to_min(p.get('end', '00:00'))))
+                            blocked.sort()
+                            merged = []
+                            for b in blocked:
+                                if not merged: merged.append(list(b))
+                                else:
+                                    if b[0] <= merged[-1][1]: merged[-1][1] = max(merged[-1][1], b[1])
+                                    else: merged.append(list(b))
+                            d_start = time_to_min(cfg['start']) if isinstance(cfg['start'], str) else cfg['start']
+                            d_end = time_to_min(cfg['end']) if isinstance(cfg['end'], str) else cfg['end']
+                            curr_time = d_start
+                            gaps = []
+                            for b in merged:
+                                if b[0] - curr_time >= duration_req: gaps.append((curr_time, b[0]))
+                                curr_time = max(curr_time, b[1])
+                            if d_end - curr_time >= duration_req: gaps.append((curr_time, d_end))
+                            
+                            for g_start, g_end in gaps:
+                                for s_time in range(g_start, g_end - duration_req + 1, 5):
+                                    e_time = s_time + duration_req
+                                    slots = set(range(s_time, e_time, 5))
+                                    is_valid, _ = validate_teacher_placement(
+                                        t, day, s_time, duration_req, rec_t_busy.get(t.id, {}).get(day, set()),
+                                        check_db=False, ignore_db_state=True
+                                    )
+                                    if is_valid:
+                                        room_ok = False
+                                        for rm in c_rooms:
+                                            if slots.isdisjoint(rec_r_busy.get(rm.id, {}).get(day, set())):
+                                                room_ok = True
+                                                break
+                                        if room_ok:
+                                            valid_timeslots += 1
+                        
+                        max_load_hrs = 30
+                        curr_load_hrs = t_load_mins.get(t.id, 0) / 60.0
+                        rem_cap = max_load_hrs - curr_load_hrs
+                        cap_score = min(100, max(0, (rem_cap / max_load_hrs) * 100))
+                        
+                        slots_score = min(100, (valid_timeslots / 20) * 100)
+                        
+                        pref_days = (t.preferred_days or "Mon-Fri").lower()
+                        day_match_score = 100 if "mon-fri" in pref_days else 50
+                        shift_score = 100
+                        
+                        total_score = round((slots_score * 0.60) + (cap_score * 0.20) + (day_match_score * 0.10) + (shift_score * 0.10))
+                        
+                        reasons = []
+                        if valid_timeslots > 10: reasons.append("More available overlapping slots")
+                        elif valid_timeslots > 0: reasons.append("Has valid timeslots for section")
+                        if rem_cap > 10: reasons.append("Lower weekly load")
+                        if day_match_score > 50: reasons.append("Compatible preferred days")
+                        
+                        success = "HIGH" if total_score > 70 else "MEDIUM" if total_score > 40 else "LOW"
+                        if valid_timeslots == 0: success = "LOW"
+                        
+                        candidate_scores.append({
+                            'name': t.name,
+                            'score': total_score,
+                            'weekly_load': round(curr_load_hrs, 1),
+                            'max_load': max_load_hrs,
+                            'remaining_capacity': round(rem_cap, 1),
+                            'valid_timeslots': valid_timeslots,
+                            'reasons': reasons if reasons else ["Qualified to teach the subject"],
+                            'success': success
+                        })
+                        
+                    candidate_scores.sort(key=lambda x: x['score'], reverse=True)
+                    r['recommended_teachers'] = candidate_scores[:3]
+                # --- End Teacher Recommendation System ---
                 
             diag = {
                 "status": "FAILED - MISSING REQUIRED SUBJECTS", 
@@ -3449,52 +3859,18 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
     if commit:
         school_year = settings.get('school_year', 'S.Y. 2024-2025')
         
-        if phase in ['jhs', 'shs']:
-            target_run = ScheduleRun.query.filter_by(is_active=True).first()
-            if not target_run:
-                target_run = ScheduleRun(
-                    duration=0, conflicts=0, 
-                    conflict_log='{}', is_active=True, school_year=school_year
-                )
-                db.session.add(target_run)
-                db.session.flush()
+        if phase.upper() not in ['JHS', 'SHS']:
+            raise ValueError(f"Architectural Rule Violation: ScheduleRun can only be committed with a specific department (JHS or SHS). Received phase: '{phase}'")
             
-            # Clean up old schedules of the current phase from the active run
-            old_schedules = []
-            for s in Schedule.query.filter_by(run_id=target_run.id).all():
-                if s.section is not None and s.section.department == phase.upper():
-                    old_schedules.append(s)
-                elif s.batch_id is not None and phase.upper() == 'JHS':
-                    old_schedules.append(s)
-            
-            for s in old_schedules:
-                db.session.delete(s)
-            
-            target_run.duration += duration
-            target_run.conflicts += best_failed_count
-            
-            try:
-                existing_log = _json.loads(target_run.conflict_log) if target_run.conflict_log else {}
-                existing_log[f'{phase}_diagnostics'] = diagnostic_report
-                
-                if 'departments' in existing_log:
-                    if phase.upper() not in existing_log['departments']:
-                        existing_log['departments'].append(phase.upper())
-                else:
-                    existing_log['departments'] = [phase.upper()]
-                    
-                target_run.conflict_log = _json.dumps(existing_log)
-            except:
-                target_run.conflict_log = conflict_log_json
-        else:
-            ScheduleRun.query.update({ScheduleRun.is_active: False})
-            
-            target_run = ScheduleRun(
-                duration=duration, conflicts=best_failed_count, 
-                conflict_log=conflict_log_json, is_active=True, school_year=school_year
-            )
-            db.session.add(target_run)
-            db.session.flush()
+        ScheduleRun.query.filter_by(is_active=True, department=phase.upper()).update({'is_active': False})
+        
+        target_run = ScheduleRun(
+            duration=duration, conflicts=best_failed_count, 
+            conflict_log=conflict_log_json, is_active=True, school_year=school_year,
+            department=phase.upper()
+        )
+        db.session.add(target_run)
+        db.session.flush()
         
         for sch in (best_solution or []):
             db.session.add(Schedule(

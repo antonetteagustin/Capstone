@@ -98,7 +98,8 @@
                 data-prioritize_section_a="{{ '1' if t.prioritize_section_a else '0' }}"
                 data-handle_sec_a="{{ '1' if t.handle_sec_a else '0' }}"
                 data-preferred_days="{{ t.preferred_days|e }}"
-                data-subjects="{{ t.subjects|e if t.subjects else '' }}">
+                data-subjects="{{ t.subjects|e if t.subjects else '' }}"
+                data-targets="{{ teacher_targets.get(t.id, {}) | tojson | forceescape }}">
                 <i data-lucide="edit-2" style="width: 12px;"></i>
             </button>
             <button type="button" class="btn btn-secondary" style="padding: 4px 8px; font-size: 0.75rem; color: var(--error); border-color: #fee2e2;" 

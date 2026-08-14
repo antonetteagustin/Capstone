@@ -15,6 +15,7 @@
         <button type="button" class="tab-btn" onclick="switchTab('tab-scheduling')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);">Scheduling</button>
         <button type="button" class="tab-btn" onclick="switchTab('tab-shifts')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);">Shift Assignments</button>
         <button type="button" class="tab-btn" onclick="switchTab('tab-special')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);">Special Modes (JHS & SHS)</button>
+        <button type="button" class="tab-btn" onclick="switchTab('tab-free-periods')" style="padding: 0.75rem 1.5rem; border: none; background: none; font-weight: 600; cursor: pointer; border-bottom: 3px solid transparent; color: var(--text-muted);">Free Period Configuration</button>
     </div>
 
     <!-- Tab Contents -->
@@ -76,6 +77,75 @@
         </div>
     </div>
     </div> <!-- End Tab Scheduling -->
+
+    <div id="tab-free-periods" class="tab-content" style="display: none;">
+    <!-- Free Period Configuration Section -->
+    <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 2rem;">
+        <!-- JHS Free Period Rules -->
+        <div class="card" style="border-top: 4px solid #10b981;">
+            <h3 style="color: #047857; margin-top: 0; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
+                <i data-lucide="clock" style="width: 20px;"></i> JHS Free Period Configuration
+            </h3>
+            <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">Configure weekly free periods for JHS sections. These are enforced as hard vacancies.</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] %}
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; align-items: center; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
+                    <span style="font-weight: 700; font-size: 0.875rem;">{{ day }}</span>
+                    <div>
+                        <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Placement</label>
+                        <select name="jhs_free_period_{{ day }}_placement" onchange="togglePeriods(this)" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: 0.875rem;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                            <option value="none" {{ 'selected' if settings.get('jhs_free_period_' ~ day ~ '_placement', 'none') == 'none' }}>None</option>
+                            <option value="first" {{ 'selected' if settings.get('jhs_free_period_' ~ day ~ '_placement') == 'first' }}>First Period</option>
+                            <option value="last" {{ 'selected' if settings.get('jhs_free_period_' ~ day ~ '_placement') == 'last' }}>Last Period</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Periods</label>
+                        <select name="jhs_free_period_{{ day }}_count" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: 0.875rem;" {% if current_user_department() == 'SHS' %}disabled{% endif %}>
+                            <option value="0" {{ 'selected' if settings.get('jhs_free_period_' ~ day ~ '_count', '0') == '0' or settings.get('jhs_free_period_' ~ day ~ '_placement', 'none') == 'none' }}>0 Periods</option>
+                            <option value="1" {{ 'selected' if settings.get('jhs_free_period_' ~ day ~ '_count', '1') == '1' and settings.get('jhs_free_period_' ~ day ~ '_placement', 'none') != 'none' }}>1 Period</option>
+                            <option value="2" {{ 'selected' if settings.get('jhs_free_period_' ~ day ~ '_count') == '2' and settings.get('jhs_free_period_' ~ day ~ '_placement', 'none') != 'none' }}>2 Periods</option>
+                        </select>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- SHS Free Period Rules -->
+        <div class="card" style="border-top: 4px solid #a855f7;">
+            <h3 style="color: #7e22ce; margin-top: 0; margin-bottom: 1.5rem; display: flex; align-items: center; gap: 0.75rem;">
+                <i data-lucide="clock" style="width: 20px;"></i> SHS Free Period Configuration
+            </h3>
+            <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1.5rem;">Configure weekly free periods for SHS sections. These are enforced as hard vacancies.</p>
+            
+            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] %}
+                <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1rem; align-items: center; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
+                    <span style="font-weight: 700; font-size: 0.875rem;">{{ day }}</span>
+                    <div>
+                        <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Placement</label>
+                        <select name="shs_free_period_{{ day }}_placement" onchange="togglePeriods(this)" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: 0.875rem;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                            <option value="none" {{ 'selected' if settings.get('shs_free_period_' ~ day ~ '_placement', 'none') == 'none' }}>None</option>
+                            <option value="first" {{ 'selected' if settings.get('shs_free_period_' ~ day ~ '_placement') == 'first' }}>First Period</option>
+                            <option value="last" {{ 'selected' if settings.get('shs_free_period_' ~ day ~ '_placement') == 'last' }}>Last Period</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label style="display: block; font-size: 0.625rem; font-weight: 800; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem;">Periods</label>
+                        <select name="shs_free_period_{{ day }}_count" style="width: 100%; padding: 0.5rem; border: 1px solid var(--border); border-radius: 8px; background: white; font-size: 0.875rem;" {% if current_user_department() == 'JHS' %}disabled{% endif %}>
+                            <option value="0" {{ 'selected' if settings.get('shs_free_period_' ~ day ~ '_count', '0') == '0' or settings.get('shs_free_period_' ~ day ~ '_placement', 'none') == 'none' }}>0 Periods</option>
+                            <option value="1" {{ 'selected' if settings.get('shs_free_period_' ~ day ~ '_count', '1') == '1' and settings.get('shs_free_period_' ~ day ~ '_placement', 'none') != 'none' }}>1 Period</option>
+                            <option value="2" {{ 'selected' if settings.get('shs_free_period_' ~ day ~ '_count') == '2' and settings.get('shs_free_period_' ~ day ~ '_placement', 'none') != 'none' }}>2 Periods</option>
+                        </select>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    </div> <!-- End Tab Free Periods -->
 
     <div id="tab-special" class="tab-content" style="display: none;">
     <!-- Special Schedule Overrides -->
@@ -522,14 +592,44 @@
         }
     };
 
+    window.togglePeriods = function(selectEl) {
+        const parent = selectEl.closest('div').parentNode;
+        const countSelect = parent.querySelector('select[name$="_count"]');
+        if (!countSelect) return;
+        
+        const zeroOption = countSelect.querySelector('option[value="0"]');
+        
+        if (selectEl.value === 'none') {
+            countSelect.value = '0';
+            if (zeroOption) zeroOption.disabled = false;
+            countSelect.disabled = true;
+        } else {
+            countSelect.disabled = false;
+            if (zeroOption) zeroOption.disabled = true;
+            if (countSelect.value === '0') {
+                countSelect.value = '1';
+            }
+        }
+    };
+
     function initSettings() {
         console.log("[Settings Diagnostics] initSettings() running.");
+        
+        // Initialize placement states
+        document.querySelectorAll('select[name$="_placement"]').forEach(selectEl => {
+            window.togglePeriods(selectEl);
+        });
+
         const form = document.getElementById('settingsForm');
         if (form && !form.dataset.initialized) {
             form.dataset.initialized = 'true';
             console.log("[Settings Diagnostics] Form bound.");
             form.addEventListener('submit', function(e) {
                 e.preventDefault(); // Prevent full page reload
+                
+                // Temporarily enable disabled period count selectors so they submit
+                const disabledSelects = form.querySelectorAll('select[name$="_count"]:disabled');
+                disabledSelects.forEach(s => s.disabled = false);
                 
                 const btn = document.getElementById('saveBtn');
                 const originalHtml = btn.innerHTML;
@@ -548,6 +648,11 @@
                     body: formData
                 })
                 .then(async response => {
+                    // Restore disabled state on selects
+                    document.querySelectorAll('select[name$="_placement"]').forEach(selectEl => {
+                        window.togglePeriods(selectEl);
+                    });
+
                     if (!response.ok) {
                         let errorMsg = 'Network response was not ok';
                         try {
@@ -578,6 +683,11 @@
                     }
                 })
                 .catch(error => {
+                    // Restore disabled state on selects in case of network error
+                    document.querySelectorAll('select[name$="_placement"]').forEach(selectEl => {
+                        window.togglePeriods(selectEl);
+                    });
+
                     btn.innerHTML = originalHtml;
                     btn.disabled = false;
                     lucide.createIcons();

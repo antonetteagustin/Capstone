@@ -36,6 +36,7 @@ def generate_suggestions(run_id):
 
     best_solution = log_data.get('best_solution', [])
     trace = log_data.get('trace', [])
+    resolutions = log_data.get('resolutions', {})
     
     # 1. Compute teacher active workloads and busy times from best_solution
     teacher_workloads = {} # teacher_id -> assigned minutes
@@ -137,6 +138,11 @@ def generate_suggestions(run_id):
                 suggestions['suggested_actions'].append("Consider increasing max workload for existing qualified teachers.")
         
         if suggestions['suggested_teachers'] or suggestions['suggested_actions']:
+            assigned_res = resolutions.get(str(i))
+            if isinstance(assigned_res, dict):
+                suggestions['assigned_resolution'] = assigned_res.get('teacher_name')
+            else:
+                suggestions['assigned_resolution'] = assigned_res
             suggestions_map[i] = suggestions
             
     return suggestions_map

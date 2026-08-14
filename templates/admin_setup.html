@@ -347,6 +347,9 @@
                     <td style="font-family: monospace; font-weight: 700; color: var(--text-muted);">
                         <div style="display: flex; flex-direction: column; gap: 4px; align-items: flex-start;">
                             <span>#{{ run.id | string | truncate(8, True, '') }}</span>
+                            {% if run.parent_run_id %}
+                            <span style="background: #ede9fe; color: #6d28d9; font-size: 0.6rem; padding: 1px 6px; border-radius: 4px; border: 1px solid #c4b5fd; font-weight: 700; white-space: nowrap;">↩ Rerun of #{{ run.parent_run_id }}</span>
+                            {% endif %}
                             {% set run_depts = run.department if run.department else '' %}
                             <div style="display: flex; gap: 4px;">
                                 {% set user_dept = current_user_department() %}
@@ -394,15 +397,31 @@
                         {% endif %}
                     </td>
                     <td style="text-align: right;">
+                        <div style="display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap;">
+                        <button type="button" class="btn btn-secondary"
+                            style="padding: 6px 12px; font-size: 0.75rem; border-color: #c4b5fd; color: #6d28d9;"
+                            onclick="triggerRerun({{ run.id }}, '{{ run.department or 'Unknown' }}')"
+                            title="Generates a new schedule based on the selected run while preserving the original run. The new generation will be linked to the selected run as its parent.">
+                            <i data-lucide="refresh-cw" style="width: 12px;"></i> Rerun
+                        </button>
                         {% if not run.is_active %}
                         <form action="{{ url_for('restore_schedule', run_id=run.id) }}" method="POST"
                             onsubmit="event.preventDefault(); window.systemConfirm('Restore Schedule', 'Restore this schedule as the active version? This will update all teacher and student dashboards.', 'info', 'Yes, Restore', () => restoreScheduleAjax(this.action));">
                             <button type="submit" class="btn btn-secondary"
-                                style="padding: 6px 12px; font-size: 0.75rem; border-color: var(--warning); color: #d97706;">
+                                style="padding: 6px 12px; font-size: 0.75rem; border-color: var(--warning); color: #d97706;"
+                                title="Makes this schedule the active version again without generating a new schedule.">
                                 <i data-lucide="rotate-ccw" style="width: 12px;"></i> Restore
                             </button>
                         </form>
                         {% endif %}
+                        {% if run.conflicts > 0 %}
+                        <a href="{{ url_for('generation_diagnostics', run_id=run.id) }}" class="btn btn-secondary"
+                            style="padding: 6px 12px; font-size: 0.75rem; border-color: #64748b; color: #475569; text-decoration: none;"
+                            title="View diagnostics and generation report for this incomplete run.">
+                            <i data-lucide="eye" style="width: 12px;"></i> View
+                        </a>
+                        {% endif %}
+                        </div>
                     </td>
                 </tr>
                 {% else %}
@@ -423,370 +442,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 
 <!-- Visual Search Bar -->
-<div class="card"
-    style="margin-bottom: 2.5rem; background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(8px); padding: 1.25rem;">
-    <div style="position: relative; max-width: 600px; margin: 0 auto;">
-        <i data-lucide="search"
-            style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); width: 20px; color: var(--text-muted);"></i>
-        <input type="text" id="scheduleSearch" placeholder="Search by section, teacher, or room name..."
-            onkeyup="filterSchedules()"
-            style="width: 100%; padding: 1rem 1rem 1rem 3rem; border: 2px solid var(--border); border-radius: 16px; font-size: 1rem; font-family: inherit; transition: var(--transition); background: white;">
-    </div>
-</div>
-
-<!-- Timetable Explorer -->
-<div class="card">
-    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
-        <h3 style="font-size: 1.5rem;"><i data-lucide="layout-grid"
-                style="width: 24px; vertical-align: middle; color: var(--primary);"></i> Timetable Explorer</h3>
-        <div style="display: flex; gap: 0.5rem; background: var(--bg-main); padding: 4px; border-radius: 10px;">
-            <button onclick="switchExploreTab('sections')" id="tab-sections"
-                class="btn explore-tab active">Sections</button>
-            <button onclick="switchExploreTab('teachers')" id="tab-teachers" class="btn explore-tab">Teachers</button>
-            <button onclick="switchExploreTab('rooms')" id="tab-rooms" class="btn explore-tab">Classrooms</button>
-        </div>
-    </div>
-
-    <!-- Section Hub -->
-    <div id="sections-container" class="explore-content">
-        <h4
-            style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
-            <i data-lucide="users" style="width: 20px;"></i> Junior High Sections (JHS)
-        </h4>
-
-        {% for grade in jhs_grades %}
-        <div style="margin-bottom: 3rem;">
-            <h5
-                style="font-size: 1rem; color: #64748b; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-                <span
-                    style="background: #e0e7ff; color: #1e40af; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 800;">{{
-                    grade }}</span>
-                Grade {{ grade }} Sections
-            </h5>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
-                {% for s in sections if s.department == 'JHS' and s.grade_level == grade %}
-                <details class="schedule-item card-link" data-type="section" data-dept="JHS" data-name="{{ s.name }}"
-                    data-room="{{ s.room.name if s.room else 'None' }}"
-                    data-adviser="{{ s.adviser.name if s.adviser else 'None' }}">
-                    <summary
-                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                        <span>{{ s.name }}</span>
-                        <i data-lucide="chevron-down" style="width: 16px;"></i>
-                    </summary>
-                    <div style="margin-top: 1.5rem;">
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                            <a href="{{ url_for('export_pdf', view_type='section', id=s.id) }}" target="_blank"
-                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                            <a href="{{ url_for('export_excel', view_type='section', id=s.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                            <a href="{{ url_for('export_word', view_type='section', id=s.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                        </div>
-                        {% set grid_data = section_grids[s.id] %}
-                        {% with color_type='section' %}{% include "_timetable_grid.html" %}{% endwith %}
-                    </div>
-                </details>
-                {% endfor %}
-            </div>
-        </div>
-        {% endfor %}
-
-        <h4
-            style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem; margin-top: 4rem;">
-            <i data-lucide="book-marked" style="width: 20px;"></i> Senior High Sections (SHS)
-        </h4>
-
-        {% for grade in shs_grades %}
-        <div style="margin-bottom: 3rem;">
-            <h5
-                style="font-size: 1rem; color: #64748b; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
-                <span
-                    style="background: #fee2e2; color: #b91c1c; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 800;">{{
-                    grade }}</span>
-                Grade {{ grade }} Sections
-            </h5>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
-                {% for s in sections if s.department == 'SHS' and s.grade_level == grade %}
-                <details class="schedule-item card-link" data-type="section" data-dept="SHS" data-name="{{ s.name }}"
-                    data-track="{{ s.track or '' }}">
-                    <summary
-                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                        <span>
-                            {{ s.name }}
-                            {% if s.track %}
-                            <span style="font-weight: normal; color: var(--text-muted); font-size: 0.85em; margin-left: 0.5rem;">{{ s.track }}</span>
-                            {% endif %}
-                        </span>
-                        <i data-lucide="chevron-down" style="width: 16px;"></i>
-                    </summary>
-                    <div style="margin-top: 1.5rem;">
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                            <a href="{{ url_for('export_pdf', view_type='section', id=s.id) }}" target="_blank"
-                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                            <a href="{{ url_for('export_excel', view_type='section', id=s.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                            <a href="{{ url_for('export_word', view_type='section', id=s.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                        </div>
-                        {% set grid_data = section_grids[s.id] %}
-                        {% with color_type='section' %}{% include "_timetable_grid.html" %}{% endwith %}
-                    </div>
-                </details>
-                {% endfor %}
-            </div>
-        </div>
-        {% endfor %}
-    </div>
-
-    <!-- Teacher Hub (Hidden by default) -->
-    <div id="teachers-container" class="explore-content" style="display: none;">
-        <!-- JHS Teachers -->
-        <h4 style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
-            <i data-lucide="user-check" style="width: 18px;"></i> Junior High Faculty (JHS)
-        </h4>
-        <div
-            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 3rem;">
-            {% for t in teachers if t.department == 'JHS' %}
-            <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="JHS">
-                <summary
-                    style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                    <span>{{ t.name }}</span>
-                    <i data-lucide="chevron-down" style="width: 16px;"></i>
-                </summary>
-                <div style="margin-top: 1.5rem;">
-                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                        <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id) }}" target="_blank"
-                            class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                        <a href="{{ url_for('export_excel', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
-                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                        <a href="{{ url_for('export_word', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
-                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                    </div>
-                    {% set grid_data = teacher_grids[t.id] %}
-                    {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
-                </div>
-            </details>
-            {% endfor %}
-        </div>
-
-        <!-- SHS Teachers -->
-        <h4 style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem; margin-top: 4rem;">
-            <i data-lucide="award" style="width: 18px;"></i> Senior High Faculty (SHS)
-        </h4>
-        <div
-            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 3rem;">
-            {% for t in teachers if t.department == 'SHS' %}
-            <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="SHS">
-                <summary
-                    style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                    <span>{{ t.name }}</span>
-                    <i data-lucide="chevron-down" style="width: 16px;"></i>
-                </summary>
-                <div style="margin-top: 1.5rem;">
-                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                        <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id) }}" target="_blank"
-                            class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                        <a href="{{ url_for('export_excel', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
-                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                        <a href="{{ url_for('export_word', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
-                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                    </div>
-                    {% set grid_data = teacher_grids[t.id] %}
-                    {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
-                </div>
-            </details>
-            {% endfor %}
-        </div>
-
-        <!-- Both JHS & SHS Teachers -->
-        <div style="display: none;">
-            <h4 style="margin-bottom: 1.5rem; color: #4338ca; display: flex; align-items: center; gap: 0.5rem;">
-                <i data-lucide="users-2" style="width: 18px;"></i> Cross-Department Faculty (Both)
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
-                {% for t in teachers if t.department == 'Both' %}
-                <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="Both">
-                    <summary
-                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                        <span>{{ t.name }}</span>
-                        <i data-lucide="chevron-down" style="width: 16px;"></i>
-                    </summary>
-                    <div style="margin-top: 1.5rem;">
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                            <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id) }}" target="_blank"
-                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                            <a href="{{ url_for('export_excel', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                            <a href="{{ url_for('export_word', view_type='teacher', id=t.id) }}" class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                        </div>
-                        {% set grid_data = teacher_grids[t.id] %}
-                        {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
-                    </div>
-                </details>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-
-    <!-- Room Hub (Hidden by default) -->
-    <div id="rooms-container" class="explore-content" style="display: none;">
-
-        <!-- JHS Rooms -->
-        <div style="margin-bottom: 3rem;">
-            <h4 style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
-                <i data-lucide="map-pin" style="width: 18px;"></i> Junior High Classrooms (JHS)
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-                {% for r in classrooms if r.building == 'JHS' %}
-                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
-                    data-building="JHS">
-                    <summary
-                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                        <span>{{ r.name }}</span>
-                        <i data-lucide="chevron-down" style="width: 16px;"></i>
-                    </summary>
-                    <div style="margin-top: 1.5rem;">
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                            <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id) }}" target="_blank"
-                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                            <a href="{{ url_for('export_excel', view_type='classroom', id=r.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                            <a href="{{ url_for('export_word', view_type='classroom', id=r.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 2rem;">
-                            {% for g in room_grids[r.id] %}
-                            <div>
-                                {% if g.shift %}
-                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
-                                {% endif %}
-                                {% set grid_data = g.grid %}
-                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </details>
-                {% endfor %}
-            </div>
-        </div>
-
-        <!-- SHS Rooms -->
-        <div style="margin-bottom: 3rem;">
-            <h4 style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem;">
-                <i data-lucide="map-pin" style="width: 18px;"></i> Senior High Classrooms (SHS)
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-                {% for r in classrooms if r.building == 'SHS' %}
-                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
-                    data-building="SHS">
-                    <summary
-                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                        <span>{{ r.name }}</span>
-                        <i data-lucide="chevron-down" style="width: 16px;"></i>
-                    </summary>
-                    <div style="margin-top: 1.5rem;">
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                            <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id) }}" target="_blank"
-                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                            <a href="{{ url_for('export_excel', view_type='classroom', id=r.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                            <a href="{{ url_for('export_word', view_type='classroom', id=r.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 2rem;">
-                            {% for g in room_grids[r.id] %}
-                            <div>
-                                {% if g.shift %}
-                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
-                                {% endif %}
-                                {% set grid_data = g.grid %}
-                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </details>
-                {% endfor %}
-            </div>
-        </div>
-
-        <!-- Shared Rooms -->
-        <div>
-            <h4 style="margin-bottom: 2rem; color: #475569; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.5rem;">
-                <i data-lucide="map-pin" style="width: 18px;"></i> Shared Facilities (Both)
-            </h4>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
-                {% for r in classrooms if r.building == 'Both' %}
-                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
-                    data-building="Both">
-                    <summary
-                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
-                        <span>{{ r.name }}</span>
-                        <i data-lucide="chevron-down" style="width: 16px;"></i>
-                    </summary>
-                    <div style="margin-top: 1.5rem;">
-                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
-                            <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id) }}" target="_blank"
-                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
-                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
-                            <a href="{{ url_for('export_excel', view_type='classroom', id=r.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
-                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
-                            <a href="{{ url_for('export_word', view_type='classroom', id=r.id) }}"
-                                class="btn btn-secondary"
-                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
-                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
-                        </div>
-                        <div style="display: flex; flex-direction: column; gap: 2rem;">
-                            {% for g in room_grids[r.id] %}
-                            <div>
-                                {% if g.shift %}
-                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
-                                {% endif %}
-                                {% set grid_data = g.grid %}
-                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
-                            </div>
-                            {% endfor %}
-                        </div>
-                    </div>
-                </details>
-                {% endfor %}
-            </div>
-        </div>
-    </div>
-</div>
+{% include "_timetable_explorer.html" %}
 
 
 <!-- Conflict Details Modal -->
@@ -1047,14 +703,6 @@
     // Values: 'JHS' | 'SHS' | 'ALL' (ALL = Super Admin, sees everything)
     const DIAG_ADMIN_DEPT = "{{ current_user_department() }}";
 
-
-    function switchExploreTab(type) {
-        document.querySelectorAll('.explore-tab').forEach(t => t.classList.remove('active'));
-        document.getElementById('tab-' + type).classList.add('active');
-
-        document.querySelectorAll('.explore-content').forEach(c => c.style.display = 'none');
-        document.getElementById(type + '-container').style.display = 'block';
-    }
 
     // Dataset Validator
     function runDiagnostics() {
@@ -1449,16 +1097,6 @@
         lucide.createIcons();
     }
 
-    function filterSchedules() {
-        let input = document.getElementById('scheduleSearch').value.toUpperCase();
-        let items = document.getElementsByClassName('schedule-item');
-        for (let i = 0; i < items.length; i++) {
-            let name = items[i].getAttribute('data-name').toUpperCase();
-            if (name.indexOf(input) > -1) items[i].style.display = "";
-            else items[i].style.display = "none";
-        }
-    }
-
 
     // downloadAllPDFDirect removed in favor of Native Print View
 
@@ -1466,12 +1104,20 @@
     let pollInterval = null;
 
     function startGeneration(phase = 'all') {
+        let confirmTitle = 'Generate Schedule';
         let confirmMsg = "Generate a new schedule? This will replace the current draft.";
-        if (phase === 'jhs') confirmMsg = "Generate JHS Phase? SHS assignments will be cleared.";
-        if (phase === 'shs') confirmMsg = "Generate SHS Phase? JHS assignments will stay LOCKED.";
+
+        if (phase === 'jhs') {
+            confirmTitle = 'Generate JHS Schedule';
+            confirmMsg = "This will generate a new Junior High School schedule.\n\nThe current active JHS schedule (if any) will be archived and replaced by the newly generated schedule.\n\nSenior High School schedules will remain unchanged.\n\nContinue?";
+        }
+        if (phase === 'shs') {
+            confirmTitle = 'Generate SHS Schedule';
+            confirmMsg = "This will generate a new Senior High School schedule.\n\nThe current active SHS schedule (if any) will be archived and replaced by the newly generated schedule.\n\nJunior High School schedules will remain unchanged.\n\nContinue?";
+        }
 
         window.systemConfirm(
-            'Generate Schedule',
+            confirmTitle,
             confirmMsg,
             'question',
             'Yes, Generate',
@@ -1612,6 +1258,38 @@
         .catch(err => {
             showToast("Server Error: " + err, "error");
         });
+    }
+
+    function triggerRerun(runId, dept) {
+        window.systemConfirm(
+            'Rerun Generation',
+            `This will create a new ${dept} schedule run based on the conflict resolutions you applied to Run #${runId}.\n\nRun #${runId} will be preserved as an archived record.\n\nContinue?`,
+            'info',
+            'Yes, Rerun',
+            () => {
+                fetch(`/admin/rerun/${runId}`, {
+                    method: 'POST',
+                    headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                })
+                .then(r => r.json())
+                .then(res => {
+                    if (res.success) {
+                        showToast(res.msg || `Rerun of Run #${runId} started.`, 'success');
+                        // Start polling the generation status the same way normal generation does
+                        if (typeof startPolling === 'function') {
+                            startPolling();
+                        } else {
+                            setTimeout(() => location.reload(), 3000);
+                        }
+                    } else {
+                        showToast(res.error || 'Failed to initiate rerun.', 'error');
+                    }
+                })
+                .catch(err => {
+                    showToast('Network error: ' + err, 'error');
+                });
+            }
+        );
     }
 
     function cancelGeneration() {
@@ -1809,7 +1487,11 @@
                                 </div>
                                 <div style="display: flex; flex-direction: column; gap: 1.5rem;">`;
                                 
-                            items.forEach((rec) => {
+                            items.forEach((rec, idx) => {
+                                let cardBg = idx % 2 === 0 ? '#eff6ff' : '#fffbeb';
+                                let cardBorder = idx % 2 === 0 ? '#bfdbfe' : '#fde68a';
+                                blockHtml += `<div style="background: ${cardBg}; border: 1px solid ${cardBorder}; border-radius: 8px; padding: 1.25rem; box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);">`;
+
                                 if (cat === 'CONFIGURATION ISSUES') {
                                     let lines = (rec.reason || rec.failure_reason || '').split('\n').filter(l => l.trim().length > 0);
                                     let listHtml = lines.map(l => `<div style="color: #475569; font-size: 0.85rem; margin-top: 0.25rem;">${l.replace(/^\*\s*/, '&bull; ')}</div>`).join('');
@@ -1836,6 +1518,129 @@
                                             <div style="margin-top: 0.75rem; font-size: 0.85rem; color: #b91c1c; background: #fef2f2; padding: 0.75rem; border-radius: 6px; border: 1px solid #fca5a5;">
                                                 <span style="font-weight: 700;">Reason:</span> ${reasonText}
                                             </div>
+                                            ${rec.suggestions && rec.suggestions.length > 0 ? `
+                                            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed #cbd5e1;">
+                                                <div style="font-weight: 700; color: #334155; font-size: 0.85rem; margin-bottom: 0.25rem; cursor: pointer; user-select: none;" onclick="let d = this.nextElementSibling; d.style.display = d.style.display === 'none' ? 'block' : 'none'; this.querySelector('span').innerText = d.style.display === 'none' ? '▶' : '▼';"><span style="display:inline-block; width: 15px; font-size: 0.75rem;">▶</span> Suggestions / Recommended Actions</div>
+                                                <ul style="margin: 0; padding-left: 1.25rem; color: #475569; font-size: 0.85rem; display: none;">
+                                                    ${rec.suggestions.map(s => `<li>${s}</li>`).join('')}
+                                                </ul>
+                                            </div>` : ''}
+                                            ${rec.recommended_tiers && rec.recommended_tiers.length > 0 ? `
+                                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                                                <div style="font-weight: 700; color: #1e293b; font-size: 0.9rem; margin-bottom: 0.75rem; cursor: pointer; user-select: none;" onclick="let d = this.nextElementSibling; d.style.display = d.style.display === 'none' ? 'flex' : 'none'; this.querySelector('span').innerText = d.style.display === 'none' ? '▶' : '▼';"><span style="display:inline-block; width: 15px; font-size: 0.75rem;">▶</span> Recommended Alternative Teachers</div>
+                                                <div style="display: none; flex-direction: column; gap: 1.25rem;">
+                                                    ${rec.recommended_tiers.map((tier, tierIdx) => {
+                                                        let limit = tier.tier_label === 'Best Match' ? 999 : (tier.tier_label === 'Same Grade Candidates' ? 5 : 3);
+                                                        let visibleTeachers = tier.teachers.slice(0, limit);
+                                                        let hiddenTeachers = tier.teachers.slice(limit);
+                                                        let uniqueId = 'tier_' + rec._idx + '_' + tierIdx;
+                                                        
+                                                        const renderTeacherCard = (t, i) => {
+                                                            let resolutions = report.resolutions || {};
+                                                            let resVal = resolutions[rec._idx];
+                                                            let assignedName = (resVal && typeof resVal === 'object') ? resVal.teacher_name : resVal;
+                                                            let isAssigned = (assignedName === t.name);
+                                                            let btnText = isAssigned ? 'Unassign' : 'Assign';
+                                                            let btnStyle = isAssigned 
+                                                                ? 'background: #ef4444; color: white; padding: 4px 8px; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer;' 
+                                                                : 'background: #3b82f6; color: white; padding: 4px 8px; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer;';
+                                                            let action = isAssigned ? 'unassign' : 'assign';
+
+                                                            return `
+                                                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+                                                            <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                                                <div style="display: flex; flex-direction: column;">
+                                                                    <div style="font-weight: 700; color: #334155; display: flex; align-items: center; gap: 0.5rem;">
+                                                                        ${i + 1}. ${t.name}
+                                                                        <button onclick="toggleResolutionAssign(event, ${runId}, '${rec._idx}', '${t.name.replace(/'/g, "\\'")}', '${action}', this)" style="${btnStyle}">${btnText}</button>
+                                                                    </div>
+                                                                    <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.15rem;">
+                                                                        ${t.subjects} &bull; ${(t.grade_levels && t.grade_levels.includes(',')) ? 'Grades' : 'Grade'} ${t.grade_levels}
+                                                                    </div>
+                                                                </div>
+                                                                <div style="background: #dcfce7; color: #166534; font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px;">Compatibility: ${t.score}%</div>
+                                                            </div>
+                                                            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; font-size: 0.8rem; color: #475569; margin-bottom: 0.5rem;">
+                                                                <div><span style="font-weight: 600;">Weekly Load:</span><br>${t.weekly_load} / ${t.max_load} mins</div>
+                                                                <div><span style="font-weight: 600;">Remaining Capacity:</span><br>${t.remaining_capacity} mins</div>
+                                                                <div><span style="font-weight: 600;">Valid Remaining Timeslots:</span><br>${t.valid_timeslots}</div>
+                                                            </div>
+                                                            <div style="font-size: 0.8rem; color: #475569; margin-bottom: 0.5rem;">
+                                                                <div style="font-weight: 600; margin-bottom: 0.25rem;">Reason:</div>
+                                                                <ul style="margin: 0; padding-left: 1.25rem;">
+                                                                    ${t.reasons.map(r => `<li>${r}</li>`).join('')}
+                                                                </ul>
+                                                            </div>
+                                                            <div style="font-size: 0.8rem;">
+                                                                <span style="font-weight: 600; color: #475569;">Estimated Success:</span> 
+                                                                <span style="font-weight: 700; color: ${t.success === 'HIGH' ? '#16a34a' : t.success === 'MEDIUM' ? '#d97706' : '#dc2626'};">${t.success}</span>
+                                                            </div>
+                                                        </div>`;
+                                                        };
+
+                                                        return `
+                                                        <div>
+                                                            <div style="font-weight: 700; color: #475569; font-size: 0.85rem; margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.05em;">${tier.tier_label}</div>
+                                                            <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                                                ${visibleTeachers.map((t, i) => renderTeacherCard(t, i)).join('')}
+                                                                ${hiddenTeachers.length > 0 ? `
+                                                                <div id="${uniqueId}_hidden" style="display: none; flex-direction: column; gap: 0.75rem;">
+                                                                    ${hiddenTeachers.map((t, i) => renderTeacherCard(t, i + limit)).join('')}
+                                                                </div>
+                                                                <button id="${uniqueId}_btn" onclick="
+                                                                    let hiddenDiv = document.getElementById('${uniqueId}_hidden');
+                                                                    if (hiddenDiv.style.display === 'none') {
+                                                                        hiddenDiv.style.display = 'flex';
+                                                                        this.innerText = 'Show Less';
+                                                                    } else {
+                                                                        hiddenDiv.style.display = 'none';
+                                                                        this.innerText = 'Show More (${hiddenTeachers.length} more)';
+                                                                    }
+                                                                " style="align-self: flex-start; background: none; border: none; color: #2563eb; font-weight: 600; font-size: 0.85rem; cursor: pointer; padding: 0.25rem 0; text-decoration: none;">Show More (${hiddenTeachers.length} more)</button>
+                                                                ` : ''}
+                                                            </div>
+                                                        </div>`;
+                                                    }).join('')}
+                                                </div>
+                                            </div>` : (rec.recommended_teachers && rec.recommended_teachers.length > 0 ? `
+                                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                                                <div style="font-weight: 700; color: #1e293b; font-size: 0.9rem; margin-bottom: 0.75rem; cursor: pointer; user-select: none;" onclick="let d = this.nextElementSibling; d.style.display = d.style.display === 'none' ? 'flex' : 'none'; this.querySelector('span').innerText = d.style.display === 'none' ? '▶' : '▼';"><span style="display:inline-block; width: 15px; font-size: 0.75rem;">▶</span> Recommended Alternative Teachers</div>
+                                                <div style="display: none; flex-direction: column; gap: 0.75rem;">
+                                                    ${rec.recommended_teachers.map((t, i) => `
+                                                    <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 0.75rem;">
+                                                        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
+                                                            <div style="display: flex; flex-direction: column;">
+                                                                <div style="font-weight: 700; color: #334155;">${i + 1}. ${t.name}</div>
+                                                                <div style="font-size: 0.75rem; color: #64748b; margin-top: 0.15rem;">
+                                                                    ${t.subjects} &bull; ${(t.grade_levels && t.grade_levels.includes(',')) ? 'Grades' : 'Grade'} ${t.grade_levels}
+                                                                </div>
+                                                            </div>
+                                                            <div style="background: #dcfce7; color: #166534; font-size: 0.75rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px;">Compatibility: ${t.score}%</div>
+                                                        </div>
+                                                        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem; font-size: 0.8rem; color: #475569; margin-bottom: 0.5rem;">
+                                                            <div><span style="font-weight: 600;">Weekly Load:</span><br>${t.weekly_load} / ${t.max_load} mins</div>
+                                                            <div><span style="font-weight: 600;">Remaining Capacity:</span><br>${t.remaining_capacity} mins</div>
+                                                            <div><span style="font-weight: 600;">Valid Remaining Timeslots:</span><br>${t.valid_timeslots}</div>
+                                                        </div>
+                                                        <div style="font-size: 0.8rem; color: #475569; margin-bottom: 0.5rem;">
+                                                            <div style="font-weight: 600; margin-bottom: 0.25rem;">Reason:</div>
+                                                            <ul style="margin: 0; padding-left: 1.25rem;">
+                                                                ${t.reasons.map(r => `<li>${r}</li>`).join('')}
+                                                            </ul>
+                                                        </div>
+                                                        <div style="font-size: 0.8rem;">
+                                                            <span style="font-weight: 600; color: #475569;">Estimated Success:</span> 
+                                                            <span style="font-weight: 700; color: ${t.success === 'HIGH' ? '#16a34a' : t.success === 'MEDIUM' ? '#d97706' : '#dc2626'};">${t.success}</span>
+                                                        </div>
+                                                    </div>`).join('')}
+                                                </div>
+                                            </div>` : (((rec.recommended_tiers && rec.recommended_tiers.length === 0) || (rec.recommended_teachers && rec.recommended_teachers.length === 0)) ? `
+                                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e2e8f0;">
+                                                <div style="font-size: 0.85rem; color: #b91c1c; background: #fef2f2; padding: 0.75rem; border-radius: 6px; border: 1px solid #fca5a5;">
+                                                    <div style="font-weight: 700; margin-bottom: 0.25rem;">No qualified alternative teacher was found that improves schedulability.</div>
+                                                    <div><span style="font-weight: 600;">Recommendation:</span> Review teacher availability, stay windows, weekly load limits, or hire an additional qualified teacher.</div>
+                                                </div>
+                                            </div>` : ''))}
                                             <div id="suggestion-${rec._idx}"></div>
                                         </div>
                                     </div>`;
@@ -1850,10 +1655,18 @@
                                             <div style="margin-top: 0.75rem; font-size: 0.85rem; color: #b45309; background: #fffbeb; padding: 0.75rem; border-radius: 6px; border: 1px solid #fcd34d;">
                                                 <span style="font-weight: 700;">Reason:</span> ${reasonText}
                                             </div>
+                                            ${rec.suggestions && rec.suggestions.length > 0 ? `
+                                            <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed #cbd5e1;">
+                                                <div style="font-weight: 700; color: #334155; font-size: 0.85rem; margin-bottom: 0.25rem; cursor: pointer; user-select: none;" onclick="let d = this.nextElementSibling; d.style.display = d.style.display === 'none' ? 'block' : 'none'; this.querySelector('span').innerText = d.style.display === 'none' ? '▶' : '▼';"><span style="display:inline-block; width: 15px; font-size: 0.75rem;">▶</span> Suggestions / Recommended Actions</div>
+                                                <ul style="margin: 0; padding-left: 1.25rem; color: #475569; font-size: 0.85rem; display: none;">
+                                                    ${rec.suggestions.map(s => `<li>${s}</li>`).join('')}
+                                                </ul>
+                                            </div>` : ''}
                                             <div id="suggestion-${rec._idx}"></div>
                                         </div>
                                     </div>`;
                                 }
+                                blockHtml += `</div>`;
                             });
                             blockHtml += `</div></div>`;
                         });
@@ -1938,12 +1751,22 @@
             }
 
             let finalHtml = '';
-            let jhsDisplay = (DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'JHS') ? 'block' : 'none';
-            finalHtml += `<div style="display: ${jhsDisplay};">` + renderDiagnosticBlock(report, 'JHS Diagnostics') + `</div>`;
-            
-            if (report.shs_diagnostics) {
-                let shsDisplay = (DIAG_ADMIN_DEPT === 'ALL' || DIAG_ADMIN_DEPT === 'SHS') ? 'block' : 'none';
-                finalHtml += `<div style="display: ${shsDisplay};">` + renderDiagnosticBlock(report.shs_diagnostics, 'SHS Diagnostics') + `</div>`;
+            let reportPhase = (report.phase || '').toUpperCase();
+            if (reportPhase === 'JHS') {
+                finalHtml += `<div>` + renderDiagnosticBlock(report, 'JHS Diagnostics') + `</div>`;
+            } else if (reportPhase === 'SHS') {
+                finalHtml += `<div>` + renderDiagnosticBlock(report, 'SHS Diagnostics') + `</div>`;
+            } else {
+                if (DIAG_ADMIN_DEPT === 'ALL') {
+                    finalHtml += `<div>` + renderDiagnosticBlock(report, 'JHS Diagnostics') + `</div>`;
+                    if (report.shs_diagnostics) {
+                        finalHtml += `<div>` + renderDiagnosticBlock(report.shs_diagnostics, 'SHS Diagnostics') + `</div>`;
+                    }
+                } else if (DIAG_ADMIN_DEPT === 'JHS') {
+                    finalHtml += `<div>` + renderDiagnosticBlock(report, 'JHS Diagnostics') + `</div>`;
+                } else if (DIAG_ADMIN_DEPT === 'SHS') {
+                    finalHtml += `<div>` + renderDiagnosticBlock(report, 'SHS Diagnostics') + `</div>`;
+                }
             }
             
             // Render Missing Requirements
@@ -1960,6 +1783,13 @@
                         <div style="font-size: 0.875rem; color: #1f2937;"><strong>Required:</strong> ${m.required} | <strong>Scheduled:</strong> ${m.actual} | <strong>Missing:</strong> ${m.deficit}</div>
                         <div style="font-size: 0.875rem; color: #1f2937; margin-top: 0.5rem;"><strong>Reason:</strong> <span style="background: #fee2e2; padding: 2px 6px; border-radius: 4px; font-weight: 700; color: #991b1b;">${m.reason_code || 'UNKNOWN'}</span></div>
                         <div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; font-family: monospace;">Raw Diagnostic: ${m.reason_raw || 'N/A'}</div>
+                        ${m.suggestions && m.suggestions.length > 0 ? `
+                        <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed #cbd5e1;">
+                            <div style="font-weight: 700; color: #334155; font-size: 0.85rem; margin-bottom: 0.25rem; cursor: pointer; user-select: none;" onclick="let d = this.nextElementSibling; d.style.display = d.style.display === 'none' ? 'block' : 'none'; this.querySelector('span').innerText = d.style.display === 'none' ? '▶' : '▼';"><span style="display:inline-block; width: 15px; font-size: 0.75rem;">▶</span> Suggestions / Recommended Actions</div>
+                            <ul style="margin: 0; padding-left: 1.25rem; color: #475569; font-size: 0.85rem; display: none;">
+                                ${m.suggestions.map(s => `<li>${s}</li>`).join('')}
+                            </ul>
+                        </div>` : ''}
                     </div>`;
                 });
             }
@@ -1977,6 +1807,13 @@
                         <div style="font-size: 0.875rem; color: #1f2937;"><strong>Required:</strong> ${m.required} | <strong>Scheduled:</strong> ${m.actual} | <strong>Missing:</strong> ${m.deficit}</div>
                         <div style="font-size: 0.875rem; color: #1f2937; margin-top: 0.5rem;"><strong>Reason:</strong> <span style="background: #fee2e2; padding: 2px 6px; border-radius: 4px; font-weight: 700; color: #991b1b;">${m.reason_code || 'UNKNOWN'}</span></div>
                         <div style="font-size: 0.75rem; color: #6b7280; margin-top: 0.25rem; font-family: monospace;">Raw Diagnostic: ${m.reason_raw || 'N/A'}</div>
+                        ${m.suggestions && m.suggestions.length > 0 ? `
+                        <div style="margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed #cbd5e1;">
+                            <div style="font-weight: 700; color: #334155; font-size: 0.85rem; margin-bottom: 0.25rem; cursor: pointer; user-select: none;" onclick="let d = this.nextElementSibling; d.style.display = d.style.display === 'none' ? 'block' : 'none'; this.querySelector('span').innerText = d.style.display === 'none' ? '▶' : '▼';"><span style="display:inline-block; width: 15px; font-size: 0.75rem;">▶</span> Suggestions / Recommended Actions</div>
+                            <ul style="margin: 0; padding-left: 1.25rem; color: #475569; font-size: 0.85rem; display: none;">
+                                ${m.suggestions.map(s => `<li>${s}</li>`).join('')}
+                            </ul>
+                        </div>` : ''}
                     </div>`;
                 });
             }
@@ -2041,11 +1878,23 @@
                                 let badgeHtml = t.is_recommended ? `<span style="background: #10b981; color: white; padding: 2px 6px; border-radius: 4px; font-size: 0.7rem; margin-left: 6px;">Recommended</span>` : '';
                                 let opacity = t.is_recommended ? '1.0' : '0.6';
                                 let reasonsHtml = t.reasons.map(r => `<div>- ${r}</div>`).join('');
-                                return `<div style="margin-top: 8px; opacity: ${opacity};">
-                                            <strong style="color: #1e293b;">${t.name}</strong> ${badgeHtml}
-                                            <div style="font-size: 0.8rem; color: #475569; margin-top: 4px; padding-left: 8px;">
-                                                ${reasonsHtml}
+                                
+                                let isAssigned = (suggs.assigned_resolution === t.name);
+                                let btnText = isAssigned ? 'Unassign' : 'Assign';
+                                let btnStyle = isAssigned 
+                                    ? 'background: #ef4444; color: white; padding: 4px 8px; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer;' 
+                                    : 'background: #3b82f6; color: white; padding: 4px 8px; border: none; border-radius: 4px; font-size: 0.75rem; cursor: pointer;';
+                                
+                                let action = isAssigned ? 'unassign' : 'assign';
+                                
+                                return `<div style="margin-top: 8px; opacity: ${opacity}; display: flex; align-items: flex-start; justify-content: space-between;">
+                                            <div>
+                                                <strong style="color: #1e293b;">${t.name}</strong> ${badgeHtml}
+                                                <div style="font-size: 0.8rem; color: #475569; margin-top: 4px; padding-left: 8px;">
+                                                    ${reasonsHtml}
+                                                </div>
                                             </div>
+                                            <button onclick="toggleResolutionAssign(event, ${runId}, '${idx}', '${t.name.replace(/'/g, "\\'")}', '${action}', this)" style="${btnStyle}">${btnText}</button>
                                         </div>`;
                             }).join('');
                             let aHtml = suggs.suggested_actions.map(a => `<li style="margin-left: 16px;">${a}</li>`).join('');
@@ -2196,6 +2045,68 @@
                 });
             }
         );
+    }
+    function toggleResolutionAssign(event, runId, conflictIdx, teacherName, action, btnElem) {
+        event.stopPropagation();
+        const prevText = btnElem.innerText;
+        btnElem.innerText = '...';
+        btnElem.disabled = true;
+        
+        fetch('/admin/conflict_assign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                run_id: runId,
+                conflict_index: conflictIdx,
+                teacher_name: teacherName,
+                action: action
+            })
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                if (action === 'assign') {
+                    btnElem.innerText = 'Unassign';
+                    btnElem.style.background = '#ef4444';
+                    btnElem.setAttribute('onclick', `toggleResolutionAssign(event, ${runId}, '${conflictIdx}', '${teacherName.replace(/'/g, "\\'")}', 'unassign', this)`);
+                } else {
+                    btnElem.innerText = 'Assign';
+                    btnElem.style.background = '#3b82f6';
+                    btnElem.setAttribute('onclick', `toggleResolutionAssign(event, ${runId}, '${conflictIdx}', '${teacherName.replace(/'/g, "\\'")}', 'assign', this)`);
+                }
+                btnElem.disabled = false;
+                
+                // Also try reloading suggestions panel if it's open
+                if (typeof loadConflictSuggestions === 'function') {
+                    loadConflictSuggestions(runId);
+                }
+                
+                // Force update of the raw JSON log to persist state without reload
+                let logDataSpan = document.getElementById('log-data-' + runId);
+                if (logDataSpan) {
+                    try {
+                        let parsed = JSON.parse(logDataSpan.innerText);
+                        parsed.resolutions = parsed.resolutions || {};
+                        if (action === 'assign') {
+                            parsed.resolutions[conflictIdx] = { teacher_name: teacherName };
+                        } else {
+                            delete parsed.resolutions[conflictIdx];
+                        }
+                        logDataSpan.innerText = JSON.stringify(parsed);
+                    } catch (e) {}
+                }
+            } else {
+                alert('Error: ' + data.error);
+                btnElem.innerText = prevText;
+                btnElem.disabled = false;
+            }
+        })
+        .catch(err => {
+            console.error(err);
+            alert('Network error occurred.');
+            btnElem.innerText = prevText;
+            btnElem.disabled = false;
+        });
     }
 </script>
 {% endblock %}

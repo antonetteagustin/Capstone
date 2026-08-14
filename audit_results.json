@@ -1,4036 +1,677 @@
 {
-  "baseline": {
-    "success": false,
-    "conflicts": 32,
-    "missing": [
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Science",
-        "required": 4,
-        "actual": 1,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Math",
-        "required": 5,
-        "actual": 1,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "TLE",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    "diag": {
-      "phase": "all",
-      "total_failures": 32,
-      "soft_recoveries": 32,
-      "retry_recovered": 2,
-      "third_pass_recovered": 0,
-      "performance": {
-        "first_pass_yield_pct": 98.3,
-        "retry_recovery_rate_pct": 5.9,
-        "solver_time_per_section_ms": 30.1,
-        "total_duration_s": 1.5336,
-        "sections_processed": 51,
-        "quality_score_pct": 87.1
-      },
-      "breakdown": {
-        "OVERCAPACITY_WARNING": 32
-      },
-      "trace": [
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 7,
-          "subject_name": "Values Education",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 5,
-          "subject_name": "Math",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 2,
-          "subject_name": "Filipino",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 4,
-          "subject_name": "Science",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 7,
-          "subject_name": "Values Education",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 8,
-          "subject_name": "TLE",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 5,
-          "subject_name": "Math",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 2,
-          "subject_name": "Filipino",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 4,
-          "subject_name": "Science",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 4,
-          "subject_name": "Science",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Thursday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 600,
-          "avail_mins": 315,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 3,
-          "subject_name": "English",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 1,
-          "subject_name": "Araling Panlipunan",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 1,
-          "subject_name": "Araling Panlipunan",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 6,
-          "subject_name": "MAPEH",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 3,
-          "subject_name": "English",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 5,
-          "subject_name": "Math",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 7,
-          "subject_name": "Values Education",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 2,
-          "subject_name": "Filipino",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 6,
-          "subject_name": "MAPEH",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 5,
-          "subject_name": "Math",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 8,
-          "subject_name": "TLE",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 3,
-          "subject_name": "English",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 480,
-          "avail_mins": 255,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 3,
-          "subject_name": "English",
-          "section_id": 10,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 39,
-          "subject_name": "SIC",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 40,
-          "subject_name": "Technical Drafting",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 29,
-          "subject_name": "EAPP",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 25,
-          "subject_name": "MIL",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 38,
-          "subject_name": "Computer Networking",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 39,
-          "subject_name": "SIC",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 37,
-          "subject_name": "CSS NCII",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 28,
-          "subject_name": "PEH 3",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "day": "Friday",
-          "reason_code": "OVERCAPACITY_WARNING",
-          "reason": "Overloaded student schedules / Unavailable time slots",
-          "reason_raw": "Overloaded student schedules / Unavailable time slots",
-          "subject": "",
-          "needs_mins": 450,
-          "avail_mins": 430,
-          "teacher": "",
-          "soft_attempted": true,
-          "subject_id": 37,
-          "subject_name": "CSS NCII",
-          "section_id": 51,
-          "teacher_id": null,
-          "room_id": null,
-          "is_pinned": false
-        }
-      ],
-      "curriculum_audit": [
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "Araling Panlipunan",
-          "required": 3,
-          "actual": 1,
-          "deficit": 2,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "Filipino",
-          "required": 3,
-          "actual": 0,
-          "deficit": 3,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "English",
-          "required": 4,
-          "actual": 0,
-          "deficit": 4,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "Science",
-          "required": 4,
-          "actual": 1,
-          "deficit": 3,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "Math",
-          "required": 5,
-          "actual": 1,
-          "deficit": 4,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "MAPEH",
-          "required": 3,
-          "actual": 1,
-          "deficit": 2,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "Values Education",
-          "required": 3,
-          "actual": 0,
-          "deficit": 3,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J10",
-          "dept": "JHS",
-          "grade": "7",
-          "subject": "TLE",
-          "required": 3,
-          "actual": 1,
-          "deficit": 2,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J23",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "Filipino",
-          "required": 3,
-          "actual": 2,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J23",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "English",
-          "required": 4,
-          "actual": 3,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J23",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "Science",
-          "required": 4,
-          "actual": 3,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J23",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "Math",
-          "required": 5,
-          "actual": 4,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J23",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "MAPEH",
-          "required": 3,
-          "actual": 1,
-          "deficit": 2,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J26",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "Filipino",
-          "required": 3,
-          "actual": 1,
-          "deficit": 2,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J26",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "English",
-          "required": 4,
-          "actual": 3,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J26",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "Science",
-          "required": 4,
-          "actual": 3,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J26",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "Math",
-          "required": 5,
-          "actual": 4,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "J26",
-          "dept": "JHS",
-          "grade": "9",
-          "subject": "Values Education",
-          "required": 3,
-          "actual": 2,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "subject": "MIL",
-          "required": 3,
-          "actual": 2,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "subject": "PEH 3",
-          "required": 3,
-          "actual": 2,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "subject": "EAPP",
-          "required": 3,
-          "actual": 2,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "subject": "CSS NCII",
-          "required": 2,
-          "actual": 1,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "subject": "SIC",
-          "required": 3,
-          "actual": 1,
-          "deficit": 2,
-          "status": "UNDER_DELIVERED"
-        },
-        {
-          "section": "S16",
-          "dept": "SHS",
-          "grade": "12",
-          "subject": "Technical Drafting",
-          "required": 3,
-          "actual": 2,
-          "deficit": 1,
-          "status": "UNDER_DELIVERED"
-        }
-      ]
+  "discrepancies": [
+    {
+      "teacher": "LPRomero",
+      "subject": "Filipino 7",
+      "target": 5,
+      "actual": 3,
+      "variance": -2
+    },
+    {
+      "teacher": "LPRomero",
+      "subject": "AP 7",
+      "target": 1,
+      "actual": 2,
+      "variance": 1
+    },
+    {
+      "teacher": "RPBulaun",
+      "subject": "Filipino 7",
+      "target": 2,
+      "actual": 3,
+      "variance": 1
+    },
+    {
+      "teacher": "ElGana",
+      "subject": "Filipino 7",
+      "target": 2,
+      "actual": 3,
+      "variance": 1
+    },
+    {
+      "teacher": "MDCatalan",
+      "subject": "Filipino 8",
+      "target": 5,
+      "actual": 6,
+      "variance": 1
+    },
+    {
+      "teacher": "NRManalo",
+      "subject": "Filipino 8",
+      "target": 5,
+      "actual": 4,
+      "variance": -1
+    },
+    {
+      "teacher": "NRManalo",
+      "subject": "AP 7",
+      "target": 1,
+      "actual": 2,
+      "variance": 1
+    },
+    {
+      "teacher": "LPGana",
+      "subject": "English 7",
+      "target": 6,
+      "actual": 5,
+      "variance": -1
+    },
+    {
+      "teacher": "JEDuya",
+      "subject": "English 7",
+      "target": 1,
+      "actual": 2,
+      "variance": 1
+    },
+    {
+      "teacher": "LJSMartin",
+      "subject": "English 9",
+      "target": 1,
+      "actual": 2,
+      "variance": 1
+    },
+    {
+      "teacher": "FOIsip",
+      "subject": "English 9",
+      "target": 6,
+      "actual": 2,
+      "variance": -4
+    },
+    {
+      "teacher": "MMGaddi",
+      "subject": "English 9",
+      "target": 2,
+      "actual": 5,
+      "variance": 3
+    },
+    {
+      "teacher": "PNParajas",
+      "subject": "Math 8",
+      "target": 5,
+      "actual": 6,
+      "variance": 1
+    },
+    {
+      "teacher": "PRRNaval",
+      "subject": "Math 8",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "JLCochon",
+      "subject": "Math 8",
+      "target": 2,
+      "actual": 4,
+      "variance": 2
+    },
+    {
+      "teacher": "CGTulabot",
+      "subject": "Science 7",
+      "target": 6,
+      "actual": 5,
+      "variance": -1
+    },
+    {
+      "teacher": "MTCatap",
+      "subject": "Science 7",
+      "target": 3,
+      "actual": 4,
+      "variance": 1
+    },
+    {
+      "teacher": "MTCatap",
+      "subject": "Science 8",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "JVNulud",
+      "subject": "Science 8",
+      "target": 6,
+      "actual": 7,
+      "variance": 1
+    },
+    {
+      "teacher": "MEBanal",
+      "subject": "Science 8",
+      "target": 1,
+      "actual": 3,
+      "variance": 2
+    },
+    {
+      "teacher": "MEBanal",
+      "subject": "Science 9",
+      "target": 5,
+      "actual": 3,
+      "variance": -2
+    },
+    {
+      "teacher": "EMCulvera",
+      "subject": "Science 9",
+      "target": 1,
+      "actual": 6,
+      "variance": 5
+    },
+    {
+      "teacher": "BMRamos",
+      "subject": "Science 9",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "BMRamos",
+      "subject": "Science 10",
+      "target": 2,
+      "actual": 3,
+      "variance": 1
+    },
+    {
+      "teacher": "CMNaguit",
+      "subject": "Science 10",
+      "target": 5,
+      "actual": 4,
+      "variance": -1
+    },
+    {
+      "teacher": "VTPalad",
+      "subject": "AP 7",
+      "target": 6,
+      "actual": 5,
+      "variance": -1
+    },
+    {
+      "teacher": "CMMamangun",
+      "subject": "AP 7",
+      "target": 1,
+      "actual": 0,
+      "variance": -1
+    },
+    {
+      "teacher": "CMMamangun",
+      "subject": "TLE 8",
+      "target": 4,
+      "actual": 5,
+      "variance": 1
+    },
+    {
+      "teacher": "IMNerona",
+      "subject": "AP 8",
+      "target": 2,
+      "actual": 3,
+      "variance": 1
+    },
+    {
+      "teacher": "MGLayug",
+      "subject": "AP 8",
+      "target": 6,
+      "actual": 4,
+      "variance": -2
+    },
+    {
+      "teacher": "JDNicasio",
+      "subject": "AP 8",
+      "target": 2,
+      "actual": 3,
+      "variance": 1
+    },
+    {
+      "teacher": "JDNicasio",
+      "subject": "TLE 8",
+      "target": 3,
+      "actual": 4,
+      "variance": 1
+    },
+    {
+      "teacher": "RMCortez",
+      "subject": "TLE 7",
+      "target": 5,
+      "actual": 0,
+      "variance": -5
+    },
+    {
+      "teacher": "JDMiranda",
+      "subject": "TLE 7",
+      "target": 2,
+      "actual": 5,
+      "variance": 3
+    },
+    {
+      "teacher": "JDMiranda",
+      "subject": "TLE 10-1",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "JCDavid",
+      "subject": "TLE 7",
+      "target": 2,
+      "actual": 4,
+      "variance": 2
+    },
+    {
+      "teacher": "JCDavid",
+      "subject": "TLE 9-1",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "SRAbrillia",
+      "subject": "TLE 8",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "SRAbrillia",
+      "subject": "TLE 9-2",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "NMPabalan",
+      "subject": "TLE 9-3",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "NMPabalan",
+      "subject": "TLE 10-2",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "RYTuazon",
+      "subject": "TLE 9-4",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "RYTuazon",
+      "subject": "TLE 10-3",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "JSSantos",
+      "subject": "TLE 9-5",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "JSSantos",
+      "subject": "TLE 10-4",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "ACLacson",
+      "subject": "TLE 9-6",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "RYManabat",
+      "subject": "TLE 10-5",
+      "target": 3,
+      "actual": 1,
+      "variance": -2
+    },
+    {
+      "teacher": "RYManabat",
+      "subject": "VE 9",
+      "target": 3,
+      "actual": 5,
+      "variance": 2
+    },
+    {
+      "teacher": "JRManalili",
+      "subject": "VE 9",
+      "target": 2,
+      "actual": 5,
+      "variance": 3
+    },
+    {
+      "teacher": "CTGonzales",
+      "subject": "VE 10",
+      "target": 1,
+      "actual": 2,
+      "variance": 1
+    },
+    {
+      "teacher": "GDRodriguez",
+      "subject": "VE 10",
+      "target": 6,
+      "actual": 5,
+      "variance": -1
+    },
+    {
+      "teacher": "BDRivera",
+      "subject": "MAPEH 7",
+      "target": 5,
+      "actual": 4,
+      "variance": -1
+    },
+    {
+      "teacher": "Mtingal",
+      "subject": "MAPEH 8",
+      "target": 5,
+      "actual": 4,
+      "variance": -1
+    },
+    {
+      "teacher": "PRodriguez",
+      "subject": "MAPEH 7",
+      "target": 3,
+      "actual": 4,
+      "variance": 1
+    },
+    {
+      "teacher": "RJLPineda",
+      "subject": "MAPEH 8",
+      "target": 5,
+      "actual": 6,
+      "variance": 1
+    },
+    {
+      "teacher": "RTGarcia",
+      "subject": "MAPEH 9",
+      "target": 6,
+      "actual": 7,
+      "variance": 1
+    },
+    {
+      "teacher": "LSLumanog",
+      "subject": "MAPEH 9",
+      "target": 3,
+      "actual": 4,
+      "variance": 1
+    },
+    {
+      "teacher": "LSLumanog",
+      "subject": "MAPEH 10",
+      "target": 2,
+      "actual": 3,
+      "variance": 1
+    },
+    {
+      "teacher": "KAPRodriguez",
+      "subject": "MAPEH 10",
+      "target": 5,
+      "actual": 4,
+      "variance": -1
+    },
+    {
+      "teacher": "Antonette",
+      "subject": "OralCom",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Rubelene",
+      "subject": "KomPan",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Aeisly",
+      "subject": "GenMath",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Bernard",
+      "subject": "EALS",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Lemuel",
+      "subject": "PerDev",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Erjan",
+      "subject": "PEH 1",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "James",
+      "subject": "PreCal",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "James",
+      "subject": "Gen Chem 1",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Rialen",
+      "subject": "KomPan",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Rialen",
+      "subject": "GenMath",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Genesis",
+      "subject": "IWRBS",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Genesis",
+      "subject": "DISS",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Lorence",
+      "subject": "EALS",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Lorence",
+      "subject": "PerDev",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Shanaia",
+      "subject": "CSS Intro",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Shanaia",
+      "subject": "BCHS",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Aldwin",
+      "subject": "PEH 1",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Aldwin",
+      "subject": "OralCom",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "JC",
+      "subject": "MIL",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Wansi",
+      "subject": "IPHP",
+      "target": 5,
+      "actual": 0,
+      "variance": -5
+    },
+    {
+      "teacher": "Janela",
+      "subject": "UCSP",
+      "target": 5,
+      "actual": 0,
+      "variance": -5
+    },
+    {
+      "teacher": "Ci N",
+      "subject": "PEH 3",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Kristina",
+      "subject": "EAPP",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Jaden",
+      "subject": "PR 2",
+      "target": 6,
+      "actual": 0,
+      "variance": -6
+    },
+    {
+      "teacher": "Patrick",
+      "subject": "Gen Chem 2",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Patrick",
+      "subject": "Gen Phy 1",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Gab",
+      "subject": "PPG",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Gab",
+      "subject": "EAPP",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Marco",
+      "subject": "Creative Writing",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Marco",
+      "subject": "Creative Nonfiction",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Adrian",
+      "subject": "CSS NCII",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Adrian",
+      "subject": "Computer Networking",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Janssen",
+      "subject": "MIL",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Janssen",
+      "subject": "PEH 3",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Janssen",
+      "subject": "PR 2",
+      "target": 2,
+      "actual": 0,
+      "variance": -2
+    },
+    {
+      "teacher": "Jimboy",
+      "subject": "SIC",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
+    },
+    {
+      "teacher": "Jimboy",
+      "subject": "Technical Drafting",
+      "target": 3,
+      "actual": 0,
+      "variance": -3
     }
-  },
-  "starvation": [
-    [
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Math",
-        "required": 5,
-        "actual": 1,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "English",
-        "required": 4,
-        "actual": 1,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Science",
-        "required": 4,
-        "actual": 2,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Math",
-        "required": 5,
-        "actual": 2,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "TLE",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 2,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 1,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 2,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Math",
-        "required": 5,
-        "actual": 1,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J34",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 2,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "English",
-        "required": 4,
-        "actual": 2,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Math",
-        "required": 5,
-        "actual": 3,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "TLE",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "English",
-        "required": 4,
-        "actual": 1,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Science",
-        "required": 4,
-        "actual": 2,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Math",
-        "required": 5,
-        "actual": 2,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "TLE",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J23",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J35",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Math",
-        "required": 5,
-        "actual": 1,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J32",
-        "dept": "JHS",
-        "grade": "10",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "English",
-        "required": 4,
-        "actual": 1,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Science",
-        "required": 4,
-        "actual": 2,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Math",
-        "required": 5,
-        "actual": 2,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J10",
-        "dept": "JHS",
-        "grade": "7",
-        "subject": "TLE",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ],
-    [
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Araling Panlipunan",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "English",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 0,
-        "deficit": 4,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 0,
-        "deficit": 5,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J25",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 0,
-        "deficit": 3,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Filipino",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Science",
-        "required": 4,
-        "actual": 3,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Math",
-        "required": 5,
-        "actual": 4,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "MAPEH",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "J26",
-        "dept": "JHS",
-        "grade": "9",
-        "subject": "Values Education",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "MIL",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "PEH 3",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "EAPP",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "CSS NCII",
-        "required": 2,
-        "actual": 1,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "SIC",
-        "required": 3,
-        "actual": 1,
-        "deficit": 2,
-        "status": "UNDER_DELIVERED"
-      },
-      {
-        "section": "S16",
-        "dept": "SHS",
-        "grade": "12",
-        "subject": "Technical Drafting",
-        "required": 3,
-        "actual": 2,
-        "deficit": 1,
-        "status": "UNDER_DELIVERED"
-      }
-    ]
   ],
-  "time_sensitivity": [
-    {
-      "cfg": {
-        "jhs_shift_start": "07:00",
-        "jhs_shift_end": "17:00"
-      },
-      "missing_count": 18,
-      "conflicts": 34
-    },
-    {
-      "cfg": {
-        "jhs_shift_start": "07:30",
-        "jhs_shift_end": "17:00"
-      },
-      "missing_count": 31,
-      "conflicts": 36
-    },
-    {
-      "cfg": {
-        "jhs_shift_start": "08:00",
-        "jhs_shift_end": "17:00"
-      },
-      "missing_count": 21,
-      "conflicts": 0
-    },
-    {
-      "cfg": {
-        "jhs_shift_start": "07:00",
-        "jhs_shift_end": "16:00"
-      },
-      "missing_count": 18,
-      "conflicts": 0
-    }
-  ]
+  "failed_analysis": []
 }

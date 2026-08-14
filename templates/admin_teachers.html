@@ -160,8 +160,15 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Assignment Distribution Targets (Add) -->
+            <div class="form-group" style="grid-column: span 2; margin-top: 0.5rem;" id="add_assignment_targets_container" style="display: none;">
+                <label class="form-label" style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Assignment Distribution Targets</label>
+                <div id="add_assignment_targets_list" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                </div>
+            </div>
         </div>
-        
+
         <div style="display: flex; justify-content: flex-end; border-top: 1px solid var(--border); padding-top: 1.5rem; margin-top: 1.5rem;">
             <button type="submit" class="btn btn-primary" style="padding: 0.75rem 2.5rem; font-size: 0.9375rem; border-radius: 12px; font-weight: 600; display: flex; align-items: center; gap: 0.5rem; box-shadow: var(--shadow-sm);">
                 <i data-lucide="user-plus" style="width: 18px; height: 18px;"></i> Confirm Registration
@@ -587,6 +594,13 @@
                 </div>
             </div>
 
+            <!-- Assignment Distribution Targets (Edit) -->
+            <div style="margin-bottom: 1rem; display: none;" id="edit_assignment_targets_container">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Assignment Distribution Targets</label>
+                <div id="edit_assignment_targets_list" style="display: flex; flex-direction: column; gap: 0.5rem;">
+                </div>
+            </div>
+
             <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap;">
                 <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
                     <input type="checkbox" name="is_master" id="edit_is_master" style="width: 18px; height: 18px; accent-color: var(--primary);">
@@ -837,13 +851,23 @@ document.addEventListener('click', function(e) {
         }
         
         // Check subjects
+        let selectedSubjects = [];
         if (data.subjects) {
             data.subjects.split(',').forEach(s => {
-                const cb = document.querySelector(`.edit-subject-cb[value="${s.trim()}"]`);
+                const subj = s.trim();
+                const cb = document.querySelector(`.edit-subject-cb[value="${subj}"]`);
                 if (cb) cb.checked = true;
+                selectedSubjects.push(subj);
             });
         }
         
+        // Parse targets and render
+        let existingTargets = {};
+        if (data.targets) {
+            try { existingTargets = JSON.parse(data.targets); } catch(e) {}
+        }
+        renderAssignmentTargets('edit_assignment_targets_container', 'edit_assignment_targets_list', selectedSubjects, existingTargets);
+
         updateEditModalContext();
         
         document.getElementById('editTeacherModal').style.display = 'flex';
@@ -1951,6 +1975,88 @@ document.addEventListener("DOMContentLoaded", function() {
     togglePrioritizeSectionA('bulk_is_master', 'bulk_prioritize_container', 'bulk_prioritize_section_a');
     togglePrioritizeSectionA('edit_is_master', 'edit_prioritize_container', 'edit_prioritize_section_a');
 });
+// --- ASSIGNMENT DISTRIBUTION TARGETS LOGIC ---
+function renderAssignmentTargets(containerId, listId, selectedSubjects, existingTargets = null) {
+    const container = document.getElementById(containerId);
+    const list = document.getElementById(listId);
+    
+    if (selectedSubjects.length === 0) {
+        container.style.display = 'none';
+        list.innerHTML = '';
+        return;
+    }
+    
+    container.style.display = 'block';
+    
+    // Get existing target values from the DOM to preserve them during re-renders, 
+    // overriding with existingTargets if provided explicitly
+    const currentValues = {};
+    if (existingTargets !== null) {
+        Object.assign(currentValues, existingTargets);
+    } else {
+        const currentInputs = list.querySelectorAll('input[type="number"]');
+        currentInputs.forEach(input => {
+            currentValues[input.dataset.subject] = input.value;
+        });
+    }
+
+    list.innerHTML = '';
+    selectedSubjects.forEach(subj => {
+        const val = currentValues[subj] !== undefined ? currentValues[subj] : '';
+        const row = document.createElement('div');
+        row.style.display = 'flex';
+        row.style.alignItems = 'center';
+        row.style.justifyContent = 'space-between';
+        row.style.padding = '0.5rem';
+        row.style.border = '1px solid var(--border)';
+        row.style.borderRadius = '8px';
+        
+        row.innerHTML = `
+            <span style="font-size: 0.875rem; font-weight: 500;">${subj}</span>
+            <input type="number" name="target_sections_${subj}" data-subject="${subj}" value="${val}" min="0" step="1" placeholder="Target Sections" style="width: 150px; padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px;">
+        `;
+        list.appendChild(row);
+    });
+}
+
+// Add Form Checkboxes
+document.querySelectorAll('#addTeacherForm input[name="subjects"]').forEach(cb => {
+    cb.addEventListener('change', function() {
+        const selected = Array.from(document.querySelectorAll('#addTeacherForm input[name="subjects"]:checked')).map(cb => cb.value);
+        
+        if (!this.checked) {
+            const input = document.querySelector(`#add_assignment_targets_list input[data-subject="${this.value}"]`);
+            if (input && input.value !== '') {
+                if (!confirm(`Removing this Subject will also remove its Assignment Distribution Target (${input.value}). Continue?`)) {
+                    this.checked = true; // Revert
+                    return;
+                }
+            }
+        }
+        
+        renderAssignmentTargets('add_assignment_targets_container', 'add_assignment_targets_list', selected);
+    });
+});
+
+// Edit Form Checkboxes
+document.querySelectorAll('#editTeacherForm input.edit-subject-cb').forEach(cb => {
+    cb.addEventListener('change', function() {
+        const selected = Array.from(document.querySelectorAll('#editTeacherForm input.edit-subject-cb:checked')).map(cb => cb.value);
+        
+        if (!this.checked) {
+            const input = document.querySelector(`#edit_assignment_targets_list input[data-subject="${this.value}"]`);
+            if (input && input.value !== '') {
+                if (!confirm(`Removing this Subject will also remove its Assignment Distribution Target (${input.value}). Continue?`)) {
+                    this.checked = true; // Revert
+                    return;
+                }
+            }
+        }
+        
+        renderAssignmentTargets('edit_assignment_targets_container', 'edit_assignment_targets_list', selected);
+    });
+});
+
 </script>
 
 <style>

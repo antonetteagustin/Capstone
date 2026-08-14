@@ -1,6 +1,8 @@
+import collections
+
 import time
 import random
-import collections
+
 from datetime import datetime
 import uuid
 from models import db, Teacher, Classroom, Section, Subject, Setting, Schedule, ScheduleRun
@@ -89,7 +91,57 @@ def get_subject_priority(subject_name):
             return 1
     return 2
 
-def generate_schedule(phase='all', progress_callback=None, stop_check=None, diagnostic_mode=False, shuffle_sections=False, ignore_db_state=False, **kwargs):
+def validate_teacher_placement(t, day, cursor, dur, t_busy_day, check_db=True, ignore_db_state=False, soft_tolerances=None, diagnostics=None):
+    """
+    Centralized validation path for teacher placements.
+    Evaluates overlaps, database hard locks, load utilization, and stay windows.
+    Returns (is_valid, soft_penalty).
+    """
+    slots = set(range(cursor, cursor + dur, 5))
+    if not slots.isdisjoint(t_busy_day):
+        if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Schedule Conflict"
+        return False, 0
+        
+    if check_db and not check_resource_availability(t.id, day, min_to_time(cursor), 'teacher', min_to_time(cursor + dur), ignore_db=ignore_db_state):
+        if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Database DB Conflict (Hard Lock)"
+        return False, 0
+
+    load_ok = (len(t_busy_day) * 5 + dur) <= (t.max_hours_per_day)
+    stay_ok = True
+    f_s, l_e = cursor, cursor + dur
+    if t_busy_day:
+        f_s = min(t_busy_day)
+        l_e = max(t_busy_day) + 5
+        stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours)
+        
+    if not (load_ok and stay_ok):
+        if soft_tolerances:
+            sw_grace = soft_tolerances.get('stay_window_grace_mins', 0)
+            load_grace = soft_tolerances.get('load_grace_mins', 0)
+            soft_load_ok = (len(t_busy_day) * 5 + dur) <= (t.max_hours_per_day + load_grace)
+            soft_stay_ok = True
+            if t_busy_day:
+                soft_stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours + sw_grace)
+            if not (soft_load_ok and soft_stay_ok):
+                if diagnostics is not None: 
+                    diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
+                    diagnostics['teacher'] = getattr(t, 'name', 'Unknown')
+                    diagnostics['required_duration'] = (len(t_busy_day) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
+                    diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
+                return False, 0
+            _soft_penalty = (0 if load_ok else 1) + (0 if stay_ok else 1)
+            return True, _soft_penalty
+        else:
+            if diagnostics is not None: 
+                diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
+                diagnostics['teacher'] = getattr(t, 'name', 'Unknown')
+                diagnostics['required_duration'] = (len(t_busy_day) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
+                diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
+            return False, 0
+            
+    return True, 0
+
+def generate_schedule(progress_callback=None, force_continue=False, diagnostic_mode=False, phase='all', commit=True, enable_teacher_subject_priority=False, enable_reallocation_repair=False, shuffle_sections=False, ignore_db_state=False, stop_check=None, **kwargs):
     commit = kwargs.get('commit', True)
     mode = kwargs.get('mode', 'RUN')
     if [k for k in kwargs if k not in ['commit', 'mode']]:
@@ -137,6 +189,14 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     raise Exception(f"DATA INTEGRITY ERROR: Schedule {s.id} has invalid batch_id {s.batch_id} (batch not found).")
     
     validate_schedules_preflight()
+    
+    teacher_target_limits = {}
+    from models import TeacherAssignmentTarget
+    try:
+        for tgt in TeacherAssignmentTarget.query.all():
+            teacher_target_limits[(tgt.teacher_id, tgt.subject_id)] = tgt.target_sections
+    except Exception:
+        pass
     
     def filter_incomplete(records, entity_type):
         valid = []
@@ -201,29 +261,16 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             conflict_log_json = _json.dumps(diag)
             school_year = settings.get('school_year', 'S.Y. 2024-2025')
             
-            if phase == 'shs':
-                target_run = ScheduleRun.query.filter_by(is_active=True).first()
-                if target_run:
-                    target_run.duration += duration
-                    target_run.conflicts += 1
-                    try:
-                        existing_log = _json.loads(target_run.conflict_log) if target_run.conflict_log else {}
-                        existing_log['shs_diagnostics'] = diag
-                        if 'departments' in existing_log:
-                            if 'SHS' not in existing_log['departments']:
-                                existing_log['departments'].append('SHS')
-                        else:
-                            existing_log['departments'] = ['JHS', 'SHS']
-                        target_run.conflict_log = _json.dumps(existing_log)
-                    except:
-                        target_run.conflict_log = conflict_log_json
-            else:
-                ScheduleRun.query.update({ScheduleRun.is_active: False})
-                target_run = ScheduleRun(
-                    duration=duration, conflicts=1, 
-                    conflict_log=conflict_log_json, is_active=True, school_year=school_year
-                )
-                db.session.add(target_run)
+            if phase.upper() not in ['JHS', 'SHS']:
+                raise ValueError(f"Architectural Rule Violation: ScheduleRun can only be committed with a specific department (JHS or SHS). Received phase: '{phase}'")
+            
+            ScheduleRun.query.filter_by(is_active=True, department=phase.upper()).update({'is_active': False})
+            target_run = ScheduleRun(
+                duration=duration, conflicts=1, 
+                conflict_log=conflict_log_json, is_active=True, school_year=school_year,
+                department=phase.upper()
+            )
+            db.session.add(target_run)
             try:
                 db.session.commit()
             except Exception as e:
@@ -537,11 +584,16 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         batch_locks = {}
         
         b_idx = batch_indices[batch.id]
-        # Always start from the first active day (Monday) for all TLE batches
-        target_days = days[:freq]
-        if not target_days: continue
+        import itertools
         
-        template_d = target_days[0]
+        if freq > len(days): continue
+        
+        # Generate candidate day combinations for flexible weekdays
+        day_combinations = list(itertools.combinations(days, freq))
+        if not day_combinations: continue
+        
+        # Use the first active day to build the template slots (since same time of day is enforced)
+        template_d = days[0]
         cfg = get_section_day_config(b_secs[0], template_d)
         dur_eff = cfg['spec_dur'] if cfg['is_special'] and cfg['spec_dur'] else dur
         
@@ -597,128 +649,132 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         for start_m in rotated_slots:
             end_m = start_m + dur_eff
             
-            all_days_valid = True
-            batch_candidate_placements = []
-            batch_candidate_t_usage = {}
-            batch_candidate_r_usage = {}
-            
-            temp_t_global_add_all = {}
-            
-            for d in target_days:
-                # 1. Check if sections can support this block
-                valid_sections = True
-                for sec in b_secs:
-                    cfg_sec = get_section_day_config(sec, d)
-                    if start_m < cfg_sec['start'] or end_m > cfg_sec['end']:
-                        valid_sections = False; break
-                    if any(not (end_m <= bs_s or start_m >= bs_e) for bs_s, bs_e in cfg_sec['breaks'] + cfg_sec.get('blocked_slots', [])):
-                        valid_sections = False; break
-                if not valid_sections: 
-                    all_days_valid = False
-                    break
-
-                # 2. Check if we have available teachers and rooms for ALL sub specializations in this block
-                day_placements = []
-                temp_used_t = set()
-                temp_used_r = set()
-                resources_valid = True
+            for target_days in day_combinations:
+                all_days_valid = True
+                batch_candidate_placements = []
+                batch_candidate_t_usage = {}
+                batch_candidate_r_usage = {}
                 
-                temp_t_daily_add = {}
-
-                for sub in tle_subs:
-                    raw_t_list = tle_sub_to_teachers.get(sub.id, [])
-                    t_list = [t for t in raw_t_list if gl_match(str(batch.grade_level), t.grade_levels)]
-                    
-                    def get_load(t_obj):
-                        return tle_t_global_mins.get(t_obj.id, 0) + temp_t_global_add_all.get(t_obj.id, 0)
-                        
-                    sorted_t_list = sorted(t_list, key=get_load)
-                    
-                    chosen_t = None
-                    for t in sorted_t_list:
-                        is_free = True
-                        for m in range(start_m, end_m, 5):
-                            if t.id in used_teachers.get((d, m), set()) or t.id in temp_used_t:
-                                is_free = False; break
-                        
-                        if is_free:
-                            t_daily = tle_t_daily_mins.get(t.id, {}).get(d, 0) + temp_t_daily_add.get(t.id, 0)
-                            if getattr(t, 'max_hours_per_day', 0) > 0 and (t_daily + dur_eff) > getattr(t, 'max_hours_per_day', 0):
-                                is_free = False
-                                
-                        if is_free:
-                            chosen_t = t
-                            temp_t_global_add_all[t.id] = temp_t_global_add_all.get(t.id, 0) + dur_eff
-                            temp_t_daily_add[t.id] = temp_t_daily_add.get(t.id, 0) + dur_eff
-                            break
-                    
-                    if not chosen_t:
-                        resources_valid = False; break
-                    
-                    r = sub.lab_room
-                    if not r:
-                        r = next((cr for cr in classrooms if cr.room_type == 'Laboratory'), None)
-                        if not r: r = classrooms[0] if classrooms else None
-                    
-                    if r:
-                        is_free_r = True
-                        for m in range(start_m, end_m, 5):
-                            if r.id in used_rooms.get((d, m), set()) or r.id in temp_used_r:
-                                is_free_r = False; break
-                        if not is_free_r:
-                            alt_r = None
-                            for cr in classrooms:
-                                if cr.room_type == 'Laboratory' and cr.id != r.id:
-                                    free = True
-                                    for m in range(start_m, end_m, 5):
-                                        if cr.id in used_rooms.get((d, m), set()) or cr.id in temp_used_r:
-                                            free = False; break
-                                    if free:
-                                        alt_r = cr; break
-                            if alt_r: r = alt_r
-                            else: resources_valid = False; break
-                    
-                    if not resources_valid: break
-
-                    temp_used_t.add(chosen_t.id)
-                    if r: temp_used_r.add(r.id)
-                    
-                    day_placements.append({
-                        'batch_id': batch.id,
-                        'section_id': None,
-                        'subject_id': sub.id,
-                        'subject_name': sub.name,
-                        'teacher_id': chosen_t.id,
-                        'room_id': r.id if r else None,
-                        'day': d,
-                        'start': min_to_time(start_m),
-                        'end': min_to_time(end_m),
-                        'is_soft_break_override': False,
-                        'is_pinned': False,
-                        'is_tle': True
-                    })
+                temp_t_global_add_all = {}
                 
-                if not resources_valid:
-                    all_days_valid = False
-                    break
-                    
-                batch_candidate_placements.extend(day_placements)
-                batch_candidate_t_usage[d] = temp_used_t
-                batch_candidate_r_usage[d] = temp_used_r
-
-            if all_days_valid:
                 for d in target_days:
-                    batch_locks[d] = start_m
-                    for m in range(start_m, end_m, 5):
-                        used_teachers.setdefault((d, m), set()).update(batch_candidate_t_usage[d])
-                        used_rooms.setdefault((d, m), set()).update(batch_candidate_r_usage[d])
-                    for t_id in batch_candidate_t_usage[d]:
-                        tle_t_global_mins[t_id] += dur_eff
-                        tle_t_daily_mins[t_id][d] += dur_eff
+                    # 1. Check if sections can support this block
+                    valid_sections = True
+                    for sec in b_secs:
+                        cfg_sec = get_section_day_config(sec, d)
+                        if start_m < cfg_sec['start'] or end_m > cfg_sec['end']:
+                            valid_sections = False; break
+                        if any(not (end_m <= bs_s or start_m >= bs_e) for bs_s, bs_e in cfg_sec['breaks'] + cfg_sec.get('blocked_slots', [])):
+                            valid_sections = False; break
+                    if not valid_sections: 
+                        all_days_valid = False
+                        break
+    
+                    # 2. Check if we have available teachers and rooms for ALL sub specializations in this block
+                    day_placements = []
+                    temp_used_t = set()
+                    temp_used_r = set()
+                    resources_valid = True
+                    
+                    temp_t_daily_add = {}
+    
+                    for sub in tle_subs:
+                        raw_t_list = tle_sub_to_teachers.get(sub.id, [])
+                        t_list = [t for t in raw_t_list if gl_match(str(batch.grade_level), t.grade_levels)]
                         
-                global_batch_placements.extend(batch_candidate_placements)
-                placed_blocks = freq
-                batch_scheduled = True
+                        def get_load(t_obj):
+                            return tle_t_global_mins.get(t_obj.id, 0) + temp_t_global_add_all.get(t_obj.id, 0)
+                            
+                        sorted_t_list = sorted(t_list, key=get_load)
+                        
+                        chosen_t = None
+                        for t in sorted_t_list:
+                            is_free = True
+                            for m in range(start_m, end_m, 5):
+                                if t.id in used_teachers.get((d, m), set()) or t.id in temp_used_t:
+                                    is_free = False; break
+                            
+                            if is_free:
+                                t_daily = tle_t_daily_mins.get(t.id, {}).get(d, 0) + temp_t_daily_add.get(t.id, 0)
+                                if getattr(t, 'max_hours_per_day', 0) > 0 and (t_daily + dur_eff) > getattr(t, 'max_hours_per_day', 0):
+                                    is_free = False
+                                    
+                            if is_free:
+                                chosen_t = t
+                                temp_t_global_add_all[t.id] = temp_t_global_add_all.get(t.id, 0) + dur_eff
+                                temp_t_daily_add[t.id] = temp_t_daily_add.get(t.id, 0) + dur_eff
+                                break
+                        
+                        if not chosen_t:
+                            resources_valid = False; break
+                        
+                        r = sub.lab_room
+                        if not r:
+                            r = next((cr for cr in classrooms if cr.room_type == 'Laboratory'), None)
+                            if not r: r = classrooms[0] if classrooms else None
+                        
+                        if r:
+                            is_free_r = True
+                            for m in range(start_m, end_m, 5):
+                                if r.id in used_rooms.get((d, m), set()) or r.id in temp_used_r:
+                                    is_free_r = False; break
+                            if not is_free_r:
+                                alt_r = None
+                                for cr in classrooms:
+                                    if cr.room_type == 'Laboratory' and cr.id != r.id:
+                                        free = True
+                                        for m in range(start_m, end_m, 5):
+                                            if cr.id in used_rooms.get((d, m), set()) or cr.id in temp_used_r:
+                                                free = False; break
+                                        if free:
+                                            alt_r = cr; break
+                                if alt_r: r = alt_r
+                                else: resources_valid = False; break
+                        
+                        if not resources_valid: break
+    
+                        temp_used_t.add(chosen_t.id)
+                        if r: temp_used_r.add(r.id)
+                        
+                        day_placements.append({
+                            'batch_id': batch.id,
+                            'section_id': None,
+                            'subject_id': sub.id,
+                            'subject_name': sub.name,
+                            'teacher_id': chosen_t.id,
+                            'room_id': r.id if r else None,
+                            'day': d,
+                            'start': min_to_time(start_m),
+                            'end': min_to_time(end_m),
+                            'is_soft_break_override': False,
+                            'is_pinned': False,
+                            'is_tle': True
+                        })
+                    
+                    if not resources_valid:
+                        all_days_valid = False
+                        break
+                        
+                    batch_candidate_placements.extend(day_placements)
+                    batch_candidate_t_usage[d] = temp_used_t
+                    batch_candidate_r_usage[d] = temp_used_r
+    
+                if all_days_valid:
+                    for d in target_days:
+                        batch_locks[d] = start_m
+                        for m in range(start_m, end_m, 5):
+                            used_teachers.setdefault((d, m), set()).update(batch_candidate_t_usage[d])
+                            used_rooms.setdefault((d, m), set()).update(batch_candidate_r_usage[d])
+                        for t_id in batch_candidate_t_usage[d]:
+                            tle_t_global_mins[t_id] += dur_eff
+                            tle_t_daily_mins[t_id][d] += dur_eff
+                            
+                    global_batch_placements.extend(batch_candidate_placements)
+                    placed_blocks = freq
+                    batch_scheduled = True
+                    break
+            
+            if batch_scheduled:
                 break
                 
         if batch_scheduled:
@@ -874,6 +930,8 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             return cur
         return None
 
+    PATTERN_BONUS_WEIGHT = -150  # Bonus applied to MRV score to preserve established daily patterns
+
     # FORWARD CHECK: After tentatively assigning a slot, verify that every remaining
     # subject still has at least one eligible teacher with a free slot in the remaining
     # shift window. If any remaining subject is already doomed, prune this branch.
@@ -922,7 +980,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         return True  # All remaining subjects still have viable assignments
 
     # --- Backtracking Logic ---
-    def solve_day_sequence(sec, day, cursor, remaining_subs, t_busy, r_busy, cfg, sub_to_teachers, start_time, diagnostics=None, soft_tolerances=None, best_partial=None, current_path=None, teacher_global_demand=None):
+    def solve_day_sequence(sec, day, cursor, remaining_subs, t_busy, r_busy, cfg, sub_to_teachers, start_time, diagnostics=None, soft_tolerances=None, best_partial=None, current_path=None, teacher_global_demand=None, pattern_history=None):
 
         if getattr(sec, 'name', '') == 'S8':
             if day == 'Thursday':
@@ -1061,7 +1119,14 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             duration_weight = -2 * s_dur          # strong: long blocks placed first
             domain_weight   =  5 * domain         # retained: scarcer teachers still matter
 
-            return structural_bonus + duration_weight + domain_weight
+            pattern_bonus = 0
+            if pattern_history and s.id in pattern_history:
+                cfg_start = cfg['start'] if isinstance(cfg['start'], int) else time_to_min(cfg['start'])
+                current_offset = cursor - cfg_start
+                if current_offset in pattern_history[s.id]:
+                    pattern_bonus = PATTERN_BONUS_WEIGHT
+
+            return structural_bonus + duration_weight + domain_weight + pattern_bonus
 
         sorted_subs = sorted(remaining_subs, key=_mrv_sort_key)
         idx_list = [remaining_subs.index(s) for s in sorted_subs]
@@ -1135,7 +1200,14 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 # Global Scarcity Penalty
                 scarcity_penalty = teacher_global_demand.get(t.id, 0) if teacher_global_demand else 0
                 
-                return eliminations + load_tiebreak + scarcity_penalty
+                # Target Bonus/Penalty
+                target_penalty = 0
+                target = teacher_target_limits.get((t.id, sub.id))
+                if target is not None:
+                    # Approximation for LCV, we assume a slight bonus to keep them available for their target.
+                    target_penalty = -2
+                
+                return eliminations + load_tiebreak + scarcity_penalty + target_penalty
             
             c_teachers = sorted([t for t in sub_to_teachers.get(sub.id, []) if t is not None], key=_lcv_teacher_score)
             if sec.id == 7 and sub.id == 3:
@@ -1154,48 +1226,13 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
 
             slots = set(range(cursor, cursor + dur, 5))
             for t in c_teachers:
-                if not slots.isdisjoint(t_busy[t.id][day]): 
-                    if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Schedule Conflict"
+                is_valid, _soft_penalty = validate_teacher_placement(
+                    t, day, cursor, dur, t_busy[t.id][day],
+                    check_db=True, ignore_db_state=ignore_db_state,
+                    soft_tolerances=soft_tolerances, diagnostics=diagnostics
+                )
+                if not is_valid:
                     continue
-                
-                if not check_resource_availability(t.id, day, min_to_time(cursor), 'teacher', min_to_time(cursor + dur), ignore_db=ignore_db_state):
-                    if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Database DB Conflict (Hard Lock)"
-                    continue
-                
-                load_ok = (len(t_busy[t.id][day]) * 5 + dur) <= (t.max_hours_per_day)
-                stay_ok = True
-                if t_busy[t.id][day]:
-                    f_s = min(t_busy[t.id][day])
-                    l_e = max(t_busy[t.id][day]) + 5
-                    stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours)
-                
-                if not (load_ok and stay_ok):
-                    if soft_tolerances:
-                        sw_grace = soft_tolerances.get('stay_window_grace_mins', 0)
-                        load_grace = soft_tolerances.get('load_grace_mins', 0)
-                        soft_load_ok = (len(t_busy[t.id][day]) * 5 + dur) <= (t.max_hours_per_day + load_grace)
-                        soft_stay_ok = True
-                        if t_busy[t.id][day]:
-                            f_s = min(t_busy[t.id][day])
-                            l_e = max(t_busy[t.id][day]) + 5
-                            soft_stay_ok = (max(l_e, cursor + dur) - min(f_s, cursor)) <= (t.stay_window_hours + sw_grace)
-                        if not (soft_load_ok and soft_stay_ok):
-                            if diagnostics is not None: 
-                                diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
-                                diagnostics['teacher'] = t.name
-                                diagnostics['required_duration'] = (len(t_busy[t.id][day]) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
-                                diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
-                            continue
-                        _soft_penalty = (0 if load_ok else 1) + (0 if stay_ok else 1)
-                    else:
-                        if diagnostics is not None: 
-                            diagnostics['classification'] = f"TEACHER FAILURE: Load utilization prevents placement. Load OK: {load_ok}, Stay OK: {stay_ok}"
-                            diagnostics['teacher'] = t.name
-                            diagnostics['required_duration'] = (len(t_busy[t.id][day]) * 5 + dur) if not load_ok else (max(l_e, cursor + dur) - min(f_s, cursor))
-                            diagnostics['remaining_shift_cap'] = t.max_hours_per_day if not load_ok else t.stay_window_hours
-                        continue
-                else:
-                    _soft_penalty = 0
                 
                 if not c_rooms:
                     if diagnostics is not None: diagnostics['classification'] = "Room unavailable (No matching room)"
@@ -1228,7 +1265,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                         r_busy[r.id][day].difference_update(slots)
                         continue
                     
-                    res = solve_day_sequence(sec, day, cursor + dur, future_subs, t_busy, r_busy, cfg, sub_to_teachers, start_time, diagnostics, soft_tolerances, best_partial, current_path + [slot_entry], teacher_global_demand)
+                    res = solve_day_sequence(sec, day, cursor + dur, future_subs, t_busy, r_busy, cfg, sub_to_teachers, start_time, diagnostics, soft_tolerances, best_partial, current_path + [slot_entry], teacher_global_demand, pattern_history)
                     if res is not None:
                         return [slot_entry] + res
                     
@@ -1238,13 +1275,24 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         # 3. SLIDING CURSOR
         slack = (cfg['end'] - cursor) - total_dur
         if slack >= 5:
-            return solve_day_sequence(sec, day, cursor + 5, remaining_subs, t_busy, r_busy, cfg, sub_to_teachers, start_time, diagnostics, soft_tolerances, best_partial, current_path, teacher_global_demand)
+            return solve_day_sequence(sec, day, cursor + 5, remaining_subs, t_busy, r_busy, cfg, sub_to_teachers, start_time, diagnostics, soft_tolerances, best_partial, current_path, teacher_global_demand, pattern_history)
         else:
             if diagnostics is not None and not diagnostics.get('classification'):
                 diagnostics['classification'] = "Zero-slack shift saturation"
                 diagnostics['remaining_shift_cap'] = cfg['end'] - cursor
                 diagnostics['required_duration'] = total_dur
             return None
+
+    def build_pattern_history(placements, section_obj):
+        ph = {}
+        for p in placements:
+            if p.get('section_id') != section_obj.id: continue
+            if p.get('subject_id') and p.get('start') and p.get('day'):
+                p_cfg = get_section_day_config(section_obj, p['day'])
+                if p_cfg:
+                    cfg_start = p_cfg['start'] if isinstance(p_cfg['start'], int) else time_to_min(p_cfg['start'])
+                    ph.setdefault(p['subject_id'], set()).add(time_to_min(p['start']) - cfg_start)
+        return ph
 
     # Pre-map teachers per (subject_id, grade_level)
     teachers_by_sub_gl = {}
@@ -1271,6 +1319,151 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 demand_weight = 1.0 / len(eligible)
                 for t in eligible:
                     teacher_global_demand[t.id] += demand_weight
+
+
+    # =========================================================================
+    # PHASE 1: DETERMINISTIC TEACHER ALLOCATION
+    # =========================================================================
+    phase1_allocation = {} # (section.id, subject.id) -> teacher.id
+    phase1_audit_log = []
+    
+    # 1. Group Demand by (Subject, Grade)
+
+    demand_groups = collections.defaultdict(list)
+    for sec in target_sections:
+        if sec is None: continue
+        for sub in sections_requirements.get(sec.id, []):
+            demand_groups[(sub.id, str(sec.grade_level))].append(sec)
+            
+    # Deterministic sorting of demand
+    print(f"DEBUG PHASE 1: demand_groups len = {len(demand_groups)}")
+    for k in demand_groups:
+        demand_groups[k].sort(key=lambda sec: sec.id)
+        
+    # Helper to calculate available capacity
+    teacher_assigned_slots = collections.defaultdict(int)
+    def phase1_remaining_cap(t_id):
+        # theoretically 480 mins/day = 96 slots/day = 480 slots/week
+        # We don't have time slots yet, just use meetings limit
+        # actually, standard teacher capacity is max_hours_per_day
+        t_obj = next((t for t in teachers if t.id == t_id), None)
+        max_slots = (t_obj.max_hours_per_day * 60 * len(days)) // 5 if t_obj else 480
+        return max_slots - teacher_assigned_slots[t_id]
+
+    # Process each subject/grade demand group
+    for (sub_id, grade), secs in sorted(demand_groups.items(), key=lambda x: (x[0][0], x[0][1])):
+        sub_obj = next((s for s in subjects if s.id == sub_id), None)
+        if not sub_obj: continue
+        
+        req_slots = (sub_obj.duration_mins * sub_obj.meetings_per_week) // 5
+        
+        # Eligible teachers
+        def apply_adviser_rule_ph1(eligible_list, sec_object):
+            if sec_object.adviser_id:
+                for t in eligible_list:
+                    if t.id == sec_object.adviser_id:
+                        return [t]
+            return eligible_list
+
+        for sec in secs:
+            eligible = apply_adviser_rule_ph1(teachers_by_sub_gl.get(sub_obj.id, {}).get(grade, []), sec)
+            if not eligible:
+                phase1_audit_log.append({
+                    'Teacher': 'NONE',
+                    'Subject': sub_obj.name,
+                    'Grade': grade,
+                    'Section': sec.name,
+                    'Target': 0,
+                    'Allocated': 0,
+                    'Status': 'FAILED_NO_QUALIFIED_TEACHER'
+                })
+                continue
+                
+            assigned_t = None
+            
+            # Priority 1: Exact Target Fulfillment
+            target_teachers = []
+            for t in eligible:
+                target = teacher_target_limits.get((t.id, sub_obj.id), 0)
+                current = len([x for x in phase1_allocation.values() if x == t.id and sub_obj.id in [a[1] for a, b in phase1_allocation.items() if b == t.id]])
+                if target > current:
+                    target_teachers.append((t, target - current))
+                    
+            target_teachers.sort(key=lambda x: (-x[1], x[0].id))
+            
+            for t, _ in target_teachers:
+                if phase1_remaining_cap(t.id) >= req_slots:
+                    assigned_t = t
+                    break
+                    
+            if assigned_t:
+                phase1_allocation[(sec.id, sub_obj.id)] = assigned_t.id
+                teacher_assigned_slots[assigned_t.id] += req_slots
+                phase1_audit_log.append({
+                    'Teacher': assigned_t.name,
+                    'Subject': sub_obj.name,
+                    'Grade': grade,
+                    'Section': sec.name,
+                    'Target': teacher_target_limits.get((assigned_t.id, sub_obj.id), 0),
+                    'Allocated': 1,
+                    'Status': 'COMPLETE'
+                })
+                continue
+                
+            # Priority 2: Fallback to same subject + same grade
+            eligible.sort(key=lambda t: (-phase1_remaining_cap(t.id), t.id))
+            for t in eligible:
+                if phase1_remaining_cap(t.id) >= req_slots:
+                    assigned_t = t
+                    break
+                    
+            if assigned_t:
+                phase1_allocation[(sec.id, sub_obj.id)] = assigned_t.id
+                teacher_assigned_slots[assigned_t.id] += req_slots
+                phase1_audit_log.append({
+                    'Teacher': assigned_t.name,
+                    'Subject': sub_obj.name,
+                    'Grade': grade,
+                    'Section': sec.name,
+                    'Target': teacher_target_limits.get((assigned_t.id, sub_obj.id), 0),
+                    'Allocated': 1,
+                    'Status': 'FALLBACK'
+                })
+                continue
+                
+            # Impossible to assign
+            phase1_audit_log.append({
+                'Teacher': 'NONE',
+                'Subject': sub_obj.name,
+                'Grade': grade,
+                'Section': sec.name,
+                'Target': 0,
+                'Allocated': 0,
+                'Status': 'FAILED_INSUFFICIENT_CAPACITY'
+            })
+            
+    # Diagnostic hook for audit
+    
+    
+    constraint_scores = {}
+    if enable_teacher_subject_priority:
+        qual_count = collections.defaultdict(int)
+        for (t_id, s_id) in teacher_target_limits.keys():
+            qual_count[s_id] += 1
+            
+        for (t_id, s_id), target_secs in teacher_target_limits.items():
+            s_obj = next((s for s in subjects if s and s.id == s_id), None)
+            if not s_obj: continue
+            
+            meetings = getattr(s_obj, 'meetings_per_week', 0) or 0
+            duration = getattr(s_obj, 'duration_mins', 0) or 0
+            pair_mins = target_secs * meetings * duration
+            
+            t_total_mins = teacher_assigned_slots.get(t_id, 0)
+            q_teachers = max(1, qual_count[s_id])
+            
+            score = (pair_mins + t_total_mins) / q_teachers
+            constraint_scores[(t_id, s_id)] = score
 
     # Single Deterministic Pass (Minimum Working Model)
     # deferred_sessions: collects ZERO_SLACK-trimmed sessions across ALL sections
@@ -1336,10 +1529,28 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         if shuffle_sections:
             random.shuffle(shuffled_sections)
             
+        # --- NEW: Generic Predictive Teacher Load Balancing Heuristic ---
+        unassigned_mandatory_slots = {t.id: 0 for t in teachers}
+        for sec_calc in target_sections:
+            for s_calc in sections_requirements.get(sec_calc.id, []):
+                elig_calc = apply_adviser_rule(teachers_by_sub_gl.get(s_calc.id, {}).get(str(sec_calc.grade_level), []), sec_calc)
+                if len(elig_calc) == 1:
+                    slots = (s_calc.duration_mins * s_calc.meetings_per_week) // 5
+                    unassigned_mandatory_slots[elig_calc[0].id] += slots
+        # --------------------------------------------------------------
+            
         for sec in shuffled_sections:
+            # --- NEW: Deduct actively assigned mandatory slots ---
+            for s_calc in sections_requirements.get(sec.id, []):
+                elig_calc = apply_adviser_rule(teachers_by_sub_gl.get(s_calc.id, {}).get(str(sec.grade_level), []), sec)
+                if len(elig_calc) == 1:
+                    slots = (s_calc.duration_mins * s_calc.meetings_per_week) // 5
+                    unassigned_mandatory_slots[elig_calc[0].id] = max(0, unassigned_mandatory_slots[elig_calc[0].id] - slots)
+            # -----------------------------------------------------
+            
             if sec.department == 'SHS' and (not sec.track or str(sec.track).strip() == ''):
                 if diagnostic_mode:
-                    if False: if False: current_failed.append({
+                    if False: current_failed.append({
                         'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level),
                         'day': 'Any', 'reason_code': 'TRACK_MISMATCH',
                         'reason': f"TRACK FAILURE: Empty track assignment for SHS section '{sec.name}'. Cannot map curriculum.",
@@ -1352,13 +1563,10 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             valid_sec_subs = []
             for s in sec_subs:
                 eligible = apply_adviser_rule(teachers_by_sub_gl[s.id][str(sec.grade_level)], sec)
-                if eligible:
-                    def teacher_rank(t):
-                        busy_slots = sum(len(t_busy[t.id][d]) for d in days)
-                        penalty = 0 if gl_match(str(sec.grade_level), t.grade_levels) else 100000
-                        return busy_slots + penalty + random.uniform(0, 0.1)
-                    
-                    sec_teachers_map[s.id] = sorted(eligible, key=teacher_rank)
+                assigned_t_id = phase1_allocation.get((sec.id, s.id))
+                assigned_t = next((t for t in eligible if t.id == assigned_t_id), None)
+                if assigned_t:
+                    sec_teachers_map[s.id] = [assigned_t]
                     valid_sec_subs.append(s)
                 else:
                     sec_teachers_map[s.id] = []
@@ -1399,7 +1607,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                         msg = f"TEACHER FAILURE: Subject '{s.name}' needs {req_secs} sections. Qualified teachers: 0. Shortage: {shortage_mins}m."
                     else:
                         msg = 'No eligible teachers assigned in database'
-                    if False: if False: current_failed.append({
+                    if False: current_failed.append({
                         'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 
                         'day': 'Any', 'reason_code': 'MISSING_TEACHER_CONFIGURATION', 
                         'reason': msg,
@@ -1438,7 +1646,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 else:
                     msg = 'Weekly curriculum demand exceeds physical shift capacity'
                     
-                if False: if False: current_failed.append({
+                if False: current_failed.append({
                     'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 
                     'day': 'Week', 'reason_code': 'OVERCAPACITY_WARNING', 
                     'reason': msg,
@@ -1448,497 +1656,471 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             
             overload_ratio = total_required / total_available if total_available > 0 and total_required > total_available else 1.0
             
-            from copy import deepcopy
-            backup_t_busy = {t_id: {d: set(t_busy[t_id][d]) for d in days} for t_id in t_busy}
-            backup_r_busy = {r_id: {d: set(r_busy[r_id][d]) for d in days} for r_id in r_busy}
-            backup_sch = list(current_sch)
-            backup_failed = list(current_failed)
+            locked_sec_teachers_map = {}
+            for s in sec_subs:
+                locked_sec_teachers_map[s.id] = [sec_teachers_map[s.id][0]] if sec_teachers_map[s.id] else []
             
-            locked_teacher_idx = {s.id: 0 for s in sec_subs}
-            
-            while True:
-                locked_sec_teachers_map = {}
-                for s in sec_subs:
-                    original_list = sec_teachers_map[s.id]
-                    idx = locked_teacher_idx[s.id]
-                    if idx < len(original_list):
-                        locked_sec_teachers_map[s.id] = [original_list[idx]]
-                        if s.id == 2 and sec.id == 8:
-                            print(f"DEBUG MAP BUILD: sec 8 sub 2 locked to {[t.id for t in locked_sec_teachers_map[s.id]]}")
-                    else:
-                        locked_sec_teachers_map[s.id] = []
-                
-                dynamic_days_pools = {d: [] for d in days}
+            dynamic_days_pools = {d: [] for d in days}
+            if enable_teacher_subject_priority:
+                def get_sub_priority(s):
+                    assigned_t = locked_sec_teachers_map.get(s.id, [None])[0]
+                    score = constraint_scores.get((assigned_t.id, s.id), 0) if assigned_t else 0
+                    return (-score, -(s.duration_mins * s.meetings_per_week))
+                sorted_subs = sorted(list(sec_subs), key=get_sub_priority)
+            else:
                 sorted_subs = sorted(list(sec_subs), key=lambda s: -(s.duration_mins * s.meetings_per_week))
+            
+            # --- LOCALE BACK-LOADED FREE SLOT DISTRIBUTION ---
+            import math
+            _rem = sum(s.meetings_per_week for s in sorted_subs)
+            _target_caps = {}
+            for _i, _d in enumerate(days):
+                _rem_days = len(days) - _i
+                _cap = int(math.ceil(_rem / _rem_days)) if _rem_days > 0 else _rem
+                _target_caps[_d] = _cap
+                _rem -= _cap
+            # -------------------------------------------------
+            
+            local_failed = []
+            for s in sorted_subs:
+                freq = s.meetings_per_week
                 
-                # --- LOCALE BACK-LOADED FREE SLOT DISTRIBUTION ---
-                import math
-                _rem = sum(s.meetings_per_week for s in sorted_subs)
-                _target_caps = {}
-                for _i, _d in enumerate(days):
-                    _rem_days = len(days) - _i
-                    _cap = int(math.ceil(_rem / _rem_days)) if _rem_days > 0 else _rem
-                    _target_caps[_d] = _cap
-                    _rem -= _cap
-                # -------------------------------------------------
-                
-                local_failed = []
-                for s in sorted_subs:
-                    freq = s.meetings_per_week
+                # --- BATCH-LOCK AWARE DISTRIBUTION ---
+                b_id = getattr(s, 'locked_batch_id', None)
+                if b_id and b_id in batch_time_locks:
+                    locked_days = list(batch_time_locks[b_id].keys())
                     
-                    # --- BATCH-LOCK AWARE DISTRIBUTION ---
-                    b_id = getattr(s, 'locked_batch_id', None)
-                    if b_id and b_id in batch_time_locks:
-                        locked_days = list(batch_time_locks[b_id].keys())
-                        
-                        cfg_error = None
-                        if len(locked_days) < freq:
-                            cfg_error = f"Batch Configuration Error: Batch {b_id} provides {len(locked_days)} locked days but subject {s.name} requires {freq} meetings per week."
-                        else:
-                            for d in locked_days[:freq]:
-                                if d not in days:
-                                    cfg_error = f"Batch Configuration Error: Locked day '{d}' is not in the active school calendar."
-                                    break
-                                l_start = batch_time_locks[b_id][d]
-                                cfg_temp = get_section_day_config(sec, d)
-                                dur = cfg_temp['spec_dur'] if cfg_temp['is_special'] else s.duration_mins
-                                if l_start + dur > cfg_temp['end']:
-                                    cfg_error = f"Batch Configuration Error: Locked time slot on {d} ({l_start}-{l_start+dur}) exceeds shift capacity for {s.name}."
-                                    break
-                                if any(not (l_start + dur <= b_s or l_start >= b_e) for b_s, b_e in cfg_temp['breaks'] + cfg_temp.get('blocked_slots', [])):
-                                    cfg_error = f"Batch Configuration Error: Locked time slot on {d} overlaps with a break for {s.name}."
-                                    break
-                        
-                        if cfg_error:
-                            local_failed.append({'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 'day': 'Multiple', 'reason_code': 'BATCH_CONFIG_ERROR', 'reason': cfg_error, 'reason_raw': cfg_error, 'subject': s.name, 'needs_mins': s.duration_mins, 'avail_mins': 0, 'teacher': '', 'soft_attempted': False, 'subject_id': s.id, 'subject_name': s.name, 'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False})
-                            continue
-                            
-                        # Assign directly to the first `freq` locked days and bypass distributor scoring
+                    cfg_error = None
+                    if len(locked_days) < freq:
+                        cfg_error = f"Batch Configuration Error: Batch {b_id} provides {len(locked_days)} locked days but subject {s.name} requires {freq} meetings per week."
+                    else:
                         for d in locked_days[:freq]:
-                            dynamic_days_pools[d].append(s)
-                        continue
-                    # ---------------------------------------
-
-                    eligible_for_s = locked_sec_teachers_map.get(s.id, [])
-                    for _ in range(freq):
-                        best_day = None
-                        best_score = float('inf')
-                        for d in days:
+                            if d not in days:
+                                cfg_error = f"Batch Configuration Error: Locked day '{d}' is not in the active school calendar."
+                                break
+                            l_start = batch_time_locks[b_id][d]
                             cfg_temp = get_section_day_config(sec, d)
-                            current_day_dur = sum(cfg_temp['spec_dur'] if cfg_temp['is_special'] else sub.duration_mins for sub in dynamic_days_pools[d])
-                            dist_penalty = dynamic_days_pools[d].count(s) * 1000
-                            
-                            # --- LOCALE TARGET CAPACITY PENALTY ---
-                            _cap = _target_caps.get(d, 99)
-                            if len(dynamic_days_pools[d]) >= _cap:
-                                dist_penalty += 20000  # Strong soft penalty to push excess slots to later days
-                            else:
-                                _fill_ratio = len(dynamic_days_pools[d]) / max(1, _cap)
-                                _d_idx = days.index(d) if d in days else 0
-                                dist_penalty += _fill_ratio * 5000 + _d_idx * 800
-                            # --------------------------------------
-                            
-                            if s.name.strip().upper() not in ['HOMEROOM', 'BREAK']:
-                                if any(sub.name.strip().upper() == s.name.strip().upper() for sub in dynamic_days_pools[d]):
-                                    dist_penalty += 1000000  # Blocking penalty to prevent duplicates per day
-
-                            dur_penalty = current_day_dur / 60.0
-                            break_mins = sum((b_end - b_start) for b_start, b_end in cfg_temp['breaks'] + cfg_temp.get('blocked_slots', []))
-                            shift_capacity = (cfg_temp['end'] - cfg_temp['start']) - break_mins
-                            if cfg_temp['is_special'] and cfg_temp['extra_sub']:
-                                shift_capacity -= cfg_temp['spec_dur']
-                            cap_penalty = 0
-                            projected_mins = current_day_dur + (cfg_temp['spec_dur'] if cfg_temp['is_special'] else s.duration_mins)
-                            if projected_mins > shift_capacity:
-                                cap_penalty = (projected_mins - shift_capacity) * (100 * min(overload_ratio, 2.0))
-                            
-                            # Cross-section teacher saturation penalty:
-                            # Measure how loaded the eligible teachers for this subject
-                            # already are on day d (from all previously scheduled sections).
-                            # This steers the distributor away from days where shared teachers
-                            # are already heavily concentrated, preventing artificial saturation.
-                            teacher_sat_penalty = 0.0
-                            if eligible_for_s:
-                                total_teacher_mins_on_day = sum(
-                                    len(t_busy[t.id][d]) * 5
-                                    for t in eligible_for_s
-                                    if t is not None and t.id in t_busy
-                                )
-                                # Normalize by pool size and max daily capacity
-                                avg_teacher_load_on_day = total_teacher_mins_on_day / len(eligible_for_s)
-                                max_daily_cap = eligible_for_s[0].max_hours_per_day if eligible_for_s else 360
-                                teacher_sat_penalty = ((avg_teacher_load_on_day / max_daily_cap) ** 3) * 5000
-
-                            # ── SOFT PENALTY 1: High-frequency subject clustering ──────────────
-                            # Subjects with freq ≥ 3/week (TLE, MAPEH, VE, AP …) should spread
-                            # across the week. Penalise days that already host another high-freq
-                            # session so sessions land on distinct days wherever possible.
-                            # Weight: 800 per existing high-freq neighbour (non-blocking).
-                            _HF_THRESH = 3
-                            clustering_penalty = 0.0
-                            if freq >= _HF_THRESH:
-                                _hf_neighbours = sum(
-                                    1 for _sx in dynamic_days_pools[d]
-                                    if getattr(_sx, 'meetings_per_week', 0) >= _HF_THRESH
-                                    and _sx.id != s.id
-                                )
-                                clustering_penalty = _hf_neighbours * 800
-
-                            # ── SOFT PENALTY 2: Day congestion + Friday aversion ──────────────
-                            # Discourage over-packing any single day (> 3 subjects already
-                            # queued). Add a mild extra nudge away from Friday specifically
-                            # for high-frequency subjects — this is where FC conflicts most
-                            # often materialise. Friday is never hard-blocked: the penalty only
-                            # raises cost so other days win when they are equally viable.
-                            _day_load = len(dynamic_days_pools[d])
-                            congestion_penalty = max(0, _day_load - 3) * 100
-                            if d == 'Friday' and freq >= _HF_THRESH:
-                                congestion_penalty += 600   # ≈ cost of one extra HF neighbour
-
-                            # ── SOFT PENALTY 3: Upstream teacher viability signal ─────────────
-                            # Check whether any eligible teacher still has daily-load headroom
-                            # for this subject on day d. If all teachers are already at or near
-                            # their per-day cap, raise the cost as a soft upstream FC signal so
-                            # the distributor steers away before the solver even runs. This
-                            # reduces in-solver FC conflicts without touching FC itself.
-                            viability_penalty = 0.0
-                            if eligible_for_s:
-                                _any_viable = any(
-                                    (len(t_busy[t.id][d]) * 5 + s.duration_mins)
-                                    <= t.max_hours_per_day
-                                    for t in eligible_for_s
-                                    if t is not None and t.id in t_busy
-                                )
-                                if not _any_viable:
-                                    viability_penalty = 3000  # strong but non-blocking
-
-                            # ── SOFT PENALTY 4: Teacher slot-depth richness ───────────────────
-                            # Counts how many eligible teachers can still fit a full contiguous
-                            # block of s.duration_mins on day d by scanning actual free windows
-                            # (mirrors what FC does mid-solve, applied upstream in distributor).
-                            # Days where fewer teachers have viable free blocks are penalised;
-                            # days with deep availability across the pool are preferred.
-                            # Weight: 400 per "missing" viable teacher (non-blocking).
-                            teacher_depth_penalty = 0.0
-                            if eligible_for_s:
-                                _s_dur_eff = (cfg_temp['spec_dur'] if cfg_temp['is_special']
-                                              else s.duration_mins)
-                                _cfg_s = cfg_temp['start']
-                                _cfg_e = cfg_temp['end']
-                                _viable_ct = 0
-                                for _t in eligible_for_s:
-                                    if _t is None or _t.id not in t_busy:
-                                        continue
-                                    _t_busy_d = t_busy[_t.id][d]
-                                    _scan = _cfg_s
-                                    while _scan + _s_dur_eff <= _cfg_e:
-                                        if set(range(_scan, _scan + _s_dur_eff, 5)).isdisjoint(
-                                            _t_busy_d
-                                        ):
-                                            _viable_ct += 1
-                                            break
-                                        _scan += 5
-                                teacher_depth_penalty = (
-                                    max(0, len(eligible_for_s) - _viable_ct) * 400
-                                )
-
-                            # ── SOFT PENALTY 5: Adjacent-day teacher saturation ───────────────
-                            # For high-frequency subjects, sum the load ratio of the eligible
-                            # teacher pool on the days immediately before and after candidate
-                            # day d. A heavily loaded adjacent day signals that the same pool
-                            # will be exhausted across consecutive days (e.g. TLE Mon+Tue+Wed).
-                            # Steers multi-session subjects toward days with fresh teacher pools.
-                            adj_penalty = 0.0
-                            if freq >= _HF_THRESH and eligible_for_s:
-                                _d_idx = days.index(d) if d in days else -1
-                                _adj_load_sum = 0.0
-                                for _offset in (-1, 1):
-                                    _adj_idx = _d_idx + _offset
-                                    if 0 <= _adj_idx < len(days):
-                                        _adj_d = days[_adj_idx]
-                                        for _t in eligible_for_s:
-                                            if _t is None or _t.id not in t_busy:
-                                                continue
-                                            _t_max = _t.max_hours_per_day
-                                            if _t_max > 0:
-                                                _adj_load_sum += (
-                                                    len(t_busy[_t.id][_adj_d]) * 5 / _t_max
-                                                )
-                                adj_penalty = _adj_load_sum * 150
-
-                            # ── SOFT PENALTY 6: Mid-week slot bias for high-freq subjects ──────
-                            # TLE, MAPEH, VE and AP benefit most from mid-week placement:
-                            # teachers are less fatigued and more capacity remains.
-                            # Monday and Friday are gently discouraged (not blocked);
-                            # Tuesday and Thursday receive a mild preference bonus (-100).
-                            # Wednesday is neutral — already well-distributed in practice.
-                            midweek_penalty = 0.0
-                            if freq >= _HF_THRESH:
-                                if d in ('Monday', 'Friday'):
-                                    midweek_penalty = 300
-                                elif d in ('Tuesday', 'Thursday'):
-                                    midweek_penalty = -100  # preference bonus
-
-                            # ── SOFT PENALTY 7: Near-capacity teacher proportion ──────────────
-                            # Quadratic curve on the fraction of eligible teachers within one
-                            # session of their daily cap. Activates gradually before any teacher
-                            # fully saturates (softer than viability_penalty which fires at 100%).
-                            # Gives the distributor a progressive early-warning signal.
-                            near_cap_penalty = 0.0
-                            if eligible_for_s:
-                                _near_ct = sum(
-                                    1 for _t in eligible_for_s
-                                    if _t is not None and _t.id in t_busy
-                                    and (len(t_busy[_t.id][d]) * 5 + s.duration_mins)
-                                    > _t.max_hours_per_day * 0.85
-                                )
-                                _nc_ratio = _near_ct / max(1, len(eligible_for_s))
-                                near_cap_penalty = (_nc_ratio ** 2) * 1500
-
-                            score = (dist_penalty + dur_penalty + cap_penalty
-                                     + teacher_sat_penalty + clustering_penalty
-                                     + congestion_penalty + viability_penalty
-                                     + teacher_depth_penalty + adj_penalty
-                                     + midweek_penalty + near_cap_penalty)
-                            if score < best_score:
-                                best_score = score
-                                best_day = d
-                        dynamic_days_pools[best_day].append(s)
-    
-                # 3. PRE-SCHEDULER CHECK: Proactive ZERO_SLACK Redistribution
-                _TRIM_PROTECTED = {
-                    'MATH', 'MATHEMATICS', 'ENGLISH', 'SCIENCE', 'FILIPINO', 'TLE', 'MAPEH',
-                    'VALUES EDUCATION', 'ESP', 'EDUKASYON SA PAGPAPAKATAO', 'VE',
-                    'ARALING PANLIPUNAN', 'AP'
-                }
-                
-                overloaded = True
-                redist_count = 0
-                while overloaded and redist_count < 50:
-                    overloaded = False
-                    any_move_made = False
-                    redist_count += 1
+                            dur = cfg_temp['spec_dur'] if cfg_temp['is_special'] else s.duration_mins
+                            if l_start + dur > cfg_temp['end']:
+                                cfg_error = f"Batch Configuration Error: Locked time slot on {d} ({l_start}-{l_start+dur}) exceeds shift capacity for {s.name}."
+                                break
+                            if any(not (l_start + dur <= b_s or l_start >= b_e) for b_s, b_e in cfg_temp['breaks'] + cfg_temp.get('blocked_slots', [])):
+                                cfg_error = f"Batch Configuration Error: Locked time slot on {d} overlaps with a break for {s.name}."
+                                break
                     
+                    if cfg_error:
+                        local_failed.append({'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 'day': 'Multiple', 'reason_code': 'BATCH_CONFIG_ERROR', 'reason': cfg_error, 'reason_raw': cfg_error, 'subject': s.name, 'needs_mins': s.duration_mins, 'avail_mins': 0, 'teacher': '', 'soft_attempted': False, 'subject_id': s.id, 'subject_name': s.name, 'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False})
+                        continue
+                        
+                    # Assign directly to the first `freq` locked days and bypass distributor scoring
+                    for d in locked_days[:freq]:
+                        dynamic_days_pools[d].append(s)
+                    continue
+                # ---------------------------------------
+
+                eligible_for_s = locked_sec_teachers_map.get(s.id, [])
+                for _ in range(freq):
+                    best_day = None
+                    best_score = float('inf')
                     for d in days:
                         cfg_temp = get_section_day_config(sec, d)
+                        current_day_dur = sum(cfg_temp['spec_dur'] if cfg_temp['is_special'] else sub.duration_mins for sub in dynamic_days_pools[d])
+                        dist_penalty = dynamic_days_pools[d].count(s) * 1000
+                        
+                        # --- LOCALE TARGET CAPACITY PENALTY ---
+                        _cap = _target_caps.get(d, 99)
+                        if len(dynamic_days_pools[d]) >= _cap:
+                            dist_penalty += 20000  # Strong soft penalty to push excess slots to later days
+                        else:
+                            _fill_ratio = len(dynamic_days_pools[d]) / max(1, _cap)
+                            _d_idx = days.index(d) if d in days else 0
+                            dist_penalty += _fill_ratio * 5000 + _d_idx * 800
+                        # --------------------------------------
+                        
+                        if s.name.strip().upper() not in ['HOMEROOM', 'BREAK']:
+                            if any(sub.name.strip().upper() == s.name.strip().upper() for sub in dynamic_days_pools[d]):
+                                dist_penalty += 1000000  # Blocking penalty to prevent duplicates per day
+
+                        dur_penalty = current_day_dur / 60.0
                         break_mins = sum((b_end - b_start) for b_start, b_end in cfg_temp['breaks'] + cfg_temp.get('blocked_slots', []))
                         shift_capacity = (cfg_temp['end'] - cfg_temp['start']) - break_mins
                         if cfg_temp['is_special'] and cfg_temp['extra_sub']:
                             shift_capacity -= cfg_temp['spec_dur']
-                            
-                        current_req = sum(cfg_temp['spec_dur'] if cfg_temp['is_special'] else sub.duration_mins for sub in dynamic_days_pools[d])
+                        cap_penalty = 0
+                        projected_mins = current_day_dur + (cfg_temp['spec_dur'] if cfg_temp['is_special'] else s.duration_mins)
+                        if projected_mins > shift_capacity:
+                            cap_penalty = (projected_mins - shift_capacity) * (100 * min(overload_ratio, 2.0))
                         
-                        if current_req > shift_capacity:
-                            overloaded = True
-                            
-                            def trim_sort_key(s):
-                                is_structural = 0 if s.name.upper() in _TRIM_PROTECTED else 1
-                                return (is_structural, -(cfg_temp['spec_dur'] if cfg_temp['is_special'] else s.duration_mins))
-                                
-                            dynamic_days_pools[d].sort(key=trim_sort_key)
-                            
-                            moved = False
-                            # Start from the end (least protected, shortest)
-                            for i in range(len(dynamic_days_pools[d]) - 1, -1, -1):
-                                candidate_sub = dynamic_days_pools[d][i]
-                                
-                                def get_slack(ad):
-                                    a_cfg = get_section_day_config(sec, ad)
-                                    a_cap = (a_cfg['end'] - a_cfg['start']) - sum((b_e - b_s) for b_s, b_e in a_cfg['breaks'] + a_cfg.get('blocked_slots', []))
-                                    if a_cfg['is_special'] and a_cfg['extra_sub']:
-                                        a_cap -= a_cfg['spec_dur']
-                                    a_req = sum(a_cfg['spec_dur'] if a_cfg['is_special'] else s.duration_mins for s in dynamic_days_pools[ad])
-                                    return a_cap - a_req
-                                
-                                # Sort alternative days by maximum available slack
-                                alt_days = sorted([ad for ad in days if ad != d], key=get_slack, reverse=True)
-                                
-                                for alt_d in alt_days:
-                                    alt_cfg = get_section_day_config(sec, alt_d)
-                                    alt_c_dur = alt_cfg['spec_dur'] if alt_cfg['is_special'] else candidate_sub.duration_mins
-                                    
-                                    # Ensure the target day has enough capacity
-                                    if get_slack(alt_d) >= alt_c_dur:
-                                        # Ensure no duplicate subject on the target day
-                                        is_non_academic = candidate_sub.name.strip().upper() in ['HOMEROOM', 'BREAK']
-                                        already_has = False
-                                        if not is_non_academic:
-                                            already_has = any(sub.name.strip().upper() == candidate_sub.name.strip().upper() for sub in dynamic_days_pools[alt_d])
-                                        
-                                        if not already_has:
-                                            # Move subject
-                                            dynamic_days_pools[d].pop(i)
-                                            dynamic_days_pools[alt_d].append(candidate_sub)
-                                            moved = True
-                                            any_move_made = True
-                                            break
-                                if moved:
-                                    break
-                    
-                    if overloaded and not any_move_made:
-                        break
-    
+                        # Cross-section teacher saturation penalty:
+                        # Measure how loaded the eligible teachers for this subject
+                        # already are on day d (from all previously scheduled sections).
+                        # This steers the distributor away from days where shared teachers
+                        # are already heavily concentrated, preventing artificial saturation.
+                        teacher_sat_penalty = 0.0
+                        if eligible_for_s:
+                            total_teacher_mins_on_day = sum(
+                                len(t_busy[t.id][d]) * 5
+                                for t in eligible_for_s
+                                if t is not None and t.id in t_busy
+                            )
+                            # Normalize by pool size and max daily capacity
+                            avg_teacher_load_on_day = total_teacher_mins_on_day / len(eligible_for_s)
+                            max_daily_cap = eligible_for_s[0].max_hours_per_day if eligible_for_s else 360
+                            teacher_sat_penalty = ((avg_teacher_load_on_day / max_daily_cap) ** 3) * 5000
+
+                        # ── SOFT PENALTY 1: High-frequency subject clustering ──────────────
+                        # Subjects with freq ≥ 3/week (TLE, MAPEH, VE, AP …) should spread
+                        # across the week. Penalise days that already host another high-freq
+                        # session so sessions land on distinct days wherever possible.
+                        # Weight: 800 per existing high-freq neighbour (non-blocking).
+                        _HF_THRESH = 3
+                        clustering_penalty = 0.0
+                        if freq >= _HF_THRESH:
+                            _hf_neighbours = sum(
+                                1 for _sx in dynamic_days_pools[d]
+                                if getattr(_sx, 'meetings_per_week', 0) >= _HF_THRESH
+                                and _sx.id != s.id
+                            )
+                            clustering_penalty = _hf_neighbours * 800
+
+                        # ── SOFT PENALTY 2: Day congestion + Friday aversion ──────────────
+                        # Discourage over-packing any single day (> 3 subjects already
+                        # queued). Add a mild extra nudge away from Friday specifically
+                        # for high-frequency subjects — this is where FC conflicts most
+                        # often materialise. Friday is never hard-blocked: the penalty only
+                        # raises cost so other days win when they are equally viable.
+                        _day_load = len(dynamic_days_pools[d])
+                        congestion_penalty = max(0, _day_load - 3) * 100
+                        if d == 'Friday' and freq >= _HF_THRESH:
+                            congestion_penalty += 600   # ≈ cost of one extra HF neighbour
+
+                        # ── SOFT PENALTY 3: Upstream teacher viability signal ─────────────
+                        # Check whether any eligible teacher still has daily-load headroom
+                        # for this subject on day d. If all teachers are already at or near
+                        # their per-day cap, raise the cost as a soft upstream FC signal so
+                        # the distributor steers away before the solver even runs. This
+                        # reduces in-solver FC conflicts without touching FC itself.
+                        viability_penalty = 0.0
+                        if eligible_for_s:
+                            _any_viable = any(
+                                (len(t_busy[t.id][d]) * 5 + s.duration_mins)
+                                <= t.max_hours_per_day
+                                for t in eligible_for_s
+                                if t is not None and t.id in t_busy
+                            )
+                            if not _any_viable:
+                                viability_penalty = 3000  # strong but non-blocking
+
+                        # ── SOFT PENALTY 4: Teacher slot-depth richness ───────────────────
+                        # Counts how many eligible teachers can still fit a full contiguous
+                        # block of s.duration_mins on day d by scanning actual free windows
+                        # (mirrors what FC does mid-solve, applied upstream in distributor).
+                        # Days where fewer teachers have viable free blocks are penalised;
+                        # days with deep availability across the pool are preferred.
+                        # Weight: 400 per "missing" viable teacher (non-blocking).
+                        teacher_depth_penalty = 0.0
+                        if eligible_for_s:
+                            _s_dur_eff = (cfg_temp['spec_dur'] if cfg_temp['is_special']
+                                          else s.duration_mins)
+                            _cfg_s = cfg_temp['start']
+                            _cfg_e = cfg_temp['end']
+                            _viable_ct = 0
+                            for _t in eligible_for_s:
+                                if _t is None or _t.id not in t_busy:
+                                    continue
+                                _t_busy_d = t_busy[_t.id][d]
+                                _scan = _cfg_s
+                                while _scan + _s_dur_eff <= _cfg_e:
+                                    if set(range(_scan, _scan + _s_dur_eff, 5)).isdisjoint(
+                                        _t_busy_d
+                                    ):
+                                        _viable_ct += 1
+                                        break
+                                    _scan += 5
+                            teacher_depth_penalty = (
+                                max(0, len(eligible_for_s) - _viable_ct) * 400
+                            )
+
+                        # ── SOFT PENALTY 5: Adjacent-day teacher saturation ───────────────
+                        # For high-frequency subjects, sum the load ratio of the eligible
+                        # teacher pool on the days immediately before and after candidate
+                        # day d. A heavily loaded adjacent day signals that the same pool
+                        # will be exhausted across consecutive days (e.g. TLE Mon+Tue+Wed).
+                        # Steers multi-session subjects toward days with fresh teacher pools.
+                        adj_penalty = 0.0
+                        if freq >= _HF_THRESH and eligible_for_s:
+                            _d_idx = days.index(d) if d in days else -1
+                            _adj_load_sum = 0.0
+                            for _offset in (-1, 1):
+                                _adj_idx = _d_idx + _offset
+                                if 0 <= _adj_idx < len(days):
+                                    _adj_d = days[_adj_idx]
+                                    for _t in eligible_for_s:
+                                        if _t is None or _t.id not in t_busy:
+                                            continue
+                                        _t_max = _t.max_hours_per_day
+                                        if _t_max > 0:
+                                            _adj_load_sum += (
+                                                len(t_busy[_t.id][_adj_d]) * 5 / _t_max
+                                            )
+                            adj_penalty = _adj_load_sum * 150
+
+                        # ── SOFT PENALTY 6: Mid-week slot bias for high-freq subjects ──────
+                        # TLE, MAPEH, VE and AP benefit most from mid-week placement:
+                        # teachers are less fatigued and more capacity remains.
+                        # Monday and Friday are gently discouraged (not blocked);
+                        # Tuesday and Thursday receive a mild preference bonus (-100).
+                        # Wednesday is neutral — already well-distributed in practice.
+                        midweek_penalty = 0.0
+                        if freq >= _HF_THRESH:
+                            if d in ('Monday', 'Friday'):
+                                midweek_penalty = 300
+                            elif d in ('Tuesday', 'Thursday'):
+                                midweek_penalty = -100  # preference bonus
+
+                        # ── SOFT PENALTY 7: Near-capacity teacher proportion ──────────────
+                        # Quadratic curve on the fraction of eligible teachers within one
+                        # session of their daily cap. Activates gradually before any teacher
+                        # fully saturates (softer than viability_penalty which fires at 100%).
+                        # Gives the distributor a progressive early-warning signal.
+                        near_cap_penalty = 0.0
+                        if eligible_for_s:
+                            _near_ct = sum(
+                                1 for _t in eligible_for_s
+                                if _t is not None and _t.id in t_busy
+                                and (len(t_busy[_t.id][d]) * 5 + s.duration_mins)
+                                > _t.max_hours_per_day * 0.85
+                            )
+                            _nc_ratio = _near_ct / max(1, len(eligible_for_s))
+                            near_cap_penalty = (_nc_ratio ** 2) * 1500
+
+                        score = (dist_penalty + dur_penalty + cap_penalty
+                                 + teacher_sat_penalty + clustering_penalty
+                                 + congestion_penalty + viability_penalty
+                                 + teacher_depth_penalty + adj_penalty
+                                 + midweek_penalty + near_cap_penalty)
+                        if score < best_score:
+                            best_score = score
+                            best_day = d
+                    dynamic_days_pools[best_day].append(s)
+
+            # 3. PRE-SCHEDULER CHECK: Proactive ZERO_SLACK Redistribution
+            _TRIM_PROTECTED = {
+                'MATH', 'MATHEMATICS', 'ENGLISH', 'SCIENCE', 'FILIPINO', 'TLE', 'MAPEH',
+                'VALUES EDUCATION', 'ESP', 'EDUKASYON SA PAGPAPAKATAO', 'VE',
+                'ARALING PANLIPUNAN', 'AP'
+            }
+            
+            overloaded = True
+            redist_count = 0
+            while overloaded and redist_count < 50:
+                overloaded = False
+                any_move_made = False
+                redist_count += 1
+                
                 for d in days:
-                    cfg = get_section_day_config(sec, d)
-                    daily_pool = dynamic_days_pools[d]
-                    
-                    pinned_slots = []
-                    hard_conflict_failed = False
-                    
-                    if cfg['is_special'] and cfg['extra_sub']:
-                        extra_obj = next((s for s in subjects if s.name.strip() == cfg['extra_sub'] and s.department == sec.department), None)
+                    cfg_temp = get_section_day_config(sec, d)
+                    break_mins = sum((b_end - b_start) for b_start, b_end in cfg_temp['breaks'] + cfg_temp.get('blocked_slots', []))
+                    shift_capacity = (cfg_temp['end'] - cfg_temp['start']) - break_mins
+                    if cfg_temp['is_special'] and cfg_temp['extra_sub']:
+                        shift_capacity -= cfg_temp['spec_dur']
                         
-                        if sec.name and sec.name.strip() in ['J34', 'J35', 'J26']:
-                            print(f"DEBUG: Enrichment step for {sec.name}: cfg_extra_sub='{cfg['extra_sub']}', extra_obj_found={extra_obj is not None}")
-                            
-                        if extra_obj:
-                            pos = settings.get(f'{sec.department.lower()}_special_position', 'first')
-                            force_t = settings.get(f'{sec.department.lower()}_special_teacher', 'adviser')
-                            
-                            tba_t = Teacher.query.filter_by(name="TBA").first()
-                            
-                            if force_t == 'none':
-                                target_t = tba_t
-                            elif force_t == 'adviser':
-                                target_t = sec.adviser if sec.adviser else tba_t
-                            else:
-                                target_t = Teacher.query.get(int(force_t)) if force_t.isdigit() else None
-                            
-                            if extra_obj.id in locked_sec_teachers_map:
-                                existing_teachers = locked_sec_teachers_map[extra_obj.id]
-                                if existing_teachers and target_t and existing_teachers[0].id != target_t.id and target_t.id != tba_t.id:
-                                    hard_conflict_failed = True
-                                    
-                            if not hard_conflict_failed:
-                                sec_teachers_map[extra_obj.id] = [target_t]
-                                locked_sec_teachers_map[extra_obj.id] = [target_t]
-                            
-                            dur = cfg['spec_dur']
-                            
-                            # Determine actual valid pin window
-                            if pos == 'first':
-                                pin_start = _earliest_valid_slot(cfg['start'], dur, cfg['end'], cfg['breaks'] + cfg.get('blocked_slots', []))
-                                if pin_start is None:
-                                    hard_conflict_failed = True
-                                else:
-                                    pin_end = pin_start + dur
-                                    cfg['start'] = pin_end # Truncate remaining shift
-                            else:
-                                pin_start = _latest_valid_slot(dur, cfg['start'], cfg['end'], cfg['breaks'] + cfg.get('blocked_slots', []))
-                                if pin_start is None:
-                                    hard_conflict_failed = True
-                                else:
-                                    pin_end = pin_start + dur
-                                    cfg['end'] = pin_start # Truncate remaining shift
-                                    
-                            if not hard_conflict_failed:
-                                slots = set(range(pin_start, pin_end, 5))
-                                
-                                # Hard conflict check
-                                if target_t and not slots.isdisjoint(t_busy.get(target_t.id, {}).get(d, set())):
-                                    hard_conflict_failed = True
-                                
-                                # Room check (optional if no room, but we assign room if valid)
-                                r_obj = next((r for r in classrooms if r.id == sec.room_id), None) if sec.room_id else None
-                                if r_obj and not slots.isdisjoint(r_busy.get(r_obj.id, {}).get(d, set())):
-                                    hard_conflict_failed = True
-                                
-                                if not hard_conflict_failed:
-                                    # Mark busy
-                                    if target_t:
-                                        if target_t.id not in t_busy: t_busy[target_t.id] = {dy: set() for dy in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']}
-                                        t_busy[target_t.id][d].update(slots)
-                                    if r_obj:
-                                        if r_obj.id not in r_busy: r_busy[r_obj.id] = {dy: set() for dy in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']}
-                                        r_busy[r_obj.id][d].update(slots)
-                                        
-                                    pinned_slots.append({
-                                        'section_id': sec.id,
-                                        'subject_id': extra_obj.id,
-                                        'teacher_id': target_t.id if target_t else None,
-                                        'room_id': r_obj.id if r_obj else None,
-                                        'day': d,
-                                        'start': min_to_time(pin_start),
-                                        'end': min_to_time(pin_end),
-                                        'subject_name': extra_obj.name,
-                                        'is_pinned': True
-                                    })
-                                    
-                                    # Remove from daily_pool so solver doesn't touch it
-                                    if extra_obj in daily_pool:
-                                        daily_pool.remove(extra_obj)
+                    current_req = sum(cfg_temp['spec_dur'] if cfg_temp['is_special'] else sub.duration_mins for sub in dynamic_days_pools[d])
                     
-                    if hard_conflict_failed:
-                        local_failed.append({
-                            'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level),
-                            'day': d, 'reason_code': 'SPECIAL_PIN_FAILED',
-                            'reason': 'System special subject pin conflict',
-                            'reason_raw': 'System special subject pin conflict',
-                            'subject': extra_obj.name, 'needs_mins': extra_obj.duration_mins,
-                            'avail_mins': 0, 'teacher': '', 'soft_attempted': False,
-                            'subject_id': extra_obj.id, 'subject_name': extra_obj.name,
-                            'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False
-                        })
-                        continue # Abort this day
+                    if current_req > shift_capacity:
+                        overloaded = True
+                        
+                        def trim_sort_key(s):
+                            is_structural = 0 if s.name.upper() in _TRIM_PROTECTED else 1
+                            return (is_structural, -(cfg_temp['spec_dur'] if cfg_temp['is_special'] else s.duration_mins))
+                            
+                        dynamic_days_pools[d].sort(key=trim_sort_key)
+                        
+                        moved = False
+                        # Start from the end (least protected, shortest)
+                        for i in range(len(dynamic_days_pools[d]) - 1, -1, -1):
+                            candidate_sub = dynamic_days_pools[d][i]
+                            
+                            def get_slack(ad):
+                                a_cfg = get_section_day_config(sec, ad)
+                                a_cap = (a_cfg['end'] - a_cfg['start']) - sum((b_e - b_s) for b_s, b_e in a_cfg['breaks'] + a_cfg.get('blocked_slots', []))
+                                if a_cfg['is_special'] and a_cfg['extra_sub']:
+                                    a_cap -= a_cfg['spec_dur']
+                                a_req = sum(a_cfg['spec_dur'] if a_cfg['is_special'] else s.duration_mins for s in dynamic_days_pools[ad])
+                                return a_cap - a_req
+                            
+                            # Sort alternative days by maximum available slack
+                            alt_days = sorted([ad for ad in days if ad != d], key=get_slack, reverse=True)
+                            
+                            for alt_d in alt_days:
+                                alt_cfg = get_section_day_config(sec, alt_d)
+                                alt_c_dur = alt_cfg['spec_dur'] if alt_cfg['is_special'] else candidate_sub.duration_mins
+                                
+                                # Ensure the target day has enough capacity
+                                if get_slack(alt_d) >= alt_c_dur:
+                                    # Ensure no duplicate subject on the target day
+                                    is_non_academic = candidate_sub.name.strip().upper() in ['HOMEROOM', 'BREAK']
+                                    already_has = False
+                                    if not is_non_academic:
+                                        already_has = any(sub.name.strip().upper() == candidate_sub.name.strip().upper() for sub in dynamic_days_pools[alt_d])
+                                    
+                                    if not already_has:
+                                        # Move subject
+                                        dynamic_days_pools[d].pop(i)
+                                        dynamic_days_pools[alt_d].append(candidate_sub)
+                                        moved = True
+                                        any_move_made = True
+                                        break
+                            if moved:
+                                break
+                
+                if overloaded and not any_move_made:
+                    break
 
-                    def get_scarcity(s_id):
-                        return len(teachers_by_sub_gl.get(s_id, {}).get(str(sec.grade_level), []))
-                    rng = random.Random(sec.id + hash(d))
-                    daily_pool.sort(key=lambda s: (get_scarcity(s.id), rng.random()))
-    
-                    d_idx = days.index(d)
-                    rem_days = days[d_idx+1:]
-                    def try_spillover(sub_to_spill):
-                        if not rem_days: return False
-                        spill_count = getattr(sub_to_spill, 'spill_count', 0)
-                        if spill_count >= 2: return False
-                        sub_to_spill.spill_count = spill_count + 1
-                        best_rem = min(rem_days, key=lambda x: len(dynamic_days_pools[x]))
-                        dynamic_days_pools[best_rem].append(sub_to_spill)
-                        return True
+            for d in days:
+                cfg = get_section_day_config(sec, d)
+                daily_pool = dynamic_days_pools[d]
+                
+                pinned_slots = []
+                hard_conflict_failed = False
+                
+                if cfg['is_special'] and cfg['extra_sub']:
+                    extra_obj = next((s for s in subjects if s.name.strip() == cfg['extra_sub'] and s.department == sec.department), None)
+                    
+                    if sec.name and sec.name.strip() in ['J34', 'J35', 'J26']:
+                        print(f"DEBUG: Enrichment step for {sec.name}: cfg_extra_sub='{cfg['extra_sub']}', extra_obj_found={extra_obj is not None}")
+                        
+                    if extra_obj:
+                        pos = settings.get(f'{sec.department.lower()}_special_position', 'first')
+                        force_t = settings.get(f'{sec.department.lower()}_special_teacher', 'adviser')
+                        
+                        tba_t = Teacher.query.filter_by(name="TBA").first()
+                        
+                        if force_t == 'none':
+                            target_t = tba_t
+                        elif force_t == 'adviser':
+                            target_t = sec.adviser if sec.adviser else tba_t
+                        else:
+                            target_t = Teacher.query.get(int(force_t)) if force_t.isdigit() else None
+                        
+                        if extra_obj.id in locked_sec_teachers_map:
+                            existing_teachers = locked_sec_teachers_map[extra_obj.id]
+                            if existing_teachers and target_t and existing_teachers[0].id != target_t.id and target_t.id != tba_t.id:
+                                hard_conflict_failed = True
+                                
+                        if not hard_conflict_failed:
+                            sec_teachers_map[extra_obj.id] = [target_t]
+                            locked_sec_teachers_map[extra_obj.id] = [target_t]
+                        
+                        dur = cfg['spec_dur']
+                        
+                        # Determine actual valid pin window
+                        if pos == 'first':
+                            pin_start = _earliest_valid_slot(cfg['start'], dur, cfg['end'], cfg['breaks'] + cfg.get('blocked_slots', []))
+                            if pin_start is None:
+                                hard_conflict_failed = True
+                            else:
+                                pin_end = pin_start + dur
+                                cfg['start'] = pin_end # Truncate remaining shift
+                        else:
+                            pin_start = _latest_valid_slot(dur, cfg['start'], cfg['end'], cfg['breaks'] + cfg.get('blocked_slots', []))
+                            if pin_start is None:
+                                hard_conflict_failed = True
+                            else:
+                                pin_end = pin_start + dur
+                                cfg['end'] = pin_start # Truncate remaining shift
+                                
+                        if not hard_conflict_failed:
+                            slots = set(range(pin_start, pin_end, 5))
+                            
+                            # Hard conflict check
+                            if target_t and not slots.isdisjoint(t_busy.get(target_t.id, {}).get(d, set())):
+                                hard_conflict_failed = True
+                            
+                            # Room check (optional if no room, but we assign room if valid)
+                            r_obj = next((r for r in classrooms if r.id == sec.room_id), None) if sec.room_id else None
+                            if r_obj and not slots.isdisjoint(r_busy.get(r_obj.id, {}).get(d, set())):
+                                hard_conflict_failed = True
+                            
+                            if not hard_conflict_failed:
+                                # Mark busy
+                                if target_t:
+                                    if target_t.id not in t_busy: t_busy[target_t.id] = {dy: set() for dy in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']}
+                                    t_busy[target_t.id][d].update(slots)
+                                if r_obj:
+                                    if r_obj.id not in r_busy: r_busy[r_obj.id] = {dy: set() for dy in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']}
+                                    r_busy[r_obj.id][d].update(slots)
+                                    
+                                pinned_slots.append({
+                                    'section_id': sec.id,
+                                    'subject_id': extra_obj.id,
+                                    'teacher_id': target_t.id if target_t else None,
+                                    'room_id': r_obj.id if r_obj else None,
+                                    'day': d,
+                                    'start': min_to_time(pin_start),
+                                    'end': min_to_time(pin_end),
+                                    'subject_name': extra_obj.name,
+                                    'is_pinned': True
+                                })
+                                
+                                # Remove from daily_pool so solver doesn't touch it
+                                if extra_obj in daily_pool:
+                                    daily_pool.remove(extra_obj)
+                
+                if hard_conflict_failed:
+                    local_failed.append({
+                        'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level),
+                        'day': d, 'reason_code': 'SPECIAL_PIN_FAILED',
+                        'reason': 'System special subject pin conflict',
+                        'reason_raw': 'System special subject pin conflict',
+                        'subject': extra_obj.name, 'needs_mins': extra_obj.duration_mins,
+                        'avail_mins': 0, 'teacher': '', 'soft_attempted': False,
+                        'subject_id': extra_obj.id, 'subject_name': extra_obj.name,
+                        'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False
+                    })
+                    continue # Abort this day
 
-                    diag = {}
-                    best_partial_hard = {'path': [], 'diagnostics': {}}
-                    day_res = solve_day_sequence(sec, d, cfg['start'], daily_pool, t_busy, r_busy, cfg, locked_sec_teachers_map, time.time(), diagnostics=diag, best_partial=best_partial_hard, teacher_global_demand=teacher_global_demand)
+                def get_scarcity(s_id):
+                    return len(teachers_by_sub_gl.get(s_id, {}).get(str(sec.grade_level), []))
+                rng = random.Random(sec.id + hash(d))
+                daily_pool.sort(key=lambda s: (get_scarcity(s.id), rng.random()))
+
+                d_idx = days.index(d)
+                rem_days = days[d_idx+1:]
+                def try_spillover(sub_to_spill):
+                    if not rem_days: return False
+                    spill_count = getattr(sub_to_spill, 'spill_count', 0)
+                    if spill_count >= 2: return False
+                    sub_to_spill.spill_count = spill_count + 1
+                    best_rem = min(rem_days, key=lambda x: len(dynamic_days_pools[x]))
+                    dynamic_days_pools[best_rem].append(sub_to_spill)
+                    return True
+
+                diag = {}
+                best_partial_hard = {'path': [], 'diagnostics': {}}
+                pat_hist = build_pattern_history(current_sch, sec)
+                day_res = solve_day_sequence(sec, d, cfg['start'], daily_pool, t_busy, r_busy, cfg, locked_sec_teachers_map, time.time(), diagnostics=diag, best_partial=best_partial_hard, teacher_global_demand=teacher_global_demand, pattern_history=pat_hist)
+                
+                if day_res is None:
+                    SOFT_TOLERANCES = {'stay_window_grace_mins': 30, 'load_grace_mins': 40}
+                    diag_soft = {}
+                    best_partial_soft = {'path': [], 'diagnostics': {}}
+                    day_res = solve_day_sequence(sec, d, cfg['start'], daily_pool, t_busy, r_busy, cfg, locked_sec_teachers_map, time.time(), diagnostics=diag_soft, soft_tolerances=SOFT_TOLERANCES, best_partial=best_partial_soft, teacher_global_demand=teacher_global_demand, pattern_history=pat_hist)
                     
                     if day_res is None:
-                        SOFT_TOLERANCES = {'stay_window_grace_mins': 30, 'load_grace_mins': 40}
-                        diag_soft = {}
-                        best_partial_soft = {'path': [], 'diagnostics': {}}
-                        day_res = solve_day_sequence(sec, d, cfg['start'], daily_pool, t_busy, r_busy, cfg, locked_sec_teachers_map, time.time(), diagnostics=diag_soft, soft_tolerances=SOFT_TOLERANCES, best_partial=best_partial_soft, teacher_global_demand=teacher_global_demand)
-                        
-                        if day_res is None:
-                            if len(best_partial_soft['path']) > len(best_partial_hard['path']):
-                                chosen_partial = best_partial_soft
-                            else:
-                                chosen_partial = best_partial_hard
-                                
-                            if chosen_partial['path']:
-                                day_res = chosen_partial['path']
-                                placed_sub_ids = {s['subject_id'] for s in day_res}
-                                for sub in [sub for sub in daily_pool if sub.id not in placed_sub_ids]:
-                                    if not try_spillover(sub):
-                                        if diagnostic_mode:
-                                            raw_reason = chosen_partial['diagnostics'].get('classification', 'Unknown failure')
-                                            reason_mapped = 'UNRESOLVED_CONFLICT'
-                                            if 'forward check' in raw_reason.lower(): reason_mapped = 'FORWARD_CHECK_PRUNE'
-                                            elif 'teacher failure: load utilization' in raw_reason.lower(): reason_mapped = 'OVERLOADED'
-                                            elif 'teacher' in raw_reason.lower() or 'load/stay' in raw_reason.lower(): reason_mapped = 'TEACHER_EXHAUSTED'
-                                            elif 'room' in raw_reason.lower(): reason_mapped = 'ROOM_UNAVAILABLE'
-                                            elif 'saturation' in raw_reason.lower() or 'zero-slack' in raw_reason.lower(): reason_mapped = 'ZERO_SLACK'
-                                            elif 'overload' in raw_reason.lower() or 'unavailable' in raw_reason.lower(): reason_mapped = 'OVERCAPACITY_WARNING'
-                                            elif 'timeout' in raw_reason.lower(): reason_mapped = 'TIMEOUT'
-                                            local_failed.append({'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 'day': d, 'reason_code': reason_mapped, 'reason': raw_reason, 'reason_raw': chosen_partial['diagnostics'].get('classification', raw_reason), 'subject': sub.name, 'needs_mins': chosen_partial['diagnostics'].get('required_duration', ''), 'avail_mins': chosen_partial['diagnostics'].get('remaining_shift_cap', ''), 'teacher': chosen_partial['diagnostics'].get('teacher', ''), 'soft_attempted': True, 'subject_id': sub.id, 'subject_name': sub.name, 'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False})
-                                for placement in day_res:
-                                    start_min, end_min = time_to_min(placement['start']), time_to_min(placement['end'])
-                                    slots = set(range(start_min, end_min, 5))
-                                    t_busy[placement['teacher_id']][d].update(slots)
-                                    r_busy[placement['room_id']][d].update(slots)
-                            else:
-                                for sub in daily_pool:
-                                    if not try_spillover(sub):
-                                        raw_reason = diag_soft.get('classification', diag.get('classification', 'Unknown failure'))
-                                        reason_mapped = "UNRESOLVED_CONFLICT"
+                        if len(best_partial_soft['path']) > len(best_partial_hard['path']):
+                            chosen_partial = best_partial_soft
+                        else:
+                            chosen_partial = best_partial_hard
+                            
+                        if chosen_partial['path']:
+                            day_res = chosen_partial['path']
+                            placed_sub_ids = {s['subject_id'] for s in day_res}
+                            for sub in [sub for sub in daily_pool if sub.id not in placed_sub_ids]:
+                                if not try_spillover(sub):
+                                    if diagnostic_mode:
+                                        raw_reason = chosen_partial['diagnostics'].get('classification', 'Unknown failure')
+                                        reason_mapped = 'UNRESOLVED_CONFLICT'
                                         if 'forward check' in raw_reason.lower(): reason_mapped = 'FORWARD_CHECK_PRUNE'
                                         elif 'teacher failure: load utilization' in raw_reason.lower(): reason_mapped = 'OVERLOADED'
                                         elif 'teacher' in raw_reason.lower() or 'load/stay' in raw_reason.lower(): reason_mapped = 'TEACHER_EXHAUSTED'
@@ -1946,99 +2128,216 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                                         elif 'saturation' in raw_reason.lower() or 'zero-slack' in raw_reason.lower(): reason_mapped = 'ZERO_SLACK'
                                         elif 'overload' in raw_reason.lower() or 'unavailable' in raw_reason.lower(): reason_mapped = 'OVERCAPACITY_WARNING'
                                         elif 'timeout' in raw_reason.lower(): reason_mapped = 'TIMEOUT'
-                                        local_failed.append({'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 'day': d, 'reason_code': reason_mapped, 'reason': raw_reason, 'reason_raw': diag_soft.get('classification', diag.get('classification', raw_reason)), 'subject': diag_soft.get('subject', diag.get('subject', '')), 'needs_mins': diag_soft.get('required_duration', diag.get('required_duration', '')), 'avail_mins': diag_soft.get('remaining_shift_cap', diag.get('remaining_shift_cap', '')), 'teacher': diag_soft.get('teacher', diag.get('teacher', '')), 'soft_attempted': True, 'subject_id': sub.id, 'subject_name': sub.name, 'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False})
-                                day_res = []
-                                
-                    # --- SINGLE MERGE STEP FOR PINNED SLOTS ---
-                    if pinned_slots:
-                        if day_res is None:
-                            day_res = []
-                        # Prevent duplicate overlapping slots
-                        existing_starts = {p['start'] for p in day_res}
-                        clean_pinned = [p for p in pinned_slots if p['start'] not in existing_starts]
-                        
-                        if pos == 'first':
-                            day_res = clean_pinned + day_res
-                        else:
-                            day_res = day_res + clean_pinned
-                            
-                        day_res.sort(key=lambda x: time_to_min(x['start']))
-                    
-                    # FINAL VALIDATION (MANDATORY)
-                    if day_res is not None:
-                        seen_subjects = set()
-                        clean_day_res = []
-                        
-                        for p in day_res:
-                            s_id = p['subject_id']
-                            s_name = next((s.name for s in sec_subs if s.id == s_id), "")
-                            if not s_name:
-                                s_name = p.get('subject_name', '')
-                            s_name = s_name.strip().upper()
-                            
-                            is_dup = False
-                            if s_name and s_name not in ['HOMEROOM', 'BREAK']:
-                                if s_name in seen_subjects:
-                                    is_dup = True
-                                else:
-                                    seen_subjects.add(s_name)
-                            
-                            if is_dup:
-                                # Targeted rollback for local repair
-                                start_min, end_min = time_to_min(p['start']), time_to_min(p['end'])
+                                        local_failed.append({'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 'day': d, 'reason_code': reason_mapped, 'reason': raw_reason, 'reason_raw': chosen_partial['diagnostics'].get('classification', raw_reason), 'subject': sub.name, 'needs_mins': chosen_partial['diagnostics'].get('required_duration', ''), 'avail_mins': chosen_partial['diagnostics'].get('remaining_shift_cap', ''), 'teacher': chosen_partial['diagnostics'].get('teacher', ''), 'soft_attempted': True, 'subject_id': sub.id, 'subject_name': sub.name, 'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False})
+                            for placement in day_res:
+                                start_min, end_min = time_to_min(placement['start']), time_to_min(placement['end'])
                                 slots = set(range(start_min, end_min, 5))
-                                if p.get('teacher_id') is not None:
-                                    t_busy[p['teacher_id']][d].difference_update(slots)
-                                if p.get('room_id') is not None:
-                                    r_busy[p['room_id']][d].difference_update(slots)
-                                    
-                                # Spillover the duplicate
-                                sub_obj = next((s for s in sec_subs if s.id == s_id), None)
-                                spilled = False
-                                if sub_obj:
-                                    spilled = try_spillover(sub_obj)
-                                
-                                if not spilled:
-                                    local_failed.append({
-                                        'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level),
-                                        'day': d, 'reason_code': 'DUPLICATE_SUBJECT',
-                                        'reason': f"Validation failed: Subject '{s_name}' appeared more than once on {d}.",
-                                        'reason_raw': 'Mandatory final validation rejected the placement due to duplication',
-                                        'subject': s_name, 'needs_mins': 0, 'avail_mins': 0, 'soft_attempted': True,
-                                        'subject_id': sub_obj.id if sub_obj else None, 'subject_name': s_name,
-                                        'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False
-                                    })
+                                t_busy[placement['teacher_id']][d].update(slots)
+                                r_busy[placement['room_id']][d].update(slots)
+                        else:
+                            for sub in daily_pool:
+                                if not try_spillover(sub):
+                                    raw_reason = diag_soft.get('classification', diag.get('classification', 'Unknown failure'))
+                                    reason_mapped = "UNRESOLVED_CONFLICT"
+                                    if 'forward check' in raw_reason.lower(): reason_mapped = 'FORWARD_CHECK_PRUNE'
+                                    elif 'teacher failure: load utilization' in raw_reason.lower(): reason_mapped = 'OVERLOADED'
+                                    elif 'teacher' in raw_reason.lower() or 'load/stay' in raw_reason.lower(): reason_mapped = 'TEACHER_EXHAUSTED'
+                                    elif 'room' in raw_reason.lower(): reason_mapped = 'ROOM_UNAVAILABLE'
+                                    elif 'saturation' in raw_reason.lower() or 'zero-slack' in raw_reason.lower(): reason_mapped = 'ZERO_SLACK'
+                                    elif 'overload' in raw_reason.lower() or 'unavailable' in raw_reason.lower(): reason_mapped = 'OVERCAPACITY_WARNING'
+                                    elif 'timeout' in raw_reason.lower(): reason_mapped = 'TIMEOUT'
+                                    local_failed.append({'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level), 'day': d, 'reason_code': reason_mapped, 'reason': raw_reason, 'reason_raw': diag_soft.get('classification', diag.get('classification', raw_reason)), 'subject': diag_soft.get('subject', diag.get('subject', '')), 'needs_mins': diag_soft.get('required_duration', diag.get('required_duration', '')), 'avail_mins': diag_soft.get('remaining_shift_cap', diag.get('remaining_shift_cap', '')), 'teacher': diag_soft.get('teacher', diag.get('teacher', '')), 'soft_attempted': True, 'subject_id': sub.id, 'subject_name': sub.name, 'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False})
+                            day_res = []
+                            
+                # --- SINGLE MERGE STEP FOR PINNED SLOTS ---
+                if pinned_slots:
+                    if day_res is None:
+                        day_res = []
+                    # Prevent duplicate overlapping slots
+                    existing_starts = {p['start'] for p in day_res}
+                    clean_pinned = [p for p in pinned_slots if p['start'] not in existing_starts]
+                    
+                    if pos == 'first':
+                        day_res = clean_pinned + day_res
+                    else:
+                        day_res = day_res + clean_pinned
+                        
+                    day_res.sort(key=lambda x: time_to_min(x['start']))
+                
+                # FINAL VALIDATION (MANDATORY)
+                if day_res is not None:
+                    seen_subjects = set()
+                    clean_day_res = []
+                    
+                    for p in day_res:
+                        s_id = p['subject_id']
+                        s_name = next((s.name for s in sec_subs if s.id == s_id), "")
+                        if not s_name:
+                            s_name = p.get('subject_name', '')
+                        s_name = s_name.strip().upper()
+                        
+                        is_dup = False
+                        if s_name and s_name not in ['HOMEROOM', 'BREAK']:
+                            if s_name in seen_subjects:
+                                is_dup = True
                             else:
-                                clean_day_res.append(p)
+                                seen_subjects.add(s_name)
+                        
+                        if is_dup:
+                            # Targeted rollback for local repair
+                            start_min, end_min = time_to_min(p['start']), time_to_min(p['end'])
+                            slots = set(range(start_min, end_min, 5))
+                            if p.get('teacher_id') is not None:
+                                t_busy[p['teacher_id']][d].difference_update(slots)
+                            if p.get('room_id') is not None:
+                                r_busy[p['room_id']][d].difference_update(slots)
                                 
-                        day_res = clean_day_res
+                            # Spillover the duplicate
+                            sub_obj = next((s for s in sec_subs if s.id == s_id), None)
+                            spilled = False
+                            if sub_obj:
+                                spilled = try_spillover(sub_obj)
+                            
+                            if not spilled:
+                                local_failed.append({
+                                    'section': sec.name, 'dept': sec.department, 'grade': str(sec.grade_level),
+                                    'day': d, 'reason_code': 'DUPLICATE_SUBJECT',
+                                    'reason': f"Validation failed: Subject '{s_name}' appeared more than once on {d}.",
+                                    'reason_raw': 'Mandatory final validation rejected the placement due to duplication',
+                                    'subject': s_name, 'needs_mins': 0, 'avail_mins': 0, 'soft_attempted': True,
+                                    'subject_id': sub_obj.id if sub_obj else None, 'subject_name': s_name,
+                                    'section_id': sec.id, 'teacher_id': None, 'room_id': None, 'is_pinned': False
+                                })
+                        else:
+                            clean_day_res.append(p)
+                            
+                    day_res = clean_day_res
 
-                    if day_res is not None:
-                        current_sch.extend(day_res)
-                        if getattr(sec, 'name', '') == 'J34' and d == 'Friday':
-                            print(f"J34 Friday pass 1 day_res length: {len(day_res)}")
-                            for p in day_res: print("  ", p.get('subject_name', ''), p['start'])
+                if day_res is not None:
+                    current_sch.extend(day_res)
+                    if getattr(sec, 'name', '') == 'J34' and d == 'Friday':
+                        print(f"J34 Friday pass 1 day_res length: {len(day_res)}")
+                        for p in day_res: print("  ", p.get('subject_name', ''), p['start'])
 
-                # --- END OF DAY LOOPS FOR ATTEMPT ---
-                teacher_failed_subs = [r['subject'] for r in local_failed if r.get('reason_code') in ('TEACHER_EXHAUSTED', 'UNRESOLVED_CONFLICT', 'FORWARD_CHECK_PRUNE', 'DUPLICATE_SUBJECT')]
-                
-                can_retry = False
-                if teacher_failed_subs:
-                    for s in sec_subs:
-                        if s.name in teacher_failed_subs:
-                            if locked_teacher_idx[s.id] + 1 < len(sec_teachers_map[s.id]):
-                                locked_teacher_idx[s.id] += 1
-                                can_retry = True
-                
-                if can_retry:
-                    t_busy = {t_id: {d: set(backup_t_busy[t_id][d]) for d in days} for t_id in backup_t_busy}
-                    r_busy = {r_id: {d: set(backup_r_busy[r_id][d]) for d in days} for r_id in backup_r_busy}
-                    current_sch = list(backup_sch)
-                    current_failed = list(backup_failed)
-                    continue
-                
-                # If no retry possible, accept the failures and break
-                current_failed.extend(local_failed)
+            # --- END OF DAY LOOPS FOR ATTEMPT ---
+            teacher_failed_subs = [r['subject'] for r in local_failed if r.get('reason_code') in ('TEACHER_EXHAUSTED', 'UNRESOLVED_CONFLICT', 'FORWARD_CHECK_PRUNE', 'DUPLICATE_SUBJECT')]
+            
+            can_retry = False
+            if teacher_failed_subs:
+                for s in sec_subs:
+                    if s.name in teacher_failed_subs:
+                        if locked_teacher_idx[s.id] + 1 < len(sec_teachers_map[s.id]):
+                            locked_teacher_idx[s.id] += 1
+                            can_retry = True
+            
+            if can_retry:
+                t_busy = {t_id: {d: set(backup_t_busy[t_id][d]) for d in days} for t_id in backup_t_busy}
+                r_busy = {r_id: {d: set(backup_r_busy[r_id][d]) for d in days} for r_id in backup_r_busy}
+                current_sch = list(backup_sch)
+                current_failed = list(backup_failed)
+                continue
+            
+            # --- START DYNAMIC REALLOCATION REPAIR ---
+            reallocated = False
+            if enable_reallocation_repair and local_failed:
+                for s in sec_subs:
+                    # Find if s is in local_failed
+                    s_fail = next((f for f in local_failed if f['subject_id'] == s.id), None)
+                    if not s_fail: continue
+                    
+                    # Exclude TLE and Special Modes (which are usually pinned)
+                    if getattr(s, 'is_specialization', False) or 'TLE' in s.name: continue
+                    
+                    # Find candidates
+                    candidates = []
+                    old_t = sec_teachers_map[s.id][0] if sec_teachers_map.get(s.id) else None
+                    if old_t:
+                        reallocation_attempts.setdefault(s.id, set()).add(old_t.id)
+                    for t in teachers:
+                        if t.id in reallocation_attempts.get(s.id, set()): continue
+                        if not getattr(t, 'is_active', False): continue
+                        if not ((t.department in [sec.department, 'Both']) or getattr(t, 'is_hybrid', False)): continue
+                        if s.name.strip() not in [x.strip() for x in str(t.subjects).split(',')]: continue
+                        if str(sec.grade_level) not in [x.strip() for x in str(t.grade_levels).split(',')]: continue
+                        
+                        # Check workload deviation limit (+2 maximum)
+                        c_assigned = len(set(p['section_id'] for p in backup_sch if p.get('teacher_id') == t.id and p.get('subject_id') == s.id and p.get('section_id')))
+                        c_target = 0
+                        tgt_record = TeacherAssignmentTarget.query.filter_by(teacher_id=t.id, subject_id=s.id).first()
+                        if tgt_record: c_target = tgt_record.target_sections
+                        
+                        if c_assigned >= c_target + 2:
+                            continue
+                        
+                        # Check fit
+                        dur = s.duration_mins
+                        valid_days = 0
+                        for d in days:
+                            used_today = len(backup_t_busy[t.id][d]) * 5
+                            if used_today + dur > t.max_hours_per_day: continue
+                            
+                            cfg = get_section_day_config(sec, d)
+                            d_s = time_to_min(cfg['start']) if isinstance(cfg['start'], str) else cfg['start']
+                            d_e = time_to_min(cfg['end']) if isinstance(cfg['end'], str) else cfg['end']
+                            
+                            # sec_busy from backup_sch
+                            sec_busy_d = set()
+                            for p in backup_sch:
+                                if p['day'] == d and p.get('section_id') == sec.id:
+                                    sec_busy_d.update(range(time_to_min(p['start']), time_to_min(p['end']), 5))
+                            
+                            found = False
+                            scan = d_s
+                            while scan + dur <= d_e:
+                                slots = set(range(scan, scan + dur, 5))
+                                if slots.isdisjoint(backup_t_busy[t.id][d]) and slots.isdisjoint(sec_busy_d):
+                                    bc = False
+                                    for b_s, b_e in cfg['breaks'] + cfg.get('blocked_slots', []):
+                                        if not (scan + dur <= b_s or scan >= b_e):
+                                            bc = True
+                                            break
+                                    if not bc:
+                                        found = True
+                                        break
+                                scan += 5
+                            if found: valid_days += 1
+                            
+                        if valid_days >= s.meetings_per_week:
+                            used_mins = sum(len(backup_t_busy[t.id][d]) * 5 for d in days)
+                            rem_cap = (t.max_hours_per_day * 5 * 60) - used_mins
+                            util = used_mins / (t.max_hours_per_day * 5 * 60) if t.max_hours_per_day > 0 else 0
+                            deviation = max(0, c_assigned + 1 - c_target)
+                            candidates.append((t, valid_days, rem_cap, util, deviation))
+                            
+                    if candidates:
+                        # Sort: lowest deviation first, then max valid_days, then max rem_cap, then min util
+                        candidates.sort(key=lambda x: (x[4], -x[1], -x[2], x[3]))
+                        best_t = candidates[0][0]
+                        
+                        sec_teachers_map[s.id] = [best_t]
+                        locked_teacher_idx[s.id] = 0
+                        reallocation_attempts.setdefault(s.id, set()).add(best_t.id)
+                        
+                        print(f"\n[REALLOCATION REPAIR] Successfully found replacement teacher for {sec.name} {s.name}")
+                        print(f"  Original Teacher: {old_t.name if old_t else 'None'}")
+                        print(f"  New Teacher: {best_t.name}")
+                        print(f"  Reason: Original teacher hit daily limit or had conflicting slots.")
+                        print(f"  Validation: Qualification (PASS), Workload (PASS), Time Compatibility (PASS)")
+                        print(f"  Deviation: Old Assignment Count={candidates[0][4] + c_target - 1}, Target={c_target}\n")
+                        
+                        reallocated = True
+                        break
+                        
+            if reallocated:
+                t_busy = {t_id: {d: set(backup_t_busy[t_id][d]) for d in days} for t_id in backup_t_busy}
+                r_busy = {r_id: {d: set(backup_r_busy[r_id][d]) for d in days} for r_id in backup_r_busy}
+                current_sch = list(backup_sch)
+                current_failed = list(backup_failed)
+                continue
+            # --- END DYNAMIC REALLOCATION REPAIR ---
+            
+            # If no retry possible, accept the failures and break
+            current_failed.extend(local_failed)
                 break
 
         # --- GLOBAL REBALANCING PASS ---
@@ -2186,10 +2485,284 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 if actual < req: final_missing.append(s.name)
             current_failed = [f for f in current_failed if f.get('subject') in final_missing]
 
+
+        if enable_reallocation_repair and current_failed:
+            print(f"\n--- PHASE 3: POST-SCHEDULING REALLOCATION REPAIR ---")
+            print(f"Starting repair for {len(current_failed)} failed sessions.\n")
+            
+            # Helper to find gap in week
+            def find_teacher_gap(m_sub, sec_id, new_t_id):
+                sec = next((s for s in target_sections if s.id == sec_id), None)
+                if not sec: return None
+                
+                c_rooms = classrooms
+                if getattr(m_sub, 'requires_lab', False) and getattr(m_sub, 'lab_room_id', None):
+                    c_rooms = [r for r in classrooms if r.id == m_sub.lab_room_id]
+                elif sec.room_id:
+                    c_rooms = [r for r in classrooms if r.id == sec.room_id]
+                    
+                dur = m_sub.duration_mins
+                for day in days:
+                    cfg = get_section_day_config(sec, day)
+                    day_placements = sorted([p for p in current_sch if p['day'] == day and p.get('section_id') == sec.id], key=lambda x: time_to_min(x['start']))
+                    blocked = []
+                    for b in cfg['breaks']: blocked.append(b)
+                    if 'blocked_slots' in cfg: blocked.extend(cfg['blocked_slots'])
+                    for p in day_placements: blocked.append((time_to_min(p['start']), time_to_min(p['end'])))
+                    blocked.sort()
+                    merged = []
+                    for b in blocked:
+                        if not merged: merged.append(list(b))
+                        else:
+                            if b[0] <= merged[-1][1]: merged[-1][1] = max(merged[-1][1], b[1])
+                            else: merged.append(list(b))
+                    d_start = time_to_min(cfg['start']) if isinstance(cfg['start'], str) else cfg['start']
+                    d_end = time_to_min(cfg['end']) if isinstance(cfg['end'], str) else cfg['end']
+                    curr_time = d_start
+                    gaps = []
+                    for b in merged:
+                        if b[0] - curr_time >= dur: gaps.append((curr_time, b[0]))
+                        curr_time = max(curr_time, b[1])
+                    if d_end - curr_time >= dur: gaps.append((curr_time, d_end))
+                    
+                    for g_start, g_end in gaps:
+                        for s_time in range(g_start, g_end - dur + 1, 5):
+                            e_time = s_time + dur
+                            slots = set(range(s_time, e_time, 5))
+                            
+                            if slots.isdisjoint(t_busy.get(new_t_id, {}).get(day, set())):
+                                for r in c_rooms:
+                                    if slots.isdisjoint(r_busy.get(r.id, {}).get(day, set())):
+                                        return s_time, e_time, day, r.id
+                return None
+
+            repaired_sessions = []
+            for fail_rec in list(current_failed):
+                sec_name = fail_rec.get('section')
+                sub_name = fail_rec.get('subject')
+                if not sec_name or not sub_name: continue
+                if sub_name == 'Multiple': continue
+                
+                sec = next((s for s in target_sections if s.name == sec_name), None)
+                m_sub = next((s for s in valid_sec_subs if s.name == sub_name), None)
+                if not sec or not m_sub: continue
+                
+                # Check eligibility and specializations
+                sub_cat = (getattr(m_sub, 'category', None) or '').upper()
+                if 'TLE' in sub_name.upper() or sub_cat == 'TLE': continue
+                if getattr(m_sub, 'is_pinned', False): continue
+                if sec.department == 'SHS': continue # SHS pinning logic
+                
+                eligible_t = teachers_by_sub_gl.get(m_sub.id, {}).get(str(sec.grade_level), [])
+                if not eligible_t: continue
+                
+                # Find old teacher target mapping if possible
+                old_t_id = phase1_allocation.get((sec.id, m_sub.id), None)
+                
+                best_new_t = None
+                best_gap = None
+                
+                candidates = []
+                for t in eligible_t:
+                    if t.id == old_t_id: continue
+                    
+                    c_target = teacher_target_limits.get((t.id, m_sub.id), 0)
+                    c_assigned = len([p for p in current_sch if p.get('teacher_id') == t.id and p.get('subject_id') == m_sub.id])
+                    deviation = max(0, c_assigned + 1 - c_target)
+                    
+                    if deviation >= 2: continue # Max deviation allowed is +1 (strictly < 2)
+                    
+                    # Verify capacity
+                    used_mins_week = sum(len(t_busy.get(t.id, {}).get(d, set())) for d in days) * 5
+                    if used_mins_week + m_sub.duration_mins > (t.max_hours_per_day * 5 * 60 if t.max_hours_per_day else 1800):
+                        continue
+                        
+                    gap = find_teacher_gap(m_sub, sec.id, t.id)
+                    if gap:
+                        s_time, e_time, day, r_id = gap
+                        
+                        # Verify daily cap
+                        used_mins_day = len(t_busy.get(t.id, {}).get(day, set())) * 5
+                        if used_mins_day + m_sub.duration_mins <= (t.max_hours_per_day * 60 if t.max_hours_per_day else 360):
+                            candidates.append((t, deviation, gap))
+                            
+                if candidates:
+                    candidates.sort(key=lambda x: x[1]) # Sort by lowest deviation
+                    best_new_t, _, best_gap = candidates[0]
+                    
+                    s_time, e_time, day, r_id = best_gap
+                    
+                    # Apply Repair
+                    current_sch.append({
+                        'section_id': sec.id, 'subject_id': m_sub.id, 'subject_name': m_sub.name, 
+                        'teacher_id': best_new_t.id, 'room_id': r_id, 
+                        'day': day, 'start': min_to_time(s_time), 'end': min_to_time(e_time), 
+                        'is_pinned': False, '_soft_penalty': 0
+                    })
+                    
+                    slots = set(range(s_time, e_time, 5))
+                    t_busy.setdefault(best_new_t.id, {}).setdefault(day, set()).update(slots)
+                    r_busy.setdefault(r_id, {}).setdefault(day, set()).update(slots)
+                    
+                    phase1_allocation[(sec.id, m_sub.id)] = best_new_t.id
+                    
+                    repaired_sessions.append(fail_rec)
+                    
+                    old_t_obj = next((t for t in teachers if t.id == old_t_id), None)
+                    print(f"[POST-SCHEDULE REPAIR] Recovered {sec.name} {m_sub.name}")
+                    print(f"  Original Teacher: {old_t_obj.name if old_t_obj else 'None'}")
+                    print(f"  New Teacher: {best_new_t.name}")
+                    print(f"  Gap Placed: {day} {min_to_time(s_time)} - {min_to_time(e_time)}\n")
+                    
+            for rec in repaired_sessions:
+                current_failed.remove(rec)
+
         if len(current_failed) < best_failed_count:
             print(f"DEBUG: current_sch len before best_solution = {len(current_sch)}")
             best_solution, best_failed_count, best_details = current_sch, len(current_failed), list(current_failed)
             if best_failed_count == 0: break
+
+    # --- PASS 1.5: SUBJECT-LEVEL TEACHER REASSIGNMENT ---
+    # Targets subjects that failed to place all required meetings.
+    # Un-schedules the entire subject, selects an alternative teacher, and attempts a full-week generation.
+    if False and best_solution: # BYPASSED FOR TESTING
+        p15_missing = {}
+        for s in target_sections:
+            for sub in subjects:
+                req = getattr(sub, 'meetings_per_week', 0)
+                if req == 0: continue
+                actual = sum(1 for p in best_solution if p['subject_id'] == sub.id and p.get('section_id') == s.id)
+                if 0 < actual < req:
+                    p15_missing[(s.id, sub.id)] = (s, sub, req, actual)
+                    
+        for (sec_id, sub_id), (s_obj, sub_obj, req, actual) in p15_missing.items():
+            backup_placements = [p for p in best_solution if p.get('section_id') == sec_id and p['subject_id'] == sub_id]
+            if not backup_placements: continue
+            
+            orig_t_id = next((p.get('teacher_id') for p in backup_placements if p.get('teacher_id') is not None), None)
+            
+            # Temporarily Unschedule
+            best_solution = [p for p in best_solution if not (p.get('section_id') == sec_id and p['subject_id'] == sub_id)]
+            
+            # Rebuild busy maps natively
+            p15_t_busy = {t.id: {d: set() for d in days} for t in teachers}
+            p15_r_busy = {r.id: {d: set() for d in days} for r in classrooms}
+            for p in best_solution:
+                s_min, e_min = time_to_min(p.get('start', p.get('start_time'))), time_to_min(p.get('end', p.get('end_time')))
+                slots = set(range(s_min, e_min, 5))
+                if p.get('teacher_id') in p15_t_busy: p15_t_busy[p['teacher_id']][p['day']].update(slots)
+                if p.get('room_id') in p15_r_busy: p15_r_busy[p['room_id']][p['day']].update(slots)
+                
+            
+            def _can_teacher_fit_assignment(teacher_id, section_id, subject_id):
+                t_obj = next((t for t in teachers if t.id == teacher_id), None)
+                if not t_obj: return False, []
+                
+                mock_locked_map = {subject_id: [t_obj]}
+                cand_placements = []
+                cand_t_busy = {t.id: {d: set(p15_t_busy[t.id][d]) for d in days} for t in teachers}
+                cand_r_busy = {r.id: {d: set(p15_r_busy[r.id][d]) for d in days} for r in classrooms}
+                
+                meetings_placed = 0
+                for _d in days:
+                    if meetings_placed >= req: break
+                    
+                    cfg = get_section_day_config(s_obj, _d)
+                    day_placements = sorted([p for p in best_solution + cand_placements if p['day'] == _d and p.get('section_id') == section_id], key=lambda x: time_to_min(x.get('start', x.get('start_time'))))
+                    
+                    blocked = []
+                    for b in cfg.get('breaks', []): blocked.append(list(b))
+                    if 'blocked_slots' in cfg: 
+                        for b in cfg['blocked_slots']: blocked.append(list(b))
+                    for p in day_placements: blocked.append([time_to_min(p.get('start', p.get('start_time'))), time_to_min(p.get('end', p.get('end_time')))])
+                    blocked.sort()
+                    merged = []
+                    for b in blocked:
+                        if not merged: merged.append(list(b))
+                        else:
+                            if b[0] <= merged[-1][1]: merged[-1][1] = max(merged[-1][1], b[1])
+                            else: merged.append(list(b))
+                            
+                    d_start = time_to_min(cfg['start']) if isinstance(cfg['start'], str) else cfg['start']
+                    d_end = time_to_min(cfg['end']) if isinstance(cfg['end'], str) else cfg['end']
+                    curr_time = d_start
+                    gaps = []
+                    for b in merged:
+                        if b[0] - curr_time >= getattr(sub_obj, 'minutes_per_meeting', 50): gaps.append((curr_time, b[0]))
+                        curr_time = max(curr_time, b[1])
+                    if d_end - curr_time >= getattr(sub_obj, 'minutes_per_meeting', 50): gaps.append((curr_time, d_end))
+                    
+                    day_res = []
+                    for g_start, g_end in gaps:
+                        pat_hist = build_pattern_history(best_solution, s_obj)
+                        day_res = solve_day_sequence(s_obj, _d, g_start, [sub_obj], cand_t_busy, cand_r_busy, cfg, mock_locked_map, time.time(), pattern_history=pat_hist)
+                        if day_res: break
+                        
+                    if day_res:
+                        cand_placements.extend(day_res)
+                        meetings_placed += len(day_res)
+                        for p in day_res:
+                            slots = set(range(time_to_min(p['start']), time_to_min(p['end']), 5))
+                            if p.get('teacher_id'): cand_t_busy[p['teacher_id']][_d].update(slots)
+                            if p.get('room_id'): cand_r_busy[p['room_id']][_d].update(slots)
+                
+                return (meetings_placed == req), cand_placements, t_obj
+
+            success = False
+            new_placements = []
+            fallback_used = None
+            
+            # --- TIER 1: ORIGINAL TEACHER CHECK ---
+            if orig_t_id:
+                orig_fits, orig_placements, orig_t_obj = _can_teacher_fit_assignment(orig_t_id, sec_id, sub_id)
+                if orig_fits:
+                    success = True
+                    new_placements = orig_placements
+                    fallback_used = orig_t_obj
+                    _logged_tq_diag.add(f"ORIGINAL_TEACHER_CONFIRMED_VALID_SLOT_{sec_id}_{sub_id}")
+                    # Keep original teacher
+                else:
+                    _logged_tq_diag.add(f"ORIGINAL_TEACHER_FAILED_AFTER_EXHAUSTIVE_SEARCH_{sec_id}_{sub_id}")
+                    
+            # --- TIER 2: CONTROLLED REASSIGNMENT ---
+            if not success:
+                _logged_tq_diag.add(f"CONTROLLED_REASSIGNMENT_TRIGGERED_{sec_id}_{sub_id}")
+                eligible = apply_adviser_rule(teachers_by_sub_gl.get(sub_id, {}).get(str(s_obj.grade_level), []), s_obj)
+                eligible = [t for t in eligible if t.id != orig_t_id]
+
+                def _p15_teacher_rank(t):
+                    target_penalty = 0
+                    target = teacher_target_limits.get((t.id, sub_id))
+                    if target is not None:
+                        current_assigned = len(set(p['section_id'] for p in best_solution if p.get('teacher_id') == t.id and p.get('subject_id') == sub_id))
+                        target_penalty = (current_assigned - target) * 60
+                    return sum(len(p15_t_busy[t.id][d]) for d in days) * 5 + (0 if gl_match(str(s_obj.grade_level), t.grade_levels) else 100000) + target_penalty
+                
+                eligible.sort(key=_p15_teacher_rank)
+                
+                for fallback_t in eligible:
+                    fits, placements, t_obj = _can_teacher_fit_assignment(fallback_t.id, sec_id, sub_id)
+                    if fits:
+                        success = True
+                        new_placements = placements
+                        fallback_used = t_obj
+                        break
+                        
+            if success:
+                best_solution = best_solution + new_placements
+                best_details = [r for r in best_details if not (isinstance(r, dict) and r.get('section') == s_obj.name and r.get('subject') == sub_obj.name)]
+                best_failed_count = len(best_details)
+                
+                old_t_name = next((t.name for t in teachers if t.id == orig_t_id), str(orig_t_id))
+                print(f"\nSOFT RECOVERY")
+                print(f"Subject: {sub_obj.name}")
+                print(f"Section: {s_obj.name}")
+                print(f"Original Teacher: {old_t_name}")
+                print(f"Replacement Teacher: {fallback_used.name}")
+                print(f"Recovered Meetings: {req}/{req}")
+            else:
+                # Rollback
+                best_solution = best_solution + backup_placements
 
     # --- SECOND-PASS RETRY: Last-Section Ordering Artifact Fix ---
     # Sections evaluated last in the hierarchy absorb residual slot fragmentation
@@ -2249,10 +2822,40 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     eligible = [t for t in eligible if t.id == _retry_locked_t_id]
                     
                 if eligible:
-                    def _retry_teacher_rank(t, _day=day):
-                        busy = len(retry_t_busy[t.id][_day]) * 5
-                        penalty = 0 if gl_match(str(sec_obj.grade_level), t.grade_levels) else 100000
-                        return busy + penalty
+                    # --- NEW CONTROLLED REASSIGNMENT ---
+                    def _retry_teacher_rank(t):
+                        eligibility_penalty = 0 if gl_match(str(sec_obj.grade_level), t.grade_levels) else 1
+                        
+                        busy_slots = sum(len(retry_t_busy[t.id][d]) for d in days)
+                        # We don't use unassigned_mandatory anymore because phase1 handled it, but we can preserve it
+                        future_mandatory = unassigned_mandatory_slots.get(t.id, 0)
+                        
+                        required_slots = (sub_obj.duration_mins * sub_obj.meetings_per_week) // 5
+                        remaining_capacity = 480 - busy_slots - future_mandatory
+                        capacity_penalty = 0 if remaining_capacity >= required_slots else 1
+                        
+                        # Controlled Target Pressure Check (based on allocation, not dynamic sch)
+                        target = teacher_target_limits.get((t.id, sub_obj.id), 0)
+                        # How many did Phase 1 allocate them?
+                        allocated_count = len([x for x in phase1_allocation.values() if x == t.id and sub_obj.id in [a[1] for a, b in phase1_allocation.items() if b == t.id]])
+                        # How many are currently actually assigned in the schedule?
+                        current_assigned = len(set(p['section_id'] for p in current_sch if p.get('teacher_id') == t.id and p.get('subject_id') == sub_obj.id))
+                        
+                        # Deficit: positive if they need more sections to hit target
+                        target_deficit = max(0, target - current_assigned)
+                        # Penalty for exceeding target
+                        over_target_penalty = 1 if current_assigned >= target else 0
+                        
+                        tie_breaker = t.id / 100000.0
+                        
+                        return (
+                            eligibility_penalty,
+                            capacity_penalty,
+                            over_target_penalty,   # prioritize those under target
+                            -target_deficit,       # prioritize those with highest deficit
+                            -remaining_capacity,   # prioritize those with more remaining capacity
+                            tie_breaker
+                        )
                     retry_sec_teachers_map[sub_obj.id] = sorted(eligible, key=_retry_teacher_rank)
                 else:
                     retry_sec_teachers_map[sub_obj.id] = []
@@ -2273,14 +2876,37 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 
             retry_diag = {}
             retry_best  = {'path': [], 'diagnostics': {}}
+            pat_hist = build_pattern_history(best_solution, sec_obj)
             retry_result = solve_day_sequence(
                 sec_obj, day, retry_start_m, retry_pool,
                 retry_t_busy, retry_r_busy, cfg, retry_sec_teachers_map,
                 time.time(), diagnostics=retry_diag, best_partial=retry_best,
-                teacher_global_demand=teacher_global_demand
+                teacher_global_demand=teacher_global_demand, pattern_history=pat_hist
             )
 
             if retry_result is not None and len(retry_result) == len(retry_pool):
+                # check for target violations
+                for placement in retry_result:
+                    t_id = placement.get('teacher_id')
+                    s_id = placement.get('subject_id')
+                    if t_id and s_id:
+                        target = teacher_target_limits.get((t_id, s_id), 0)
+                        current = len(set(p['section_id'] for p in current_sch if p.get('teacher_id') == t_id and p.get('subject_id') == s_id))
+                        if current >= target and target > 0:
+                            t_obj = next((t for t in teachers if t.id == t_id), None)
+                            t_name = getattr(t_obj, 'name', str(t_id))
+                            s_name = placement.get('subject_name', str(s_id))
+                            excluded_trace.append({
+                                'failure_type': 'Target Violation (Soft Recovery)',
+                                'classification_level': 'WARNING',
+                                'entity': f"Teacher {t_name}",
+                                'entity_type': 'Teacher',
+                                'reason': f"Forced to assign {s_name} in {sec_name} despite being at/over target ({current}/{target})",
+                                'section': sec_name,
+                                'subject': s_name,
+                                'dept': sec_obj.department
+                            })
+                            
                 # Full recovery — commit these placements
                 for placement in retry_result:
                     s_min = time_to_min(placement['start'])
@@ -2405,7 +3031,15 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     def _tp_rank(t, _d=_alt_d):
                         _b   = len(tp_t_busy[t.id][_d]) * 5
                         _pen = 0 if gl_match(str(_sec_c.grade_level), t.grade_levels) else 100000
-                        return _b + _pen
+                        
+                        target_penalty = 0
+                        target = teacher_target_limits.get((t.id, _sub_c.id))
+                        if target is not None:
+                            current_assigned = len(set(p['section_id'] for p in best_solution if p.get('teacher_id') == t.id and p.get('subject_id') == _sub_c.id))
+                            # Proportional adjustment: shift heuristic score by ~60 slots per section deviation
+                            target_penalty = (current_assigned - target) * 60
+                        
+                        return _b + _pen + target_penalty
                     _t_map_tp[_sub_c.id] = sorted(_elig, key=_tp_rank)
                 else:
                     _t_map_tp[_sub_c.id] = []
@@ -2418,11 +3052,12 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 
                 _tp_diag  = {}
                 _tp_best  = {'path': [], 'diagnostics': {}}
+                pat_hist = build_pattern_history(best_solution + third_pass_placements, _sec_c)
                 _tp_res   = solve_day_sequence(
                     _sec_c, _alt_d, tp_start_m, [_sub_c],
                     tp_t_busy, tp_r_busy, _cfg_tp, _t_map_tp,
                     time.time(), diagnostics=_tp_diag, best_partial=_tp_best,
-                    teacher_global_demand=teacher_global_demand
+                    teacher_global_demand=teacher_global_demand, pattern_history=pat_hist
                 )
 
                 if _tp_res is not None and len(_tp_res) == 1:
@@ -2956,24 +3591,50 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                             
                 _reason_str = ""
                 _reason_code_out = 'UNKNOWN_CONSTRAINT_CONFLICT'
+                _suggestions = []
                 if _valid_placements_found:
                     _reason_str = "ALGORITHMICALLY ABANDONED. Valid placements exist:\n"
                     for vp in _valid_placements_found[:5]:
                         _reason_str += f"  - {vp['day']} {vp['start']}-{vp['end']} | T: {vp['teacher']} | R: {vp['room']}\n"
                     _reason_code_out = 'ALGORITHMICALLY_ABANDONED'
+                    _suggestions.append("Valid placements exist but were abandoned to prioritize other core requirements.")
                 else:
                     _reason_str = "TRULY IMPOSSIBLE. No valid teacher-room-timeslot combination exists."
-                    # Classify
-                    if _fail_counts['no_eligible_teacher'] > 0:
-                        _reason_code_out = 'NO_ELIGIBLE_TEACHER'
-                    elif _fail_counts['t_busy'] > 0 and _fail_counts['sec_busy'] == 0:
-                        _reason_code_out = 'INSUFFICIENT_TEACHER_CAPACITY'
-                    elif _fail_counts['sec_busy'] > 0 and _fail_counts['t_busy'] == 0:
-                        _reason_code_out = 'CURRICULUM_CONFIGURATION_ISSUE'
-                    elif _fail_counts['r_busy'] > 0:
-                        _reason_code_out = 'NO_AVAILABLE_ROOM'
-                    elif _fail_counts['shift_overlap'] > 0 and _fail_counts['t_busy'] == 0 and _fail_counts['sec_busy'] == 0:
-                        _reason_code_out = 'NO_VALID_TIMESLOT'
+                    # Sort failure statistics by frequency descending
+                    sorted_failures = sorted([(k, v) for k, v in _fail_counts.items() if v > 0], key=lambda x: x[1], reverse=True)
+                    
+                    if not sorted_failures:
+                        _suggestions.append("Review the subject's duration, meetings per week, and other scheduling constraints for possible conflicts.")
+                    else:
+                        # Set primary reason code out based on dominant reason
+                        dom = sorted_failures[0][0]
+                        if dom == 'no_eligible_teacher':
+                            _reason_code_out = 'NO_ELIGIBLE_TEACHER'
+                        elif dom in ['t_busy', 't_max_hrs', 't_stay_win']:
+                            _reason_code_out = 'INSUFFICIENT_TEACHER_CAPACITY'
+                        elif dom == 'sec_busy':
+                            _reason_code_out = 'CURRICULUM_CONFIGURATION_ISSUE'
+                        elif dom == 'r_busy':
+                            _reason_code_out = 'NO_AVAILABLE_ROOM'
+                        elif dom == 'shift_overlap':
+                            _reason_code_out = 'NO_VALID_TIMESLOT'
+                        
+                        # Prioritize recommendations based on all constraints hit
+                        for fail_type, count in sorted_failures:
+                            if fail_type == 'no_eligible_teacher':
+                                _suggestions.append(f"No qualified teacher may be available for the remaining required meetings. Verify teacher-subject assignments. ({count} rejections)")
+                            elif fail_type == 't_busy':
+                                _suggestions.append(f"Teacher availability or preferred working days may be preventing placement. Review the teacher's availability settings. ({count} rejections)")
+                            elif fail_type == 't_max_hrs':
+                                _suggestions.append(f"The assigned teacher may have reached the maximum weekly teaching load. Consider increasing the load limit or assigning another qualified teacher. ({count} rejections)")
+                            elif fail_type == 't_stay_win':
+                                _suggestions.append(f"The assigned teacher's stay window restriction is preventing placement. Check teacher settings. ({count} rejections)")
+                            elif fail_type == 'sec_busy':
+                                _suggestions.append(f"The section is busy with another subject during all available valid slots. Review section constraints and durations. ({count} rejections)")
+                            elif fail_type == 'r_busy':
+                                _suggestions.append(f"Classroom or laboratory availability may be causing conflicts. Check room assignments or add another eligible room if necessary. ({count} rejections)")
+                            elif fail_type == 'shift_overlap':
+                                _suggestions.append(f"The section or teacher may have no overlapping valid timeslots due to shift/break restrictions. Verify shift configurations. ({count} rejections)")
 
                 _unresolvable.append({
                     'section': _sec.name, 'dept': _sec.department,
@@ -2984,6 +3645,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     'reason_code': _reason_code_out,
                     'reason': _reason_str,
                     'reason_raw': _reason_str,
+                    'suggestions': _suggestions,
                     'status': 'UNDER_DELIVERED',
                     'day': 'Week', 'soft_attempted': True,
                     'subject_id': _sub.id, 'subject_name': _sub.name,
@@ -3035,10 +3697,12 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                     # Try to find corresponding unresolvable reason from the 5th pass
                     reason_raw = "N/A"
                     reason_code = "UNKNOWN"
+                    suggestions_out = []
                     for unres in _unresolvable:
                         if unres.get('section_id') == sec.id and unres.get('subject_id') == sub.id:
                             reason_raw = unres.get('reason_raw', 'N/A')
                             reason_code = unres.get('reason_code', 'UNKNOWN')
+                            suggestions_out = unres.get('suggestions', [])
                             break
 
                     audit_records.append({
@@ -3051,7 +3715,8 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                         'deficit': required - actual,
                         'status': 'UNDER_DELIVERED',
                         'reason_raw': reason_raw,
-                        'reason_code': reason_code
+                        'reason_code': reason_code,
+                        'suggestions': suggestions_out
                     })
                     audit_records.append({
                         'section': sec.name,
@@ -3065,6 +3730,34 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                         'reason_raw': 'Exceeded meetings_per_week'
                     })
 
+    # --- FINAL SCHEDULE AUDIT (Phase 2 Output) ---
+    final_audit = []
+    if best_solution:
+        for sec in target_sections:
+            if sec is None: continue
+            for sub in sections_requirements.get(sec.id, []):
+                # Target
+                p1_t_id = phase1_allocation.get((sec.id, sub.id))
+                p1_t = next((t for t in teachers if t.id == p1_t_id), None) if p1_t_id else None
+                
+                # Final
+                final_t_id = next((p.get('teacher_id') for p in best_solution if p.get('section_id') == sec.id and p.get('subject_id') == sub.id), None)
+                final_t = next((t for t in teachers if t.id == final_t_id), None) if final_t_id else None
+                
+                if p1_t and final_t:
+                    status = 'COMPLETE' if p1_t_id == final_t_id else 'DEVIATED (REASSIGNMENT)'
+                    target = teacher_target_limits.get((final_t_id, sub.id), 0)
+                    
+                    final_audit.append({
+                        'Section': sec.name,
+                        'Subject': sub.name,
+                        'Grade': str(sec.grade_level),
+                        'Allocated_Teacher': p1_t.name,
+                        'Final_Teacher': final_t.name,
+                        'Target': target,
+                        'Status': status
+                    })
+                    
     # === START COMPLETENESS ENFORCEMENT LAYER ===
     if audit_records and any(r.get('status') == 'UNDER_DELIVERED' for r in audit_records):
         # 1. EARLY FEASIBILITY CHECK
@@ -3103,34 +3796,23 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 conflict_log_json = _json.dumps(diag)
                 school_year = settings.get('school_year', 'S.Y. 2024-2025')
                 
-                if phase == 'shs':
-                    target_run = ScheduleRun.query.filter_by(is_active=True).first()
-                    if target_run:
-                        target_run.duration += duration
-                        target_run.conflicts += 1
-                        try:
-                            existing_log = _json.loads(target_run.conflict_log) if target_run.conflict_log else {}
-                            existing_log['shs_diagnostics'] = diag
-                            if 'departments' in existing_log:
-                                if 'SHS' not in existing_log['departments']:
-                                    existing_log['departments'].append('SHS')
-                            else:
-                                existing_log['departments'] = ['JHS', 'SHS']
-                            target_run.conflict_log = _json.dumps(existing_log)
-                        except:
-                            target_run.conflict_log = conflict_log_json
-                else:
-                    ScheduleRun.query.update({ScheduleRun.is_active: False})
-                    target_run = ScheduleRun(
-                        duration=duration, conflicts=1, 
-                        conflict_log=conflict_log_json, is_active=True, school_year=school_year
-                    )
-                    db.session.add(target_run)
+                if phase.upper() not in ['JHS', 'SHS']:
+                    raise ValueError(f"Architectural Rule Violation: ScheduleRun can only be committed with a specific department (JHS or SHS). Received phase: '{phase}'")
+                
+                ScheduleRun.query.filter_by(is_active=True, department=phase.upper()).update({'is_active': False})
+                target_run = ScheduleRun(
+                    duration=duration, conflicts=1, 
+                    conflict_log=conflict_log_json, is_active=True, school_year=school_year,
+                    department=phase.upper()
+                )
+                db.session.add(target_run)
                 try:
                     db.session.commit()
                 except Exception as e:
                     db.session.rollback()
 
+            diag['final_allocation_audit'] = final_audit
+            diag['target_allocation_audit'] = phase1_audit_log
             return False, duration, 1, "EARLY_FEASIBILITY_FAILED", diag
 
         # 2. ITERATIVE COMPLETION LOOP
@@ -3241,12 +3923,177 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             
             duration = round(time.time() - start_time_proc, 4)
             
+            # --- START: Teacher Recommendation Engine ---
+            rec_t_busy = {t.id: {d: set() for d in days} for t in teachers}
+            rec_r_busy = {r.id: {d: set() for d in days} for r in classrooms}
+            t_load_mins = {t.id: 0 for t in teachers}
+            for placement in best_solution:
+                s_m = time_to_min(placement.get('start', '00:00'))
+                e_m = time_to_min(placement.get('end', '00:00'))
+                slots = set(range(s_m, e_m, 5))
+                t_id = placement.get('teacher_id')
+                r_id = placement.get('room_id')
+                day = placement.get('day')
+                if t_id is not None and t_id in rec_t_busy and day in days: 
+                    rec_t_busy[t_id][day].update(slots)
+                    t_load_mins[t_id] += (e_m - s_m)
+                if r_id is not None and r_id in rec_r_busy and day in days: 
+                    rec_r_busy[r_id][day].update(slots)
+            # --- END: Reconstruct Global State ---
+            
             for r in still_missing:
                 r['day'] = 'N/A'
                 if not r.get('reason_code') or r['reason_code'] == 'UNKNOWN': 
                     r['reason_code'] = 'MISSING_REQUIRED_SUBJECT'
                 if not r.get('reason_raw') or r['reason_raw'] == 'N/A': 
                     r['reason_raw'] = 'Required subject was not fully scheduled.'
+                
+                # --- Teacher Recommendation System ---
+                r['recommended_teachers'] = []
+                r['recommended_tiers'] = []
+                sec_obj = next((s for s in target_sections if s.name == r.get('section')), None)
+                sub_obj = next((s for s in subjects if s.name == r.get('subject') and (sec_obj and s.id in [x.id for x in sections_requirements.get(sec_obj.id, [])])), None)
+                if sec_obj and sub_obj:
+                    assigned_t_ids = {p['teacher_id'] for p in best_solution if p['subject_id'] == sub_obj.id and p.get('section_id') == sec_obj.id and p.get('teacher_id')}
+                    c_rooms = classrooms
+                    if getattr(sub_obj, 'requires_lab', False) and getattr(sub_obj, 'lab_room_id', None):
+                        c_rooms = [rm for rm in classrooms if rm.id == sub_obj.lab_room_id]
+                    elif sec_obj.room_id:
+                        c_rooms = [rm for rm in classrooms if rm.id == sec_obj.room_id]
+                        
+                    raw_eligible = teachers_by_sub_gl.get(sub_obj.id, {}).get(str(sec_obj.grade_level), [])
+                    raw_eligible_ids = {tx.id for tx in raw_eligible}
+                    
+                    # Bypass apply_adviser_rule to ensure all eligible active teachers are evaluated
+                    eligible = [t for t in teachers if t.department in [phase.upper(), 'Both'] or getattr(t, 'is_hybrid', False)]
+                    
+                    tier1 = []
+                    tier2 = []
+                    tier3 = []
+                    
+                    for t in eligible:
+                        if t.id in assigned_t_ids or not t.is_active: continue
+                        
+                        valid_timeslots = 0
+                        duration_req = sub_obj.duration_mins
+                        for day in days:
+                            cfg = get_section_day_config(sec_obj, day)
+                            day_placements = sorted([p for p in best_solution if p.get('day') == day and p.get('section_id') == sec_obj.id], key=lambda x: time_to_min(x.get('start', '00:00')))
+                            blocked = []
+                            for b in cfg['breaks']:
+                                blocked.append((time_to_min(b[0]) if isinstance(b[0], str) else b[0], time_to_min(b[1]) if isinstance(b[1], str) else b[1]))
+                            if 'blocked_slots' in cfg: blocked.extend(cfg['blocked_slots'])
+                            for p in day_placements: blocked.append((time_to_min(p.get('start', '00:00')), time_to_min(p.get('end', '00:00'))))
+                            blocked.sort()
+                            merged = []
+                            for b in blocked:
+                                if not merged: merged.append(list(b))
+                                else:
+                                    if b[0] <= merged[-1][1]: merged[-1][1] = max(merged[-1][1], b[1])
+                                    else: merged.append(list(b))
+                            d_start = time_to_min(cfg['start']) if isinstance(cfg['start'], str) else cfg['start']
+                            d_end = time_to_min(cfg['end']) if isinstance(cfg['end'], str) else cfg['end']
+                            curr_time = d_start
+                            gaps = []
+                            for b in merged:
+                                if b[0] - curr_time >= duration_req: gaps.append((curr_time, b[0]))
+                                curr_time = max(curr_time, b[1])
+                            if d_end - curr_time >= duration_req: gaps.append((curr_time, d_end))
+                            
+                            for g_start, g_end in gaps:
+                                for s_time in range(g_start, g_end - duration_req + 1, 5):
+                                    e_time = s_time + duration_req
+                                    slots = set(range(s_time, e_time, 5))
+                                    is_valid, _ = validate_teacher_placement(
+                                        t, day, s_time, duration_req, rec_t_busy.get(t.id, {}).get(day, set()),
+                                        check_db=False, ignore_db_state=True
+                                    )
+                                    if is_valid:
+                                        room_ok = False
+                                        for rm in c_rooms:
+                                            if slots.isdisjoint(rec_r_busy.get(rm.id, {}).get(day, set())):
+                                                room_ok = True
+                                                break
+                                        if room_ok:
+                                            valid_timeslots += 1
+                        
+                        if valid_timeslots == 0:
+                            continue  # Exclude candidates who cannot physically accommodate the section
+
+                        daily_max_mins = t.max_hours_per_day if (t.max_hours_per_day and t.max_hours_per_day > 0) else 360
+                        max_load_mins = daily_max_mins * 5
+                        curr_load_mins = t_load_mins.get(t.id, 0)
+                        rem_cap_mins = max_load_mins - curr_load_mins
+                        
+                        if rem_cap_mins <= 0:
+                            continue # Exclude candidates who are overloaded
+
+                        pref_days = (t.preferred_days or "Mon-Fri").lower()
+                        cap_score = min(100, max(0, (rem_cap_mins / max_load_mins) * 100)) if max_load_mins > 0 else 0
+                        slots_score = min(100, (valid_timeslots / 20) * 100)
+                        day_match_score = 100 if "mon-fri" in pref_days else 50
+                        shift_score = 100
+                        total_score = round((slots_score * 0.60) + (cap_score * 0.20) + (day_match_score * 0.10) + (shift_score * 0.10))
+                        
+                        is_tier1 = t.id in raw_eligible_ids
+                        is_same_grade = gl_match(str(sec_obj.grade_level), t.grade_levels)
+                        is_tier2 = not is_tier1 and is_same_grade
+                        is_tier3 = not is_tier1 and not is_tier2
+                        
+                        reasons = []
+                        if is_tier1:
+                            reasons.append("Same subject specialization")
+                            reasons.append(f"Currently teaches Grade {sec_obj.grade_level}" if "," not in str(sec_obj.grade_level) else "Currently teaches same grade")
+                            if valid_timeslots > 0: reasons.append("Has valid remaining timeslots")
+                            if (rem_cap_mins / 60.0) > 10: reasons.append("Lower weekly load")
+                        elif is_tier2:
+                            reasons.append(f"Currently teaches Grade {sec_obj.grade_level}" if "," not in str(sec_obj.grade_level) else "Currently teaches same grade")
+                            if valid_timeslots > 0: reasons.append("Has valid remaining timeslots")
+                            if (rem_cap_mins / 60.0) > 10: reasons.append("Lower weekly load")
+                            reasons.append("Subject reassignment may be required")
+                        else:
+                            reasons.append("Same department")
+                            reasons.append("Available teaching capacity")
+                            if valid_timeslots > 0: reasons.append("Valid remaining timeslots")
+                            reasons.append("Administrative reassignment required")
+                        
+                        success = "HIGH" if total_score > 70 else "MEDIUM" if total_score > 40 else "LOW"
+                        
+                        teacher_data = {
+                            'name': t.name,
+                            'subjects': t.subjects or 'None',
+                            'grade_levels': t.grade_levels or 'None',
+                            'score': total_score,
+                            'weekly_load': curr_load_mins,
+                            'max_load': max_load_mins,
+                            'remaining_capacity': rem_cap_mins,
+                            'valid_timeslots': valid_timeslots,
+                            'reasons': reasons,
+                            'success': success
+                        }
+                        
+                        if is_tier1:
+                            tier1.append(teacher_data)
+                        elif is_tier2:
+                            tier2.append(teacher_data)
+                        else:
+                            tier3.append(teacher_data)
+                        
+                    tier1.sort(key=lambda x: x['score'], reverse=True)
+                    tier2.sort(key=lambda x: x['score'], reverse=True)
+                    tier3.sort(key=lambda x: x['score'], reverse=True)
+                    
+                    tiers = []
+                    if tier1:
+                        tiers.append({"tier_label": "Best Match", "teachers": tier1})
+                    if tier2:
+                        tiers.append({"tier_label": "Same Grade Candidates", "teachers": tier2})
+                    if tier3:
+                        tiers.append({"tier_label": "Same Department Candidates", "teachers": tier3})
+                        
+                    r['recommended_tiers'] = tiers
+                    r['recommended_teachers'] = (tier1 + tier2 + tier3)[:3]
+                # --- End Teacher Recommendation System ---
                 
             diag = {
                 "status": "FAILED - MISSING REQUIRED SUBJECTS", 
@@ -3263,35 +4110,24 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
                 conflict_log_json = _json.dumps(diag)
                 school_year = settings.get('school_year', 'S.Y. 2024-2025')
                 
-                if phase == 'shs':
-                    target_run = ScheduleRun.query.filter_by(is_active=True).first()
-                    if target_run:
-                        target_run.duration += duration
-                        target_run.conflicts += len(still_missing)
-                        try:
-                            existing_log = _json.loads(target_run.conflict_log) if target_run.conflict_log else {}
-                            existing_log['shs_diagnostics'] = diag
-                            if 'departments' in existing_log:
-                                if 'SHS' not in existing_log['departments']:
-                                    existing_log['departments'].append('SHS')
-                            else:
-                                existing_log['departments'] = ['JHS', 'SHS']
-                            target_run.conflict_log = _json.dumps(existing_log)
-                        except:
-                            target_run.conflict_log = conflict_log_json
-                else:
-                    ScheduleRun.query.update({ScheduleRun.is_active: False})
-                    target_run = ScheduleRun(
-                        duration=duration, conflicts=len(still_missing), 
-                        conflict_log=conflict_log_json, is_active=True, school_year=school_year
-                    )
-                    db.session.add(target_run)
+                if phase.upper() not in ['JHS', 'SHS']:
+                    raise ValueError(f"Architectural Rule Violation: ScheduleRun can only be committed with a specific department (JHS or SHS). Received phase: '{phase}'")
+                
+                ScheduleRun.query.filter_by(is_active=True, department=phase.upper()).update({'is_active': False})
+                target_run = ScheduleRun(
+                    duration=duration, conflicts=len(still_missing), 
+                    conflict_log=conflict_log_json, is_active=True, school_year=school_year,
+                    department=phase.upper()
+                )
+                db.session.add(target_run)
                 try:
                     db.session.commit()
                 except Exception as e:
                     print(f"Error saving failed run to DB: {e}")
                     db.session.rollback()
                     
+            diag['final_allocation_audit'] = final_audit
+            diag['target_allocation_audit'] = phase1_audit_log
             return False, duration, len(still_missing), "Missing Required Subjects", diag
             
     # === END COMPLETENESS ENFORCEMENT LAYER ===
@@ -3435,52 +4271,18 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
     if commit:
         school_year = settings.get('school_year', 'S.Y. 2024-2025')
         
-        if phase in ['jhs', 'shs']:
-            target_run = ScheduleRun.query.filter_by(is_active=True).first()
-            if not target_run:
-                target_run = ScheduleRun(
-                    duration=0, conflicts=0, 
-                    conflict_log='{}', is_active=True, school_year=school_year
-                )
-                db.session.add(target_run)
-                db.session.flush()
+        if phase.upper() not in ['JHS', 'SHS']:
+            raise ValueError(f"Architectural Rule Violation: ScheduleRun can only be committed with a specific department (JHS or SHS). Received phase: '{phase}'")
             
-            # Clean up old schedules of the current phase from the active run
-            old_schedules = []
-            for s in Schedule.query.filter_by(run_id=target_run.id).all():
-                if s.section is not None and s.section.department == phase.upper():
-                    old_schedules.append(s)
-                elif s.batch_id is not None and phase.upper() == 'JHS':
-                    old_schedules.append(s)
-            
-            for s in old_schedules:
-                db.session.delete(s)
-            
-            target_run.duration += duration
-            target_run.conflicts += best_failed_count
-            
-            try:
-                existing_log = _json.loads(target_run.conflict_log) if target_run.conflict_log else {}
-                existing_log[f'{phase}_diagnostics'] = diagnostic_report
-                
-                if 'departments' in existing_log:
-                    if phase.upper() not in existing_log['departments']:
-                        existing_log['departments'].append(phase.upper())
-                else:
-                    existing_log['departments'] = [phase.upper()]
-                    
-                target_run.conflict_log = _json.dumps(existing_log)
-            except:
-                target_run.conflict_log = conflict_log_json
-        else:
-            ScheduleRun.query.update({ScheduleRun.is_active: False})
-            
-            target_run = ScheduleRun(
-                duration=duration, conflicts=best_failed_count, 
-                conflict_log=conflict_log_json, is_active=True, school_year=school_year
-            )
-            db.session.add(target_run)
-            db.session.flush()
+        ScheduleRun.query.filter_by(is_active=True, department=phase.upper()).update({'is_active': False})
+        
+        target_run = ScheduleRun(
+            duration=duration, conflicts=best_failed_count, 
+            conflict_log=conflict_log_json, is_active=True, school_year=school_year,
+            department=phase.upper()
+        )
+        db.session.add(target_run)
+        db.session.flush()
         
         for sch in (best_solution or []):
             db.session.add(Schedule(
@@ -3543,4 +4345,10 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
     # subjects). This is the single authoritative source of truth for completeness.
     _curriculum_complete = bool(best_solution) and not audit_records
     _status_label = "Success" if _curriculum_complete else "Generated with Conflicts"
+    diagnostic_report['best_solution'] = best_solution
+    
+
+
+    diagnostic_report['final_allocation_audit'] = final_audit
+    diagnostic_report['target_allocation_audit'] = phase1_audit_log
     return _curriculum_complete, duration, best_failed_count, _status_label, diagnostic_report

@@ -6,7 +6,11 @@ def test_gen():
     with app.app_context():
         print("Triggering Schedule Generation with new sample data...")
         start = time.time()
-        success, duration, conflicts, reason, diagnostic_report = generate_schedule()
+        try:
+            success, duration, conflicts, reason, diagnostic_report = generate_schedule(phase='JHS')
+        except Exception as e:
+            print("Crash", e)
+            return
         end = time.time()
         
         print(f"\nGeneration Result:")
@@ -14,6 +18,10 @@ def test_gen():
         print(f"Conflicts: {conflicts}")
         print(f"Duration: {duration}s")
         print(f"Total Time: {end - start:.2f}s")
+        
+        import json
+        with open('rca_dump.json', 'w') as f:
+            json.dump(diagnostic_report, f, indent=4)
         
         if success:
             print("\nPERFECT: All teachers and sections scheduled without conflicts!")

@@ -4,9 +4,14 @@
 {% endblock %}
 
 {% block login_content %}
+{% if not is_embedded %}
 <div style="min-height: 100vh; background: radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.05) 0px, transparent 50%), radial-gradient(at 100% 100%, rgba(99, 102, 241, 0.05) 0px, transparent 50%); padding: 2rem; display: flex; justify-content: center;">
+{% else %}
+<div style="display: flex; justify-content: center; padding: 1rem 0;">
+{% endif %}
     <div style="max-width: 1000px; width: 100%;">
         
+        {% if not is_embedded %}
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2.5rem;">
             <div>
                 <h1 style="font-size: 2.25rem; font-weight: 800; color: var(--text-main);">Class Schedules</h1>
@@ -20,9 +25,14 @@
                 </span>
             </div>
         </div>
+        {% endif %}
 
         <div class="card" style="margin-bottom: 2rem;">
             <form method="GET" action="{{ url_for('public_schedule') }}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end;">
+                {% if is_embedded %}
+                <input type="hidden" name="run_id" value="{{ run_id }}">
+                <input type="hidden" name="embedded" value="1">
+                {% endif %}
                 <div style="flex: 1; min-width: 250px;">
                     <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Search & Select Section</label>
                     <div style="position: relative;">
@@ -44,6 +54,10 @@
             </form>
             
             <form method="GET" action="{{ url_for('public_schedule') }}" style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; margin-top: 1rem;">
+                {% if is_embedded %}
+                <input type="hidden" name="run_id" value="{{ run_id }}">
+                <input type="hidden" name="embedded" value="1">
+                {% endif %}
                 <div style="flex: 1; min-width: 250px;">
                     <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem; color: var(--text-main);">Search & Select Classroom</label>
                     <div style="position: relative;">
@@ -160,12 +174,14 @@
     <div style="height: 4rem;"></div>
 </div>
 
+{% if not is_embedded %}
 <!-- Fixed Bottom Action Bar -->
 <div style="position: fixed; bottom: 2rem; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 50;">
     <a href="{{ url_for('index') }}" class="btn btn-secondary" style="pointer-events: auto; padding: 0.75rem 2rem; font-size: 0.9375rem; display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; border-radius: 9999px; background: white; border: 1px solid #cbd5e1; box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05); font-weight: 600; color: var(--text-main); transition: all 0.2s ease;" onmouseover="this.style.transform='translateY(-2px)';" onmouseout="this.style.transform='translateY(0)';">
         <i data-lucide="arrow-left" style="width: 18px;"></i> Back to Home
     </a>
 </div>
+{% endif %}
 
 <style>
     @keyframes slideUp {

@@ -9,7 +9,7 @@ with app.app_context():
     print("\n--- SUBJECTS ---")
     subjects = Subject.query.all()
     for sub in subjects:
-        print(f"ID: {sub.id} | Name: {sub.name} | Dept: {sub.department} | GL: {sub.grade_level!r} | Track: {sub.track!r}")
+        print(f"ID: {sub.id} | Name: {sub.name} | Dept: {sub.department} | GL: {sub.grade_level!r} | Tracks: {sub.tracks!r}")
 
     print("\n--- TEACHERS ---")
     teachers = Teacher.query.all()
