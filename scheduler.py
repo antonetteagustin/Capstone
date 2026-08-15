@@ -6825,26 +6825,20 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
         # ownership, stay-window, TLE/pinned, room, teacher, or section
         # constraints. On zero recovery, nothing below is touched at all.
         if still_missing:
-            # Mechanism-1 scope/order: reproduces EXACTLY the 17-pair scope and
-            # processing order the shadow investigation validated the +13
-            # baseline against (combined-pipeline trace). Mechanism-1 is a
-            # stateful, cascading search -- each processed pair's placements
-            # can consume or free slots for every pair processed after it --
-            # so both scope and order are load-bearing inputs, not cosmetic.
-            # '8_6/Math 8' and '8_7/Math 8' are excluded because they were
-            # explicitly out-of-scope (unlocked, no prior teacher) in the
-            # validated experiment.
-            _MECH1_VALIDATED_ORDER = [
-                '10_6/Science 10', '10_7/Science 10', '10_3/Science 10', '10_7/MAPEH 10', '10_4/VE 10',
-                '10_7/VE 10', '9_1/Math 9', '10_2/Math 10', '10_2/MAPEH 10', '8_6/Science 8', '8_1/Math 8',
-                '8_7/Science 8', '9_6/VE 9', '8_5/Science 8', '9_1/Science 9', '9_9/Science 9', '9_9/VE 9'
-            ]
-            _still_missing_by_key = {f"{r.get('section')}/{r.get('subject')}": r for r in still_missing}
+            # Mechanism-1 scope/order: dynamically derived from the CURRENT
+            # attempt's own still_missing, in still_missing's own
+            # deterministic order (audit_records is built from a fixed,
+            # non-random iteration over target_sections/sections_requirements,
+            # stable per attempt under PYTHONHASHSEED=0) -- not a hardcoded,
+            # run-specific pair list. A pair is included only when it already
+            # has an existing locked teacher (`locked_t_id is not None`) --
+            # the exact, computable, name-independent restatement of the
+            # originally-validated experiment's own inclusion rule: this
+            # property is precisely what excludes unlocked pairs (no prior
+            # teacher assigned), the same category of pair the original
+            # validated run excluded by name ('8_6/Math 8', '8_7/Math 8').
             _missing_pairs_data = []
-            for _key in _MECH1_VALIDATED_ORDER:
-                r = _still_missing_by_key.get(_key)
-                if r is None:
-                    continue
+            for r in still_missing:
                 _sec_obj = next((s for s in target_sections if s.name == r.get('section')), None)
                 _sub_obj = next((s for s in subjects if s.name == r.get('subject')), None)
                 if _sec_obj is None or _sub_obj is None:
@@ -6852,6 +6846,8 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                 _locked_t_id = next((p.get('teacher_id') for p in best_solution
                                       if p.get('section_id') == _sec_obj.id and p.get('subject_id') == _sub_obj.id
                                       and p.get('teacher_id') is not None), None)
+                if _locked_t_id is None:
+                    continue
                 _missing_pairs_data.append({'sec': _sec_obj, 'sub': _sub_obj,
                                              'locked_t_id': _locked_t_id, 'deficit': r['deficit']})
 
@@ -6860,8 +6856,14 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                 import collections as _collections
                 _tle_batches_expected = dict(_collections.Counter(
                     p['batch_id'] for p in best_solution if p.get('batch_id')))
-                _L4_ORDER = ['10_6/Science 10', '10_7/Science 10', '10_7/MAPEH 10', '10_4/VE 10',
-                             '8_6/Science 8', '8_1/Math 8', '8_7/Science 8', '9_9/Science 9', '9_9/VE 9']
+                # Layer-4 scope: reuses the exact same dynamically-built
+                # eligible pair list as Mechanism-1 -- no separate cross-shift
+                # or name-based filter. The orchestrator's own internal logic
+                # already reduces each pair's deficit by whatever Mechanism-1
+                # recovered before Layer-4 acts, and Layer-4's own search
+                # simply finds nothing to do on pairs its cross-shift-anchor
+                # heuristic doesn't apply to.
+                _L4_ORDER = [f"{it['sec'].name}/{it['sub'].name}" for it in _missing_pairs_data]
 
                 _combo = _combined_pipeline_experiment(
                     best_solution, _missing_pairs_data, _L4_ORDER, days, classrooms, get_section_day_config,
