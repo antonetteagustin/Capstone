@@ -755,7 +755,10 @@ def validate_dataset(phase='all'):
             if not getattr(t, 'subjects', None) or getattr(t, 'name', '').lower() == 'tba': continue
             t_subs = [x.strip().upper() for x in t.subjects.split(',')]
             if s_name in t_subs:
-                if s.department == 'All' or getattr(t, 'department', 'All') == 'All' or t.department == s.department:
+                if (s.department == 'All' or 
+                    getattr(t, 'department', 'All') == 'All' or 
+                    t.department == s.department or 
+                    (s.department == 'SHS' and getattr(t, 'is_hybrid', False))):
                     has_teacher = True
                     break
         
@@ -2639,6 +2642,16 @@ def load_analyzer():
     
     active_runs = get_visible_schedule_runs()
     
+    # Load all assignment targets efficiently
+    from models import TeacherAssignmentTarget
+    all_targets = TeacherAssignmentTarget.query.all()
+    target_map = {}
+    for tgt in all_targets:
+        if tgt.subject:
+            if tgt.teacher_id not in target_map:
+                target_map[tgt.teacher_id] = {}
+            target_map[tgt.teacher_id][tgt.subject.name] = tgt.target_sections
+            
     schedules = get_all_active_schedules([r.id for r in active_runs]) if active_runs else []
     jhs_schedules = [s for s in schedules if s.section and s.section.department == 'JHS']
     
@@ -2702,8 +2715,10 @@ def load_analyzer():
     teachers = Teacher.query.filter(Teacher.department.in_(['JHS', 'Both'])).all()
     results = []
     
+    active_run = active_runs[0] if active_runs else None
+    
     for t in teachers:
-        t_data = get_unified_teacher_load(t.id, active_run.id)
+        t_data = get_unified_teacher_load(t.id, active_run.id if active_run else None)
         if not t_data or t_data['total_mins'] == 0:
             total_mins = 0
             days_used = 0
@@ -2768,7 +2783,8 @@ def load_analyzer():
             'max_daily_hours': t.max_hours_per_day,
             'avg_daily_mins': int(avg_daily_mins),
             'remaining_daily_mins': remaining_daily_val,
-            'status': status
+            'status': status,
+            'targets': target_map.get(t.id, {})
         })
         
     # Sort by Remaining Capacity (Highest to Lowest)
@@ -2932,7 +2948,7 @@ def shs_staffing_recommendations():
 @app.route('/admin/teachers/reallocate_load', methods=['POST'])
 @login_required
 def reallocate_load():
-    if current_user.role not in ['admin', 'admin_jhs', 'admin_shs']: return jsonify({'error': 'Unauthorized'}), 403
+    if current_user.role not in ['admin', 'admin_jhs']: return jsonify({'error': 'Unauthorized'}), 403
     
     data = request.get_json()
     if not data or 'teacher_id' not in data or 'is_hybrid' not in data:
@@ -2963,15 +2979,46 @@ def assign_shs_subject():
     if not teacher:
         return jsonify({'success': False, 'error': 'Teacher not found.'})
         
+    old_shs_sub = teacher.assigned_shs_subject
     new_shs_sub = data.get('subject_name', '').strip()
+    target_sections_val = data.get('target_sections')
+    
+    from models import TeacherAssignmentTarget, Subject
+    
+    # Keep normal teacher subjects in sync for diagnostics and UI
+    curr_subs = [s.strip() for s in teacher.subjects.split(',')] if teacher.subjects else []
+    if old_shs_sub and old_shs_sub in curr_subs:
+        curr_subs.remove(old_shs_sub)
     
     if new_shs_sub:
         teacher.assigned_shs_subject = new_shs_sub
+        if new_shs_sub not in curr_subs:
+            curr_subs.append(new_shs_sub)
+            
+        # Handle target assignment
+        if target_sections_val is not None and str(target_sections_val).strip() != '':
+            subj = Subject.query.filter(Subject.name.ilike(new_shs_sub)).first()
+            if subj:
+                tgt = TeacherAssignmentTarget.query.filter_by(teacher_id=teacher.id, subject_id=subj.id).first()
+                if tgt:
+                    tgt.target_sections = int(target_sections_val)
+                else:
+                    db.session.add(TeacherAssignmentTarget(teacher_id=teacher.id, subject_id=subj.id, target_sections=int(target_sections_val)))
+        else:
+            # If target_sections is cleared/empty, delete the target for this subject
+            subj = Subject.query.filter(Subject.name.ilike(new_shs_sub)).first()
+            if subj:
+                TeacherAssignmentTarget.query.filter_by(teacher_id=teacher.id, subject_id=subj.id).delete()
     else:
         teacher.assigned_shs_subject = None
+        
+    teacher.subjects = ','.join(curr_subs) if curr_subs else ''
     db.session.commit()
     
     action = f"Assigned SHS Subject {new_shs_sub}" if new_shs_sub else "Cleared SHS Subject"
+    if target_sections_val is not None and str(target_sections_val).strip() != '':
+        action += f" with Target: {target_sections_val}"
+        
     log_activity(current_user.username, current_user.role, f"{action} for {teacher.name}", "Teachers")
     
     return jsonify({'success': True, 'message': f'Successfully updated SHS subject for {teacher.name}.'})
@@ -3008,7 +3055,7 @@ def bulk_assign_shs_subject():
 @app.route('/admin/teachers/bulk_reallocate_load', methods=['POST'])
 @login_required
 def bulk_reallocate_load():
-    if current_user.role not in ['admin', 'admin_jhs', 'admin_shs']: return jsonify({'error': 'Unauthorized'}), 403
+    if current_user.role not in ['admin', 'admin_jhs']: return jsonify({'error': 'Unauthorized'}), 403
     
     data = request.get_json()
     if not data or 'teacher_ids' not in data or 'is_hybrid' not in data:
@@ -6322,8 +6369,19 @@ def admin_reset_schedule():
         return jsonify({'error': 'Cannot reset while generation is in progress.'}), 400
         
     try:
-        # Get active run
-        ScheduleRun.query.filter_by(is_active=True).update({'is_active': False})
+        data = request.get_json() or {}
+        phase = data.get('phase', 'all').lower()
+        if phase not in ['jhs', 'shs']:
+            return jsonify({'error': 'Invalid phase specified.'}), 400
+
+        # Enforce Role Scope
+        if current_user.role == 'admin_jhs' and phase != 'jhs':
+            return jsonify({'error': 'Unauthorized. You can only reset JHS schedule.'}), 403
+        if current_user.role == 'admin_shs' and phase != 'shs':
+            return jsonify({'error': 'Unauthorized. You can only reset SHS schedule.'}), 403
+
+        # Get active run scoped to department
+        ScheduleRun.query.filter_by(is_active=True, department=phase.upper()).update({'is_active': False})
         
         # We delete all schedules but preserve ScheduleRun metadata
         # (REMOVED Schedule.query.delete() TO PRESERVE HISTORICAL SCHEDULES)
@@ -6332,13 +6390,13 @@ def admin_reset_schedule():
         audit = ActivityLog(
             actor_username=current_user.username,
             role=current_user.role,
-            action="Reset Schedules: Permanently deleted all schedule assignments but preserved run history.",
+            action=f"Reset Schedules: Permanently deleted {phase.upper()} schedule assignments but preserved run history.",
             module="Schedule"
         )
         db.session.add(audit)
         
         db.session.commit()
-        return jsonify({'success': True, 'message': 'All schedules have been reset successfully.'})
+        return jsonify({'success': True, 'message': f'{phase.upper()} schedule has been reset successfully.'})
     except Exception as e:
         db.session.rollback()
         import traceback
@@ -6420,6 +6478,9 @@ def admin_generate_schedule():
         module='Schedule'
     )
 
+    actor_username = current_user.username
+    actor_role = current_user.role
+
     def run_wrapper(app_context, phase):
         with app_context:
             try:
@@ -6438,7 +6499,8 @@ def admin_generate_schedule():
                 from scheduler import generate_schedule
                 
                 def progress_cb(p, m):
-                    scheduler_status['progress'] = p
+                    if p is not None:
+                        scheduler_status['progress'] = p
                     if ' | ' in m:
                         parts = m.split(' | ')
                         scheduler_status['message'] = parts[0]
@@ -6474,6 +6536,14 @@ def admin_generate_schedule():
                     else: db.session.add(Setting(key='last_setup_time', value=now_str))
                     db.session.commit()
 
+                if stop_check():
+                    log_activity(
+                        actor_username=actor_username,
+                        role=actor_role,
+                        action=f"Cancelled {phase_map.get(phase, phase.upper())}",
+                        module='Schedule'
+                    )
+
                 scheduler_status['last_result'] = {
                     'success': actual_success,
                     'duration': duration,
@@ -6487,8 +6557,6 @@ def admin_generate_schedule():
                 scheduler_status['last_result'] = {'success': False, 'reason': str(e)}
             finally:
                 scheduler_status['running'] = False
-                scheduler_status['progress'] = 100
-
     # Start thread with app context
     thread = threading.Thread(target=run_wrapper, args=(app.app_context(), phase))
     thread.start()
@@ -6498,7 +6566,7 @@ def admin_generate_schedule():
 @app.route('/admin/teacher/toggle_hybrid/<int:id>', methods=['POST'])
 @login_required
 def admin_teacher_toggle_hybrid(id):
-    if current_user.role not in ['admin', 'admin_jhs', 'admin_shs']: return jsonify({'error': 'Unauthorized'}), 403
+    if current_user.role not in ['admin', 'admin_jhs']: return jsonify({'error': 'Unauthorized'}), 403
     teacher = Teacher.query.get_or_404(id)
     teacher.is_hybrid = not teacher.is_hybrid
     db.session.commit()
@@ -6644,7 +6712,6 @@ def teacher_dashboard():
             schedules = get_entity_schedules(teacher.id, 'teacher')
             for sch in schedules:
                 teacher_load += sch.subject.duration_mins
-            teacher_load = round(teacher_load / 60, 1)
 
     if active_runs_actual:
         if is_published:
@@ -6855,6 +6922,67 @@ def public_schedule():
             
     return render_template('public_schedule.html', sections=sections, section=section, classrooms=classrooms, classroom=classroom, grid_data=grid_data, active_run=active_run, is_embedded=is_embedded, run_id=run_id_val)
 
+import re
+
+def sort_export_entities(entities, view_type):
+    if not entities:
+        return entities
+        
+    def natural_sort_key(s):
+        return [int(text) if text.isdigit() else text.lower() for text in re.split(r'(\d+)', str(s))]
+
+    if view_type == 'section':
+        jhs = []
+        shs = []
+        other = []
+        for e in entities:
+            if e.department == 'JHS':
+                jhs.append(e)
+            elif e.department == 'SHS':
+                shs.append(e)
+            else:
+                other.append(e)
+                
+        def sec_sort_key(e):
+            try:
+                g = int(re.search(r'\d+', str(e.grade_level)).group())
+            except:
+                g = 999
+            return (g, natural_sort_key(e.name))
+            
+        return sorted(jhs, key=sec_sort_key) + sorted(shs, key=sec_sort_key) + sorted(other, key=sec_sort_key)
+        
+    elif view_type == 'teacher':
+        jhs = []
+        shs = []
+        other = []
+        for e in entities:
+            if e.department == 'JHS':
+                jhs.append(e)
+            elif e.department == 'SHS':
+                shs.append(e)
+            else:
+                other.append(e)
+                
+        return sorted(jhs, key=lambda x: natural_sort_key(x.name)) + sorted(shs, key=lambda x: natural_sort_key(x.name)) + sorted(other, key=lambda x: natural_sort_key(x.name))
+        
+    elif view_type == 'classroom':
+        jhs = []
+        shs = []
+        other = []
+        for e in entities:
+            # Map building to conceptual department grouping
+            if getattr(e, 'building', None) == 'JHS':
+                jhs.append(e)
+            elif getattr(e, 'building', None) == 'SHS':
+                shs.append(e)
+            else:
+                other.append(e)
+                
+        return sorted(jhs, key=lambda x: natural_sort_key(x.name)) + sorted(shs, key=lambda x: natural_sort_key(x.name)) + sorted(other, key=lambda x: natural_sort_key(x.name))
+        
+    return entities
+
 @app.route('/export_pdf_bulk/<view_type>/<filter_value>', strict_slashes=False)
 @login_required
 def export_pdf_bulk(view_type, filter_value):
@@ -6865,8 +6993,8 @@ def export_pdf_bulk(view_type, filter_value):
         if filter_value not in [current_user_department(), 'Both', 'Active']:
             abort(403)
         
-    active_run = get_visible_schedule_run()
-    run_filter = active_run.id if active_run else -1
+    active_runs = get_visible_schedule_runs()
+    run_filter = [r.id for r in active_runs] if active_runs else [-1]
     schedules = get_all_active_schedules(run_filter)
     
     entities = []
@@ -6886,9 +7014,11 @@ def export_pdf_bulk(view_type, filter_value):
             active_ids = {sch.room_id for sch in schedules if sch.room_id is not None and (sch.section_id is not None or sch.batch_id is not None or sch.room_id is not None)}
             entities = Classroom.query.filter(Classroom.id.in_(active_ids)).all()
 
-    if not active_run or not entities:
+    if not active_runs or not entities:
         flash("No active schedule or matching entities found.", "error")
         return redirect(url_for('admin_setup'))
+
+    entities = sort_export_entities(entities, view_type)
 
     # Prepare all grids and attach metadata
     # NOTE: No global forcing here as per user request for condensed individual exports
@@ -6915,7 +7045,7 @@ def export_pdf_bulk(view_type, filter_value):
     school_name = school_name.value if school_name else "Andres M. Luciano High School"
     school_year = Setting.query.filter_by(key='school_year').first()
     school_year = school_year.value if school_year else "2023-2024"
-    last_setup_time = active_run.created_at.strftime('%B %d, %Y %I:%M %p')
+    last_setup_time = max(r.created_at for r in active_runs).strftime('%B %d, %Y %I:%M %p')
 
     _, base_filename = get_export_filename(True, view_type, filter_value, 'PDF')
     return render_template('export_schedule.html', 
@@ -7283,8 +7413,8 @@ def export_word_bulk(view_type, filter_value):
         if filter_value not in [current_user_department(), 'Both', 'Active']:
             abort(403)
     
-    active_run = get_visible_schedule_run()
-    run_filter = active_run.id if active_run else -1
+    active_runs = get_visible_schedule_runs()
+    run_filter = [r.id for r in active_runs] if active_runs else [-1]
     schedules = get_all_active_schedules(run_filter)
     
     entities = []
@@ -7304,7 +7434,7 @@ def export_word_bulk(view_type, filter_value):
             active_ids = {sch.room_id for sch in schedules if sch.room_id is not None and (sch.section_id is not None or sch.batch_id is not None or sch.room_id is not None)}
             entities = Classroom.query.filter(Classroom.id.in_(active_ids)).all()
             
-    if not active_run:
+    if not active_runs:
         flash("No active schedule found. Please generate or restore a schedule first.", "error")
         return redirect(url_for('admin_setup'))
 
@@ -7315,6 +7445,8 @@ def export_word_bulk(view_type, filter_value):
     if not entities:
         flash("No entities found for the selected filter.", "error")
         return redirect(url_for('admin_setup'))
+        
+    entities = sort_export_entities(entities, view_type)
         
     school_name = Setting.query.filter_by(key='school_name').first()
     school_name = school_name.value if school_name else "Andres M. Luciano High School"
@@ -7405,8 +7537,8 @@ def export_excel_bulk(view_type, filter_value):
         if filter_value not in [current_user_department(), 'Both', 'Active']:
             abort(403)
     
-    active_run = get_visible_schedule_run()
-    run_filter = active_run.id if active_run else -1
+    active_runs = get_visible_schedule_runs()
+    run_filter = [r.id for r in active_runs] if active_runs else [-1]
     schedules = get_all_active_schedules(run_filter)
     
     entities = []
@@ -7428,7 +7560,7 @@ def export_excel_bulk(view_type, filter_value):
             active_ids = {sch.room_id for sch in schedules if sch.room_id is not None and (sch.section_id is not None or sch.batch_id is not None or sch.room_id is not None)}
             entities = Classroom.query.filter(Classroom.id.in_(active_ids)).all()
             
-    if not active_run:
+    if not active_runs:
         flash("No active schedule found. Please generate or restore a schedule first.", "error")
         return redirect(url_for('admin_setup'))
 
@@ -7439,6 +7571,8 @@ def export_excel_bulk(view_type, filter_value):
     if not entities:
         flash("No entities found for the selected filter.", "error")
         return redirect(url_for('admin_setup'))
+        
+    entities = sort_export_entities(entities, view_type)
         
     output = io.BytesIO()
     with pd.ExcelWriter(output, engine='xlsxwriter') as writer:

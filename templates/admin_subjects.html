@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 
 {% block content %}
+
+{% set BULK_EDIT_ENABLED = false %}
+<style>#bulkEditModal { display: none !important; }</style>
 <div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
     <div>
         <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Manage Subjects</h1>
@@ -108,7 +111,7 @@
                         <input type="checkbox" name="requires_lab" onchange="toggleLabInputs(this.checked, '')">
                         <span class="form-checkbox-text">Requires laboratory room?</span>
                     </label>
-                    <label class="form-checkbox-card" style="flex: 1; margin-bottom: 0;">
+                    <label class="form-checkbox-card" style="flex: 1; margin-bottom: 0;" id="add_tle_container">
                         <input type="checkbox" name="is_tle_specialization" value="1">
                         <span class="form-checkbox-text">TLE Specialization</span>
                     </label>
@@ -182,9 +185,11 @@
                 <span class="badge" style="background: #e0f2fe; color: #1e40af;">JHS Curriculum</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -221,9 +226,11 @@
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem; align-items: center;">
 
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -335,7 +342,7 @@
                 <input type="checkbox" name="requires_lab" id="bulk_requires_lab" form="bulkForm" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);" onchange="toggleLabInputs(this.checked, 'bulk')">
                 <span style="font-size: 0.875rem; font-weight: 600;">Requires laboratory room</span>
             </label>
-            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%;">
+            <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%;" id="bulk_tle_container">
                 <input type="checkbox" name="is_tle_specialization" id="bulk_is_tle_specialization" form="bulkForm" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);">
                 <span style="font-size: 0.875rem; font-weight: 600;">TLE Specialization</span>
             </label>
@@ -460,7 +467,7 @@
                     <input type="checkbox" name="requires_lab" id="edit_requires_lab" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);" onchange="toggleLabInputs(this.checked, 'edit')">
                     <span style="font-size: 0.875rem; font-weight: 600;">Requires laboratory room</span>
                 </label>
-                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%;">
+                <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer; background: #f8fafc; padding: 0.75rem 1rem; border: 1px solid var(--border); border-radius: 12px; width: 100%;" id="edit_tle_container">
                     <input type="checkbox" name="is_tle_specialization" id="edit_is_tle_specialization" value="1" style="width: 18px; height: 18px; accent-color: var(--primary);">
                     <span style="font-size: 0.875rem; font-weight: 600;">TLE Specialization</span>
                 </label>
@@ -734,6 +741,7 @@ function openEditModal(data) {
     
     // Initialize track visibility
     updateGradeOptions(data.department, 'edit_grade_level', 'editTrackContainer');
+    toggleTleVisibility(data.department, '#edit_is_tle_specialization', 'edit_tle_container');
     
     const labRoomId = data.labRoomId || data.lab_room_id;
     if (labRoomId) {
@@ -995,10 +1003,12 @@ document.addEventListener('DOMContentLoaded', function() {
         deptSelect.addEventListener('change', function() {
             updateGradeOptions(this.value, 'gradeSelect', 'trackContainer');
             updateLabOptions(this.value, 'lab_room_id');
+            toggleTleVisibility(this.value, 'input[name="is_tle_specialization"]:not(#bulk_is_tle_specialization):not(#edit_is_tle_specialization)', 'add_tle_container');
         });
         // Run once on load (use setTimeout to ensure it runs after any browser autofill)
         setTimeout(() => {
             updateLabOptions(deptSelect.value, 'lab_room_id');
+            toggleTleVisibility(deptSelect.value, 'input[name="is_tle_specialization"]:not(#bulk_is_tle_specialization):not(#edit_is_tle_specialization)', 'add_tle_container');
         }, 10);
     }
     
@@ -1007,9 +1017,33 @@ document.addEventListener('DOMContentLoaded', function() {
         editDeptSelect.addEventListener('change', function() {
             updateGradeOptions(this.value, 'edit_grade_level', 'editTrackContainer');
             updateLabOptions(this.value, 'edit_lab_room_id');
+            toggleTleVisibility(this.value, '#edit_is_tle_specialization', 'edit_tle_container');
         });
     }
+    
+    const bulkDeptSelect = document.getElementById('bulkDepartment');
+    if (bulkDeptSelect) {
+        bulkDeptSelect.addEventListener('change', function() {
+            toggleTleVisibility(this.value, '#bulk_is_tle_specialization', 'bulk_tle_container');
+        });
+        setTimeout(() => {
+            toggleTleVisibility(bulkDeptSelect.value, '#bulk_is_tle_specialization', 'bulk_tle_container');
+        }, 10);
+    }
 });
+
+function toggleTleVisibility(deptValue, checkboxSelector, containerId) {
+    const container = document.getElementById(containerId);
+    const checkbox = document.querySelector(checkboxSelector);
+    if (!container) return;
+    
+    if (deptValue === 'SHS') {
+        container.style.display = 'none';
+        if (checkbox) checkbox.checked = false;
+    } else {
+        container.style.display = '';
+    }
+}
 </script>
 <style>
 .spin { animation: rotate 2s linear infinite; }

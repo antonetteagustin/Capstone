@@ -1,6 +1,9 @@
 {% extends "base.html" %}
 
 {% block content %}
+
+{% set BULK_EDIT_ENABLED = false %}
+<style>#bulkEditModal { display: none !important; }</style>
 <div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
     <div>
         <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Manage Teachers</h1>
@@ -186,7 +189,7 @@
             <i data-lucide="upload"></i> Import Data
         </button>
         <button type="button" class="btn btn-secondary" onclick="openShsAllocationModal()" style="color: #0ea5e9; border-color: #bae6fd; background: #f0f9ff; white-space: nowrap;">
-            <i data-lucide="layers"></i> SHS Panel
+            <i data-lucide="layers"></i> Shared Panel
         </button>
         {% if current_user.role == 'admin' %}
         <button type="button" class="btn btn-secondary" onclick="openDeleteAllModal('teachers', {{ teachers|length }})" style="background: #fee2e2; color: #ef4444; border: 1px solid #f87171; white-space: nowrap;">
@@ -248,9 +251,11 @@
                 <span class="badge" style="background: #e0f2fe; color: #1e40af;">JHS</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm bulk-edit-btn" style="opacity: 0.5; pointer-events: none;">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -287,9 +292,11 @@
                 <span class="badge" style="background: #fee2e2; color: #b91c1c;">SHS</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm bulk-edit-btn" style="opacity: 0.5; pointer-events: none;">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -326,9 +333,11 @@
                 <span class="badge" style="background: #dcfce7; color: #059669;">Cross-Level</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm bulk-edit-btn" style="opacity: 0.5; pointer-events: none;">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -689,7 +698,7 @@
 <div id="shsAllocationModal" class="modal">
     <div class="modal-content card" style="border:none; box-shadow: var(--shadow-lg); width: 1000px; max-width: 95vw;">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
-            <h3><i data-lucide="layers" style="width: 20px; vertical-align: middle;"></i> SHS Panel</h3>
+            <h3><i data-lucide="layers" style="width: 20px; vertical-align: middle;"></i> Shared Panel</h3>
             <button onclick="closeShsAllocationModal()" style="background:none; border:none; cursor:pointer; color: var(--text-muted);"><i data-lucide="x"></i></button>
         </div>
         <p style="margin-bottom: 1.5rem; color: var(--text-muted); font-size: 0.875rem;">Single control center for SHS allocation decisions. Filter JHS teachers, assign SHS subject expertise, and enable them for SHS scheduling.</p>
@@ -705,19 +714,14 @@
         </div>
         
         <!-- Bulk Toolbar -->
+        {% if current_user.role in ['admin', 'admin_jhs'] %}
         <div style="display: flex; gap: 0.5rem; margin-bottom: 1rem; align-items: center; background: #f8fafc; padding: 0.75rem 1rem; border-radius: 8px; border: 1px solid #e2e8f0; box-shadow: 0 1px 2px rgba(0,0,0,0.05);">
             <div style="font-weight: 600; margin-right: 1rem; font-size: 0.875rem; color: var(--text-dark);"><i data-lucide="check-square" style="width: 16px; vertical-align: middle; margin-right: 4px;"></i> Bulk Actions:</div>
             
-            <select id="bulkShsSubject" class="form-select" style="width: 220px; height: 36px;">
-                <option value="">-- Select Subject --</option>
-            </select>
-            <button class="btn btn-secondary btn-sm" onclick="bulkAssignSubject(this)">Assign Subject</button>
-            
-            <div style="width: 1px; height: 24px; background: #cbd5e1; margin: 0 0.75rem;"></div>
-            
-            <button class="btn btn-primary btn-sm" onclick="bulkToggleHybrid(true, this)"><i data-lucide="plus-circle" style="width: 14px; margin-right: 4px;"></i> Enable SHS</button>
-            <button class="btn btn-secondary btn-sm" onclick="bulkToggleHybrid(false, this)"><i data-lucide="minus-circle" style="width: 14px; margin-right: 4px;"></i> Disable SHS</button>
+            <button class="btn btn-primary btn-sm" onclick="bulkToggleHybrid(true, this)"><i data-lucide="plus-circle" style="width: 14px; margin-right: 4px;"></i> Enable Shared</button>
+            <button class="btn btn-secondary btn-sm" onclick="bulkToggleHybrid(false, this)"><i data-lucide="minus-circle" style="width: 14px; margin-right: 4px;"></i> Disable Shared</button>
         </div>
+        {% endif %}
         
         <!-- Filters -->
         <div class="filter-bar-container" style="margin-bottom: 1.5rem; padding: 0; background: transparent; border: none; box-shadow: none;">
@@ -727,6 +731,7 @@
                     <input type="text" id="shsAllocationSearch" onkeyup="filterShsAllocationTable()" placeholder="Search by name or subject taught..." class="filter-input" style="width: 100%;">
                 </div>
             </div>
+            {% if current_user.role in ['admin', 'admin_jhs'] %}
             <div class="filter-group-right" style="display: flex; gap: 0.5rem; align-items: center;">
                 <div class="filter-control-wrap">
                     <select id="shsAllocationEnabledFilter" onchange="filterShsAllocationTable()" class="filter-select" style="width: 140px;">
@@ -747,6 +752,7 @@
                     <i data-lucide="rotate-ccw" style="width: 14px; margin-right: 4px;"></i> Reset Panel
                 </button>
             </div>
+            {% endif %}
         </div>
         
         <div id="reallocation-feedback-container"></div>
@@ -761,7 +767,7 @@
                         <th style="text-align: left;">JHS Subjects Taught</th>
                         <th>Remaining Capacity</th>
                         <th style="text-align: left;">SHS Subject</th>
-                        <th style="text-align: right;">SHS Extension</th>
+                        <th style="text-align: right;">Shared Teachers</th>
                     </tr>
                 </thead>
                 <tbody id="shsAllocationBody">
@@ -1504,13 +1510,6 @@ function openShsAllocationModal() {
                 shsAllocationData = data.data;
                 shsSubjectsList = data.shs_subjects || [];
                 
-                // Populate Bulk Subject Dropdown
-                let bulkSelect = document.getElementById('bulkShsSubject');
-                bulkSelect.innerHTML = '<option value="">-- Clear Subject --</option>';
-                shsSubjectsList.forEach(s => {
-                    bulkSelect.innerHTML += `<option value="${s}">${s}</option>`;
-                });
-                
                 renderShsAllocationTable();
             } else {
                 document.getElementById('shsAllocationBody').innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--error);">${data.error}</td></tr>`;
@@ -1615,11 +1614,14 @@ function renderShsAllocationTable() {
     renderShsCapacityDashboard();
     
     let searchTerm = document.getElementById('shsAllocationSearch').value.toLowerCase();
-    let statusFilter = document.getElementById('shsAllocationStatusFilter').value;
+    let statusFilter = document.getElementById('shsAllocationStatusFilter') ? document.getElementById('shsAllocationStatusFilter').value : 'all';
     let enabledFilter = document.getElementById('shsAllocationEnabledFilter') ? document.getElementById('shsAllocationEnabledFilter').value : 'all';
     
     let filtered = shsAllocationData.filter(t => {
         if (isTeacherTBA(t)) return false;
+        {% if current_user.role == 'admin_shs' %}
+        if (!t.is_hybrid) return false;
+        {% endif %}
         
         let matchSearch = t.name.toLowerCase().includes(searchTerm) || t.subjects_taught.toLowerCase().includes(searchTerm);
         let displayStatus = getComputedShsStatus(t);
@@ -1654,16 +1656,9 @@ function renderShsAllocationTable() {
             let toggleDisabled = (isFullyLoaded || isPending || isTBA) ? 'disabled' : '';
             let toggleOpacity = (isFullyLoaded || isPending || isTBA) ? '0.5' : '1';
             
-            let btnText = t.is_hybrid ? 'Disable SHS' : 'Enable SHS';
+            let btnText = t.is_hybrid ? 'Disable Shared' : 'Enable Shared';
             let btnClass = t.is_hybrid ? 'btn-secondary' : 'btn-primary';
             if (isFullyLoaded) btnClass = 'btn-secondary';
-            
-            // Build subject dropdown
-            let subOptions = '<option value="">-- None --</option>';
-            shsSubjectsList.forEach(s => {
-                let selected = (t.assigned_shs_subject === s) ? 'selected' : '';
-                subOptions += `<option value="${s}" ${selected}>${s}</option>`;
-            });
             
             let recBadge = '';
             if (t.recommended_subjects && t.recommended_subjects.length > 0) {
@@ -1683,16 +1678,43 @@ function renderShsAllocationTable() {
             
             let cbCell = isTBA ? '' : `<input type="checkbox" class="shs-alloc-cb" value="${t.id}" onchange="toggleSingleShsAlloc(${t.id}, this.checked)" ${isChecked} ${actionDisabled}>`;
             
-            let ddCell = isTBA ? '<span style="color: #94a3b8; font-size: 0.8rem; font-style: italic;">Not applicable</span>' : `
-                    <select class="form-select" style="width: 100%; max-width: 220px;" onchange="assignSingleShsSubject(${t.id}, this.value, this)" ${actionDisabled}>
+            // Build subject dropdown
+            let subOptions = '<option value="">-- None --</option>';
+            shsSubjectsList.forEach(s => {
+                let selected = (t.assigned_shs_subject === s) ? 'selected' : '';
+                subOptions += `<option value="${s}" ${selected}>${s}</option>`;
+            });
+            
+            let ddCell = '';
+            if (isTBA) {
+                ddCell = '<span style="color: #94a3b8; font-size: 0.8rem; font-style: italic;">Not applicable</span>';
+            } else {
+                let targetInput = '';
+                if (t.assigned_shs_subject) {
+                    let tgtVal = (t.targets && t.targets[t.assigned_shs_subject] !== undefined) ? t.targets[t.assigned_shs_subject] : '';
+                    targetInput = `<div style="margin-top: 6px;">
+                        <input type="number" id="target_sections_${t.id}" value="${tgtVal}" min="0" step="1" placeholder="Target Sections" style="width: 150px; padding: 0.4rem; border: 1px solid var(--border); border-radius: 6px; font-size: 0.85rem;" onchange="assignSingleShsSubject(${t.id}, '${t.assigned_shs_subject}', document.getElementById('shs_sub_${t.id}'), this.value)" ${actionDisabled}>
+                    </div>`;
+                }
+                
+                ddCell = `
+                    <select id="shs_sub_${t.id}" class="form-select" style="width: 100%; max-width: 220px;" onchange="assignSingleShsSubject(${t.id}, this.value, this)" ${actionDisabled}>
                         ${subOptions}
                     </select>
+                    ${targetInput}
                     ${recBadge}`;
+            }
                     
-            let btnCell = isTBA ? '' : `
-                    <button onclick="toggleSingleTeacherHybrid(${t.id}, ${!t.is_hybrid}, this)" class="btn ${btnClass} btn-sm" style="opacity: ${toggleOpacity}; padding: 0.375rem 0.875rem; border-radius: 6px; width: 100%; max-width: 120px;" ${toggleDisabled}>
+            let btnCell = '';
+            if (!isTBA) {
+                {% if current_user.role == 'admin_shs' %}
+                    btnCell = `<span class="badge" style="background: #e2e8f0; color: #475569; padding: 0.375rem 0.875rem; border-radius: 6px; font-weight: 600;">Shared</span>`;
+                {% else %}
+                    btnCell = `<button onclick="toggleSingleTeacherHybrid(${t.id}, ${!t.is_hybrid}, this)" class="btn ${btnClass} btn-sm" style="opacity: ${toggleOpacity}; padding: 0.375rem 0.875rem; border-radius: 6px; width: 100%; max-width: 120px;" ${toggleDisabled}>
                         ${btnText}
                     </button>`;
+                {% endif %}
+            }
 
             html += `<tr style="border-bottom: 1px solid var(--border-color);">
                 <td style="text-align: center; vertical-align: top; padding: 1rem 0.5rem;">${cbCell}</td>
@@ -1702,7 +1724,7 @@ function renderShsAllocationTable() {
                 </td>
                 <td style="vertical-align: top; padding: 1rem 0.75rem;">${statusBadge}</td>
                 <td style="font-size: 0.875rem; color: #4b5563; vertical-align: top; padding: 1rem 0.75rem; max-width: 200px;">
-                    <div style="line-height: 1.4;">${t.subjects_taught}</div>
+                    <div style="line-height: 1.4;">${t.subjects_taught !== 'No current assignment' ? t.subjects_taught : (t.qualified_subjects !== 'No subjects' ? t.qualified_subjects : 'No current assignment')}</div>
                 </td>
                 <td style="vertical-align: top; padding: 1rem 0.75rem;">
                     <div style="font-weight: 600; font-size: 0.9rem; color: ${(typeof t.remaining_daily_mins === 'number' && t.remaining_daily_mins >= 120) ? '#059669' : '#64748b'};">
@@ -1791,7 +1813,7 @@ function toggleSingleTeacherHybrid(teacherId, isHybrid, btnElement) {
     });
 }
 
-function assignSingleShsSubject(teacherId, subjectName, selectElement) {
+function assignSingleShsSubject(teacherId, subjectName, selectElement, targetSections = undefined) {
     let teacher = shsAllocationData.find(t => t.id === teacherId);
     if (teacher && !teacher.is_hybrid && subjectName !== '') {
         showShsFeedback(false, "SHS mode is disabled. Please enable SHS before assigning SHS subjects.");
@@ -1805,10 +1827,20 @@ function assignSingleShsSubject(teacherId, subjectName, selectElement) {
     pendingActionIds.add(teacherId);
     renderShsAllocationTable();
 
+    // Determine targetSections if not provided
+    if (targetSections === undefined) {
+        let inputElem = document.getElementById(`target_sections_${teacherId}`);
+        if (inputElem && teacher.assigned_shs_subject === subjectName) {
+            targetSections = inputElem.value;
+        } else {
+            targetSections = (teacher.targets && teacher.targets[subjectName] !== undefined) ? teacher.targets[subjectName] : '';
+        }
+    }
+
     fetch('/admin/teachers/assign_shs_subject', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
-        body: JSON.stringify({ teacher_id: teacherId, subject_name: subjectName })
+        body: JSON.stringify({ teacher_id: teacherId, subject_name: subjectName, target_sections: targetSections })
     })
     .then(r => r.json())
     .then(async data => {
@@ -1916,7 +1948,7 @@ function bulkAssignSubject(btnElement) {
 }
 
 function resetShsPanel(btnElement) {
-    if (!confirm("Are you sure you want to reset the entire SHS Panel? This will clear ALL assigned SHS subjects and disable SHS hybrid status for ALL teachers. JHS subjects will not be affected.")) {
+    if (!confirm("Are you sure you want to reset the entire Shared Panel? This will clear ALL assigned SHS subjects and disable SHS hybrid status for ALL teachers. JHS subjects will not be affected.")) {
         return;
     }
     

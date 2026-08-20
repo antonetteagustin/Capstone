@@ -69,7 +69,7 @@
         <div style="display: flex; gap: 1rem; flex-wrap: wrap; background: var(--bg-main); padding: 1.25rem; border-radius: 16px;">
             {% set active_days = settings.get('active_days', 'Monday,Tuesday,Wednesday,Thursday,Friday').split(',') %}
             {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] %}
-                <label style="display: flex; align-items: center; gap: 0.75rem; cursor: pointer; background: white; padding: 0.75rem 1.25rem; border: 1px solid var(--border); border-radius: 12px; transition: var(--transition); flex: 1; min-width: 140px; justify-content: center;">
+                <label style="display: {% if day == 'Saturday' %}none{% else %}flex{% endif %}; align-items: center; gap: 0.75rem; cursor: pointer; background: white; padding: 0.75rem 1.25rem; border: 1px solid var(--border); border-radius: 12px; transition: var(--transition); flex: 1; min-width: 140px; justify-content: center;">
                     <input type="checkbox" name="active_days" value="{{ day }}" {{ 'checked' if day in active_days }} style="width: 20px; height: 20px; accent-color: var(--primary);" {% if current_user_department() != 'ALL' %}disabled{% endif %}> 
                     <span style="font-weight: 700; font-size: 0.875rem;">{{ day }}</span>
                 </label>

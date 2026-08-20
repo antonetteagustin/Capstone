@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 
 {% block content %}
+{% set BULK_EDIT_ENABLED = false %}
+<style>#bulkEditModal { display: none !important; }</style>
 <div class="dashboard-header" style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2.5rem;">
     <div>
         <h1 style="font-size: 2.25rem; margin-bottom: 0.5rem;">Manage Classrooms</h1>
@@ -99,9 +101,11 @@
                 <span class="badge" style="background: #e0f2fe; color: #1e40af;">JHS Complex</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -135,9 +139,11 @@
                 <span class="badge" style="background: #fee2e2; color: #b91c1c;">SHS Complex</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -171,9 +177,11 @@
                 <span class="badge" style="background: #dcfce7; color: #059669;">Universal</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>
@@ -209,9 +217,11 @@
                 <span class="badge" style="background: #fef3c7; color: #92400e;">No Building Set</span>
             </div>
             <div class="header-bulk-actions" style="display: flex; gap: 0.5rem;">
+                {% if BULK_EDIT_ENABLED %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none;" onclick="handleBulkEditClick(this)">
                     <i data-lucide="edit-3" style="width: 14px;"></i> Bulk Edit
                 </button>
+                {% endif %}
                 <button type="button" class="btn btn-secondary btn-sm" style="opacity: 0.5; pointer-events: none; color: var(--error);" onclick="handleBulkDeleteClick(this)">
                     <i data-lucide="trash-2" style="width: 14px;"></i> Bulk Delete
                 </button>

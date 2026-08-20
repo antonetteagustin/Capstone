@@ -1,0 +1,209 @@
+{% extends "base.html" %}
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+        <h2 style="margin: 0; color: #1e293b; display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="file-warning" style="color: #ef4444;"></i> Generation Diagnostics Report
+        </h2>
+        <a href="{{ url_for('admin_setup') }}" class="btn btn-secondary">
+            <i data-lucide="arrow-left"></i> Back to Dashboard
+        </a>
+    </div>
+
+    <!-- Summary Section -->
+    <div class="card" style="margin-bottom: 2rem; border-top: 4px solid #ef4444;">
+        <h3 style="margin-top: 0; margin-bottom: 1.5rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
+            Generation Summary
+        </h3>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+            <div>
+                <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem;">Run ID</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">#{{ run.id }}</div>
+            </div>
+            <div>
+                <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem;">Department</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ run.department or 'Unknown' }}</div>
+            </div>
+            <div>
+                <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem;">Timestamp</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ run.created_at.strftime('%b %d, %Y %I:%M %p') }}</div>
+            </div>
+            <div>
+                <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem;">Runtime</div>
+                <div style="font-size: 1.25rem; font-weight: 700; color: #0f172a;">{{ "%.2f"|format(run.duration) }}s</div>
+            </div>
+            <div>
+                <div style="font-size: 0.85rem; color: #64748b; margin-bottom: 0.25rem;">Status</div>
+                <div style="font-size: 1.1rem; font-weight: 700; color: #ef4444;">
+                    {{ diag.get('status', 'FAILED') }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Completion Statistics -->
+    <div class="card" style="margin-bottom: 2rem;">
+        <h3 style="margin-top: 0; margin-bottom: 1.5rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
+            Completion Statistics
+        </h3>
+        <div style="display: flex; gap: 2rem; align-items: center;">
+            <div style="flex: 1;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-weight: 600;">
+                    <span style="color: #475569;">Overall Completion</span>
+                    <span style="color: {{ '#10b981' if completion_pct == 100 else '#f59e0b' }};">{{ "%.1f"|format(completion_pct) }}%</span>
+                </div>
+                <div style="height: 12px; background: #e2e8f0; border-radius: 6px; overflow: hidden;">
+                    <div style="height: 100%; width: {{ completion_pct }}%; background: {{ '#10b981' if completion_pct == 100 else '#f59e0b' }};"></div>
+                </div>
+            </div>
+            <div style="display: flex; gap: 2rem;">
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem; font-weight: 800; color: #0f172a;">{{ total_required }}</div>
+                    <div style="font-size: 0.85rem; color: #64748b;">Required</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem; font-weight: 800; color: #10b981;">{{ scheduled_count }}</div>
+                    <div style="font-size: 0.85rem; color: #64748b;">Scheduled</div>
+                </div>
+                <div style="text-align: center;">
+                    <div style="font-size: 2rem; font-weight: 800; color: #ef4444;">{{ missing_count }}</div>
+                    <div style="font-size: 0.85rem; color: #64748b;">Missing</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+        <!-- Missing Subjects Table -->
+        <div class="card">
+            <h3 style="margin-top: 0; margin-bottom: 1.5rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
+                Missing / Unscheduled Subjects
+            </h3>
+            {% if missing_count > 0 %}
+            <div class="table-wrapper">
+                <table style="width: 100%; text-align: left; border-collapse: collapse;">
+                    <thead>
+                        <tr style="border-bottom: 2px solid #e2e8f0;">
+                            <th style="padding: 0.75rem 0.5rem; color: #475569;">Section</th>
+                            <th style="padding: 0.75rem 0.5rem; color: #475569;">Subject</th>
+                            <th style="padding: 0.75rem 0.5rem; color: #475569; text-align: center;">Required</th>
+                            <th style="padding: 0.75rem 0.5rem; color: #475569; text-align: center;">Scheduled</th>
+                            <th style="padding: 0.75rem 0.5rem; color: #475569; text-align: center;">Missing</th>
+                            <th style="padding: 0.75rem 0.5rem; color: #475569;">Failure Reason</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for missing in failed_completeness %}
+                        <tr style="border-bottom: 1px solid #e2e8f0;">
+                            <td style="padding: 0.75rem 0.5rem; font-weight: 500;">
+                                {{ missing.get('section', 'Unknown Section') }}
+                            </td>
+                            <td style="padding: 0.75rem 0.5rem; color: #334155;">
+                                {{ missing.get('subject', 'Unknown Subject') }}
+                            </td>
+                            <td style="padding: 0.75rem 0.5rem; color: #334155; text-align: center;">
+                                {{ missing.get('required', '?') }}
+                            </td>
+                            <td style="padding: 0.75rem 0.5rem; color: #334155; text-align: center;">
+                                {{ missing.get('actual', '?') }}
+                            </td>
+                            <td style="padding: 0.75rem 0.5rem; color: #b91c1c; text-align: center; font-weight: bold;">
+                                {{ missing.get('deficit', '?') }}
+                            </td>
+                            <td style="padding: 0.75rem 0.5rem; color: #b91c1c; font-size: 0.85rem;">
+                                {{ missing.get('reason_raw', 'Unknown Constraint') }}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div style="padding: 2rem; text-align: center; color: #64748b;">
+                No missing subjects recorded.
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Constraint Analysis & Breakdown -->
+        <div style="display: flex; flex-direction: column; gap: 2rem;">
+            <div class="card">
+                <h3 style="margin-top: 0; margin-bottom: 1rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
+                    Constraint Analysis
+                </h3>
+                {% if constraint_counts %}
+                <ul style="list-style: none; padding: 0; margin: 0;">
+                    {% for classification, count in constraint_counts.items() %}
+                    <li style="display: flex; justify-content: space-between; padding: 0.5rem 0; border-bottom: 1px dashed #e2e8f0; font-size: 0.9rem;">
+                        <span style="color: #475569; padding-right: 1rem;">{{ classification }}</span>
+                        <span style="font-weight: 700; color: #0f172a;">{{ count }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <div style="color: #64748b; font-style: italic;">Not Available</div>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h3 style="margin-top: 0; margin-bottom: 1rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
+                    Solver / Repair Summary
+                </h3>
+                <div style="font-size: 0.9rem; color: #475569; line-height: 1.6;">
+                    {% if diag.get('repair_time_ms') %}
+                    <p>The scheduler engaged the repair pass for <strong>{{ "%.1f"|format(diag.get('repair_time_ms')) }}ms</strong>.</p>
+                    <p>It tested <strong>{{ diag.get('repair_combinations_tested', 0) }}</strong> constraint combinations but found <strong>{{ diag.get('successful_repairs', 0) }}</strong> valid relocation paths.</p>
+                    {% endif %}
+                    
+                    <p>
+                        The scheduler exhausted all feasible search branches before finding a valid placement for the remaining subjects. The unresolved subjects were primarily blocked by hard constraint violations detailed in the Constraint Analysis.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="card" style="background: #eff6ff; border: 1px solid #bfdbfe; margin-bottom: 2rem;">
+        <h3 style="margin-top: 0; margin-bottom: 1rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem;">
+            <i data-lucide="lightbulb" style="color: #3b82f6;"></i> Recommendations
+        </h3>
+        <ul style="margin: 0; padding-left: 1.5rem; color: #1e3a8a; line-height: 1.6;">
+            {% set c_counts = constraint_counts.keys() | list | join(' ') | lower %}
+            {% if 'load' in c_counts %}
+            <li><strong>Teacher Load Limit Reached:</strong> Consider assigning some subjects to a different teacher or increasing the daily max hours limit for the affected teachers.</li>
+            {% endif %}
+            {% if 'stay window' in c_counts %}
+            <li><strong>Stay Window Too Restrictive:</strong> The stay window limit is preventing teachers from taking scattered classes. Consider relaxing the limit or consolidating the teacher's schedule to a single shift.</li>
+            {% endif %}
+            {% if 'room' in c_counts %}
+            <li><strong>No Feasible Room:</strong> Ensure there are enough specialized rooms (e.g. Laboratories) available for the subjects that require them.</li>
+            {% endif %}
+            {% if 'schedule conflict' in c_counts or 'busy' in c_counts %}
+            <li><strong>Teacher Availability Exhausted:</strong> The assigned teacher has scheduling conflicts during the required periods. Consider reallocating their load.</li>
+            {% endif %}
+            {% if missing_count > 0 and constraint_counts | length == 0 %}
+            <li>Check the exact teacher assignments to ensure they are valid for the target grade levels and subjects.</li>
+            {% endif %}
+        </ul>
+    </div>
+    
+    <!-- Generated Timetable Viewer -->
+    <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.2); border-left: 4px solid #ef4444; padding: 1rem; border-radius: 8px; margin-bottom: 2rem; color: #7f1d1d; display: flex; align-items: center; gap: 0.75rem;">
+        <i data-lucide="alert-triangle" style="color: #ef4444;"></i>
+        <div>
+            <strong style="display: block; font-size: 1rem;">Historical Failed Generation - Read Only</strong>
+            {% if persisted_count == 0 %}
+            <p style="margin: 0; font-size: 0.875rem; color: #991b1b; margin-top: 0.25rem;">This generation failed and zero schedule rows were persisted (the transaction rolled back to protect database integrity). The conflict details above represent the missing sessions that caused the failure.</p>
+            {% if not diag.get('best_solution') %}
+            <p style="margin: 0; font-size: 0.875rem; color: #991b1b; margin-top: 0.5rem;"><strong>Explorer Data Source:</strong> No partial <code>best_solution</code> timetable data exists in the <code>conflict_log</code>. The timetable explorer below currently gets its data exclusively from the <code>schedule</code> database table. Because 0 rows were persisted, the explorer is accurately reflecting the empty state.</p>
+            {% else %}
+            <p style="margin: 0; font-size: 0.875rem; color: #991b1b; margin-top: 0.5rem;"><strong>Explorer Data Source:</strong> A partial <code>best_solution</code> exists in the diagnostic log. The timetable explorer below is rendering this partial transient data directly from the log for read-only viewing.</p>
+            {% endif %}
+            {% else %}
+            <p style="margin: 0; font-size: 0.875rem; color: #991b1b; margin-top: 0.25rem;">This explorer displays the partial schedules from this specific incomplete generation. It cannot be edited, published, or activated.</p>
+            {% endif %}
+        </div>
+    </div>
+    
+    {% include "_timetable_explorer.html" %}
+{% endblock %}

@@ -1,0 +1,473 @@
+{% set show_export = True %}
+{% if run %}
+    {% if run.conflicts > 0 or (run.conflict_log and 'CANCELLED' in run.conflict_log) %}
+        {% set show_export = False %}
+    {% endif %}
+{% endif %}
+<style>
+    /* Shared Explorer Styles */
+    .explore-tab {
+        background: transparent;
+        color: var(--text-muted);
+        border: none;
+        padding: 0.625rem 1.25rem;
+        font-weight: 600;
+        font-size: 0.8125rem;
+        border-radius: 8px;
+        transition: var(--transition);
+    }
+    .explore-tab.active {
+        background: white;
+        color: var(--primary);
+        box-shadow: var(--shadow-sm);
+    }
+    .schedule-item {
+        background: white;
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        overflow: hidden;
+        transition: var(--transition);
+    }
+    .schedule-item[open] {
+        grid-column: 1 / -1;
+        box-shadow: var(--shadow-md);
+    }
+    .schedule-item summary {
+        padding: 1.25rem;
+        list-style: none;
+    }
+    .schedule-item summary::-webkit-details-marker {
+        display: none;
+    }
+    .pdf-page-break {
+        page-break-after: always;
+        height: 0;
+        overflow: hidden;
+    }
+    #bulk-print-container {
+        position: absolute;
+        left: -9999px;
+        top: 0;
+        width: 1000px;
+    }
+    /* Scoped fix: Classroom timetable preview — full width chain + even columns */
+    #rooms-container .schedule-item>div {
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+    }
+    #rooms-container .table-wrapper {
+        min-width: 0;
+        width: 100%;
+    }
+    #rooms-container .table-wrapper table {
+        width: 100%;
+        table-layout: fixed;
+    }
+    #rooms-container .schedule-item[open] {
+        grid-column: 1 / -1;
+        width: 100%;
+        display: block;
+    }
+</style>
+
+<div class="card"
+    style="margin-bottom: 2.5rem; background: rgba(255, 255, 255, 0.4); backdrop-filter: blur(8px); padding: 1.25rem;">
+    <div style="position: relative; max-width: 600px; margin: 0 auto;">
+        <i data-lucide="search"
+            style="position: absolute; left: 1rem; top: 50%; transform: translateY(-50%); width: 20px; color: var(--text-muted);"></i>
+        <input type="text" id="scheduleSearch" placeholder="Search by section, teacher, or room name..."
+            onkeyup="filterSchedules()"
+            style="width: 100%; padding: 1rem 1rem 1rem 3rem; border: 2px solid var(--border); border-radius: 16px; font-size: 1rem; font-family: inherit; transition: var(--transition); background: white;">
+    </div>
+</div>
+
+<!-- Timetable Explorer -->
+<div class="card">
+    <div style="display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 2rem;">
+        <h3 style="font-size: 1.5rem;"><i data-lucide="layout-grid"
+                style="width: 24px; vertical-align: middle; color: var(--primary);"></i> Timetable Explorer</h3>
+        <div style="display: flex; gap: 0.5rem; background: var(--bg-main); padding: 4px; border-radius: 10px;">
+            <button onclick="switchExploreTab('sections')" id="tab-sections"
+                class="btn explore-tab active">Sections</button>
+            <button onclick="switchExploreTab('teachers')" id="tab-teachers" class="btn explore-tab">Teachers</button>
+            <button onclick="switchExploreTab('rooms')" id="tab-rooms" class="btn explore-tab">Classrooms</button>
+        </div>
+    </div>
+
+    <!-- Section Hub -->
+    <div id="sections-container" class="explore-content">
+        <h4
+            style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
+            <i data-lucide="users" style="width: 20px;"></i> Junior High Sections (JHS)
+        </h4>
+
+        {% for grade in jhs_grades %}
+        <div style="margin-bottom: 3rem;">
+            <h5
+                style="font-size: 1rem; color: #64748b; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span
+                    style="background: #e0e7ff; color: #1e40af; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 800;">{{
+                    grade }}</span>
+                Grade {{ grade }} Sections
+            </h5>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                {% for s in sections if s.department == 'JHS' and s.grade_level == grade %}
+                <details class="schedule-item card-link" data-type="section" data-dept="JHS" data-name="{{ s.name }}"
+                    data-room="{{ s.room.name if s.room else 'None' }}"
+                    data-adviser="{{ s.adviser.name if s.adviser else 'None' }}">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ s.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        {% if show_export %}
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='section', id=s.id, run_id=run.id if run else None) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='section', id=s.id, run_id=run.id if run else None) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='section', id=s.id, run_id=run.id if run else None) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        {% endif %}
+                        {% set grid_data = section_grids[s.id] %}
+                        {% with color_type='section' %}{% include "_timetable_grid.html" %}{% endwith %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <h4
+            style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem; margin-top: 4rem;">
+            <i data-lucide="book-marked" style="width: 20px;"></i> Senior High Sections (SHS)
+        </h4>
+
+        {% for grade in shs_grades %}
+        <div style="margin-bottom: 3rem;">
+            <h5
+                style="font-size: 1rem; color: #64748b; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 0.5rem;">
+                <span
+                    style="background: #fee2e2; color: #b91c1c; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; border-radius: 8px; font-weight: 800;">{{
+                    grade }}</span>
+                Grade {{ grade }} Sections
+            </h5>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                {% for s in sections if s.department == 'SHS' and s.grade_level == grade %}
+                <details class="schedule-item card-link" data-type="section" data-dept="SHS" data-name="{{ s.name }}"
+                    data-track="{{ s.track or '' }}">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>
+                            {{ s.name }}
+                            {% if s.track %}
+                            <span style="font-weight: normal; color: var(--text-muted); font-size: 0.85em; margin-left: 0.5rem;">{{ s.track }}</span>
+                            {% endif %}
+                        </span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        {% if show_export %}
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='section', id=s.id, run_id=run.id if run else None) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='section', id=s.id, run_id=run.id if run else None) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='section', id=s.id, run_id=run.id if run else None) }}"
+                                class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        {% endif %}
+                        {% set grid_data = section_grids[s.id] %}
+                        {% with color_type='section' %}{% include "_timetable_grid.html" %}{% endwith %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Teacher Hub (Hidden by default) -->
+    <div id="teachers-container" class="explore-content" style="display: none;">
+        <!-- JHS Teachers -->
+        <h4 style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
+            <i data-lucide="user-check" style="width: 18px;"></i> Junior High Faculty (JHS)
+        </h4>
+        <div
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 3rem;">
+            {% for t in teachers if t.department == 'JHS' %}
+            <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="JHS">
+                <summary
+                    style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                    <span>{{ t.name }}</span>
+                    <i data-lucide="chevron-down" style="width: 16px;"></i>
+                </summary>
+                <div style="margin-top: 1.5rem;">
+                    {% if show_export %}
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                        <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" target="_blank"
+                            class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                        <a href="{{ url_for('export_excel', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                        <a href="{{ url_for('export_word', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                    </div>
+                    {% endif %}
+                    {% set grid_data = teacher_grids[t.id] %}
+                    {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+
+        <!-- SHS Teachers -->
+        <h4 style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem; margin-top: 4rem;">
+            <i data-lucide="award" style="width: 18px;"></i> Senior High Faculty (SHS)
+        </h4>
+        <div
+            style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; margin-bottom: 3rem;">
+            {% for t in teachers if t.department == 'SHS' %}
+            <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="SHS">
+                <summary
+                    style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                    <span>{{ t.name }}</span>
+                    <i data-lucide="chevron-down" style="width: 16px;"></i>
+                </summary>
+                <div style="margin-top: 1.5rem;">
+                    {% if show_export %}
+                    <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                        <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" target="_blank"
+                            class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                        <a href="{{ url_for('export_excel', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                        <a href="{{ url_for('export_word', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" class="btn btn-secondary"
+                            style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                    </div>
+                    {% endif %}
+                    {% set grid_data = teacher_grids[t.id] %}
+                    {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
+                </div>
+            </details>
+            {% endfor %}
+        </div>
+
+        <!-- Both JHS & SHS Teachers -->
+        <div style="display: none;">
+            <h4 style="margin-bottom: 1.5rem; color: #4338ca; display: flex; align-items: center; gap: 0.5rem;">
+                <i data-lucide="users-2" style="width: 18px;"></i> Cross-Department Faculty (Both)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem;">
+                {% for t in teachers if t.department == 'Both' %}
+                <details class="schedule-item card-link" data-type="teacher" data-name="{{ t.name }}" data-dept="Both">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ t.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                        {% if show_export %}
+                        <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                            <a href="{{ url_for('export_pdf', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" target="_blank"
+                                class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                    data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                            <a href="{{ url_for('export_excel', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                    data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                            <a href="{{ url_for('export_word', view_type='teacher', id=t.id, run_id=run.id if run else None) }}" class="btn btn-secondary"
+                                style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                    data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                        </div>
+                        {% endif %}
+                        {% set grid_data = teacher_grids[t.id] %}
+                        {% with color_type='teacher' %}{% include "_timetable_grid.html" %}{% endwith %}
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Room Hub (Hidden by default) -->
+    <div id="rooms-container" class="explore-content" style="display: none;">
+
+        <!-- JHS Rooms -->
+        <div style="margin-bottom: 3rem;">
+            <h4 style="margin-bottom: 2rem; color: #1e40af; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #e0e7ff; padding-bottom: 0.5rem;">
+                <i data-lucide="map-pin" style="width: 18px;"></i> Junior High Classrooms (JHS)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                {% for r in classrooms if r.building == 'JHS' %}
+                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
+                    data-building="JHS">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ r.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                            {% if show_export %}
+                            <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                                <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id, run_id=run.id if run else None) }}" target="_blank"
+                                    class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                        data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                                <a href="{{ url_for('export_excel', view_type='classroom', id=r.id, run_id=run.id if run else None) }}"
+                                    class="btn btn-secondary"
+                                    style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                        data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                                <a href="{{ url_for('export_word', view_type='classroom', id=r.id, run_id=run.id if run else None) }}"
+                                    class="btn btn-secondary"
+                                    style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                        data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                            </div>
+                            {% endif %}
+                        <div style="display: flex; flex-direction: column; gap: 2rem;">
+                            {% for g in room_grids[r.id] %}
+                            <div>
+                                {% if g.shift %}
+                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
+                                {% endif %}
+                                {% set grid_data = g.grid %}
+                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- SHS Rooms -->
+        <div style="margin-bottom: 3rem;">
+            <h4 style="margin-bottom: 2rem; color: #b91c1c; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #fee2e2; padding-bottom: 0.5rem;">
+                <i data-lucide="map-pin" style="width: 18px;"></i> Senior High Classrooms (SHS)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                {% for r in classrooms if r.building == 'SHS' %}
+                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
+                    data-building="SHS">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ r.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                            {% if show_export %}
+                            <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                                <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id, run_id=run.id if run else None) }}" target="_blank"
+                                    class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                        data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                                <a href="{{ url_for('export_excel', view_type='classroom', id=r.id, run_id=run.id if run else None) }}"
+                                    class="btn btn-secondary"
+                                    style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                        data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                                <a href="{{ url_for('export_word', view_type='classroom', id=r.id, run_id=run.id if run else None) }}"
+                                    class="btn btn-secondary"
+                                    style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                        data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                            </div>
+                            {% endif %}
+                        <div style="display: flex; flex-direction: column; gap: 2rem;">
+                            {% for g in room_grids[r.id] %}
+                            <div>
+                                {% if g.shift %}
+                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
+                                {% endif %}
+                                {% set grid_data = g.grid %}
+                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Shared Rooms -->
+        <div>
+            <h4 style="margin-bottom: 2rem; color: #475569; display: flex; align-items: center; gap: 0.5rem; border-bottom: 2px solid #f1f5f9; padding-bottom: 0.5rem;">
+                <i data-lucide="map-pin" style="width: 18px;"></i> Shared Facilities (Both)
+            </h4>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+                {% for r in classrooms if r.building == 'Both' %}
+                <details class="schedule-item card-link" data-type="classroom" data-name="{{ r.name }}"
+                    data-building="Both">
+                    <summary
+                        style="display: flex; justify-content: space-between; align-items: center; font-weight: 700; cursor: pointer; color: var(--text-main); font-size: 0.9375rem;">
+                        <span>{{ r.name }}</span>
+                        <i data-lucide="chevron-down" style="width: 16px;"></i>
+                    </summary>
+                    <div style="margin-top: 1.5rem;">
+                            {% if show_export %}
+                            <div style="display: flex; gap: 0.5rem; margin-bottom: 1.5rem;">
+                                <a href="{{ url_for('export_pdf', view_type='classroom', id=r.id, run_id=run.id if run else None) }}" target="_blank"
+                                    class="btn btn-secondary" style="flex: 1; font-size: 0.75rem; padding: 0.5rem;"><i
+                                        data-lucide="file-type-2" style="width: 12px;"></i> PDF</a>
+                                <a href="{{ url_for('export_excel', view_type='classroom', id=r.id, run_id=run.id if run else None) }}"
+                                    class="btn btn-secondary"
+                                    style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #166534; border-color: #dcfce7;"><i
+                                        data-lucide="file-spreadsheet" style="width: 12px;"></i> Excel</a>
+                                <a href="{{ url_for('export_word', view_type='classroom', id=r.id, run_id=run.id if run else None) }}"
+                                    class="btn btn-secondary"
+                                    style="flex: 1; font-size: 0.75rem; padding: 0.5rem; color: #2b579a; border-color: #e2e8f0;"><i
+                                        data-lucide="file-text" style="width: 12px;"></i> Word</a>
+                            </div>
+                            {% endif %}
+                        <div style="display: flex; flex-direction: column; gap: 2rem;">
+                            {% for g in room_grids[r.id] %}
+                            <div>
+                                {% if g.shift %}
+                                <h4 style="margin-bottom: 0.5rem; font-weight: 800; color: var(--primary);">{{ g.shift }}</h4>
+                                {% endif %}
+                                {% set grid_data = g.grid %}
+                                {% with color_type='classroom' %}{% include "_timetable_grid.html" %}{% endwith %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </details>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchExploreTab(type) {
+        document.querySelectorAll('.explore-tab').forEach(t => t.classList.remove('active'));
+        document.getElementById('tab-' + type).classList.add('active');
+
+        document.querySelectorAll('.explore-content').forEach(c => c.style.display = 'none');
+        document.getElementById(type + '-container').style.display = 'block';
+    }
+
+    function filterSchedules() {
+        let input = document.getElementById('scheduleSearch').value.toUpperCase();
+        let items = document.getElementsByClassName('schedule-item');
+        for (let i = 0; i < items.length; i++) {
+            let name = items[i].getAttribute('data-name').toUpperCase();
+            if (name.indexOf(input) > -1) items[i].style.display = '';
+            else items[i].style.display = 'none';
+        }
+    }
+</script>

@@ -157,7 +157,31 @@ def validate_teacher_placement(t, day, cursor, dur, t_busy_day, check_db=True, i
 import json as _json
 import random
 
+class ScheduleCancelled(Exception):
+    pass
+
 def generate_schedule(phase='all', progress_callback=None, stop_check=None, diagnostic_mode=False, shuffle_sections=False, ignore_db_state=False, **kwargs):
+    try:
+        return _generate_schedule_internal(phase, progress_callback, stop_check, diagnostic_mode, shuffle_sections, ignore_db_state, **kwargs)
+    except ScheduleCancelled:
+        if progress_callback:
+            progress_callback(None, "Generation cancelled by user.")
+            
+        commit = kwargs.get('commit', True)
+        if commit:
+            school_year = Setting.query.filter_by(key='school_year').first()
+            school_year = school_year.value if school_year else 'S.Y. 2024-2025'
+            target_run = ScheduleRun(
+                duration=0, conflicts=0,
+                conflict_log=_json.dumps({'status': 'CANCELLED'}), is_active=False, school_year=school_year,
+                department=phase.upper()
+            )
+            db.session.add(target_run)
+            db.session.commit()
+            
+        return False, 0, 0, "CANCELLED", {'status': 'CANCELLED'}
+
+def _generate_schedule_internal(phase='all', progress_callback=None, stop_check=None, diagnostic_mode=False, shuffle_sections=False, ignore_db_state=False, **kwargs):
     commit = kwargs.get('commit', True)
     
     # Only apply bounded restart to JHS to limit regression risk
@@ -205,8 +229,23 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         if stop_check and stop_check():
             break
             
+        def create_mapped_progress(current_attempt):
+            def mapped_progress(p, msg):
+                if not progress_callback:
+                    return
+                if p is None:
+                    progress_callback(p, msg)
+                    return
+                slice_size = 95.0 / max_attempts
+                base = current_attempt * slice_size
+                overall_p = base + (p / 100.0) * slice_size
+                progress_callback(overall_p, f"[Attempt {current_attempt + 1}/{max_attempts}] {msg}")
+            return mapped_progress
+            
+        mapped_cb = create_mapped_progress(attempt)
+            
         if progress_callback:
-            progress_callback(5, f"Starting JHS generation attempt {attempt + 1}/{max_attempts}...")
+            mapped_cb(5, f"Starting JHS generation attempt {attempt + 1}/{max_attempts}...")
             
         kwargs_attempt = dict(kwargs)
         kwargs_attempt['commit'] = False # Prevent single-attempt from committing anything
@@ -214,7 +253,7 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         
         # We always want a fresh shuffle for retries
         success, duration, miss_count, reason, diag = _generate_schedule_single_attempt(
-            phase=phase, progress_callback=progress_callback, stop_check=stop_check, 
+            phase=phase, progress_callback=mapped_cb, stop_check=stop_check, 
             diagnostic_mode=diagnostic_mode, shuffle_sections=True, 
             ignore_db_state=ignore_db_state, **kwargs_attempt
         )
@@ -277,6 +316,8 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
             ))
 
         db.session.commit()
+        if progress_callback:
+            progress_callback(100, "Generation Complete!")
         
     elif miss_count > 0 and commit:
         if progress_callback:
@@ -297,6 +338,8 @@ def generate_schedule(phase='all', progress_callback=None, stop_check=None, diag
         db.session.add(target_run)
         try:
             db.session.commit()
+            if progress_callback:
+                progress_callback(99, "Generation Completed with Conflicts")
         except Exception as e:
             print(f"Error saving failed run to DB: {e}")
             db.session.rollback()
@@ -2372,7 +2415,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
             
     def is_stopped():
         if stop_check and stop_check():
-            return True
+            raise ScheduleCancelled("Generation cancelled by user.")
         return False
 
     if phase in ['jhs', 'all']:
@@ -3586,6 +3629,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
     print(f"TLE PHASE COMPLETE: {len(batch_time_locks)}/{len(tle_batches)} batches placed "
           f"({len(_tle_phase_final_snapshot)} total TLE sessions committed); "
           f"unplaceable={tle_unplaced_batches}")
+    update_progress(15, "TLE Phase Complete")
 
     for p in global_batch_placements:
         b_id = p['batch_id']
@@ -4213,15 +4257,16 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
     max_attempts = 1
     for attempt in range(max_attempts):
         if is_stopped():
-            update_progress(100, "Generation cancelled by user.")
             break
         
-        prog = 10
+        prog = 20
         elapsed = int(time.time() - start_time_proc)
         msg = f"Stabilization Pass: Placing subjects (Phase: {phase.upper()})"
         if progress_callback:
             progress_callback(prog, f"{msg} | time:{elapsed}")
-            
+        
+        total_sections = len(target_sections)
+        
         current_sch, current_failed = list(global_batch_placements), []
         t_busy = {t.id: {d: set() for d in days} for t in teachers}
         r_busy = {r.id: {d: set() for d in days} for r in classrooms}
@@ -4300,7 +4345,16 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                     unassigned_mandatory_slots[elig_calc[0].id] += slots
         # --------------------------------------------------------------
             
-        for sec in shuffled_sections:
+        for i, sec in enumerate(shuffled_sections):
+            if is_stopped(): break
+            
+            # Interpolate progress from 20% to 60% during main loop
+            if total_sections > 0:
+                current_prog = 20 + int((i / total_sections) * 40)
+                elapsed = int(time.time() - start_time_proc)
+                if progress_callback:
+                    progress_callback(current_prog, f"Placing sections ({i+1}/{total_sections}) | time:{elapsed}")
+                    
             # --- NEW: Deduct actively assigned mandatory slots ---
             for s_calc in sections_requirements.get(sec.id, []):
                 elig_calc = apply_adviser_rule(teachers_by_sub_gl.get(s_calc.id, {}).get(str(sec.grade_level), []), sec)
@@ -5044,8 +5098,11 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                 break
 
         # --- GLOBAL REBALANCING PASS ---
+        update_progress(60, "Global Rebalancing Pass")
+        is_stopped()
         missing_subs = []
         for s in valid_sec_subs:
+            is_stopped()
             req = getattr(s, 'meetings_per_week', 0)
             if req == 0: continue
             actual = sum(1 for p in current_sch if p['subject_id'] == s.id and p.get('section_id') == sec.id)
@@ -5228,6 +5285,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
             if best_failed_count == 0: break
 
     # --- SECOND-PASS RETRY: Last-Section Ordering Artifact Fix ---
+    update_progress(70, "Second-Pass Retry (Artifact Fix)")
     # Sections evaluated last in the hierarchy absorb residual slot fragmentation
     # from earlier sections, causing TEACHER_EXHAUSTED even when teachers still have
     # free capacity. This pass re-evaluates those sections with a fresh global state.
@@ -5258,12 +5316,14 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
         from collections import defaultdict as _dd
         retry_groups = _dd(list)  # (sec_name, day) -> [subject_name, ...]
         for r in teacher_exhausted_fails:
+            is_stopped()
             retry_groups[(r['section'], r['day'])].append(r['subject'])
 
         newly_placed   = []
         still_failed   = []
 
         for (sec_name, day), sub_names in retry_groups.items():
+            is_stopped()
             sec_obj = next((s for s in target_sections if s.name == sec_name), None)
             if not sec_obj:
                 still_failed.extend([r for r in teacher_exhausted_fails
@@ -5364,6 +5424,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
         _retry_recovered = 0
 
     # --- THIRD-PASS RECOVERY: Alternate-Day Placement ---
+    update_progress(80, "Third-Pass Recovery (Alternate-Day)")
     # Sessions that could not be placed on their originally assigned day (due to
     # ZERO_SLACK trimming or FC conflict) are tried on every other active day.
     # Days are evaluated in ascending order of current teacher load so load is
@@ -5385,6 +5446,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
     third_pass_candidates = []
     # Collect still-unresolved FC / unresolved entries from best_details
     for _r in best_details:
+        is_stopped()
         if isinstance(_r, dict) and _r.get('reason_code') in THIRD_PASS_CODES:
             _sec_obj = next((s for s in target_sections if s.name == _r['section']), None)
             _sub_obj = next((s for s in subjects if s.name == _r['subject']), None)
@@ -5422,6 +5484,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
         recovered_failure_keys = set()  # (sec_name, sub_name, failed_day)
 
         for _cand in third_pass_candidates:
+            is_stopped()
             _sec_c   = _cand['sec_obj']
             _sub_c   = _cand['sub_obj']
             _fail_d  = _cand['failed_day']
@@ -5518,8 +5581,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
             best_failed_count = len(best_details)
 
     # --- FOURTH-PASS: SMART AUTO-REBALANCING ---
+    update_progress(85, "Fourth-Pass Rebalancing")
     rebalance_attempts = {s.id: 0 for s in target_sections} if target_sections else {}
     if best_solution and best_details:
+        is_stopped()
         still_failed_after_rebalance = []
         
         # Build global maps
@@ -5535,6 +5600,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                 tp_r_busy[_pl['room_id']][_pl['day']].update(_pl_slots)
 
         for _r in best_details:
+            is_stopped()
             if not isinstance(_r, dict):
                 still_failed_after_rebalance.append(_r)
                 continue
@@ -5681,6 +5747,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
         best_failed_count = len(best_details)
 
     # --- FIFTH PASS: COMPLETION-FIRST MANDATORY RECOVERY ---
+    update_progress(90, "Fifth-Pass Completion Recovery")
     # For every (section, subject) pair still under its required session count after passes
     # 1-4, attempt an exhaustive scan across all days × teachers × time windows using the
     # same constraint rules enforced by the main solver:
@@ -5729,6 +5796,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
         # Build recovery queue: all deficit (section, subject) pairs
         recovery_queue = []
         for _sec in target_sections:
+            is_stopped()
             if _sec is None:
                 continue
             for _sub in sections_requirements.get(_sec.id, []):
@@ -5750,7 +5818,8 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
 
         fifth_pass_placements = []
 
-        for _item in recovery_queue:
+        for qi, _item in enumerate(recovery_queue):
+            is_stopped()
             _sec = _item['sec']
             _sub = _item['sub']
 
@@ -6612,11 +6681,13 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
             })
 
     # === START COMPLETENESS ENFORCEMENT LAYER ===
+    update_progress(95, "Completeness Enforcement Audit")
     if audit_records and any(r.get('status') == 'UNDER_DELIVERED' for r in audit_records):
         # 1. EARLY FEASIBILITY CHECK
         total_req_mins = sum(getattr(s, 'duration_mins', 45) * getattr(s, 'meetings_per_week', 0) for sec in target_sections for s in sections_requirements.get(sec.id, []))
         total_avail_mins = 0
         for sec in target_sections:
+            is_stopped()
             for day in days:
                 cfg = get_section_day_config(sec, day)
                 s_min = time_to_min(cfg['start']) if isinstance(cfg['start'], str) else cfg['start']
@@ -7258,7 +7329,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
     conflict_log_json = _json.dumps(diagnostic_report)
     
     # Save Run
-    update_progress(90, "Finalizing and saving to database...")
+    update_progress(98, "Finalizing and saving to database...")
     if commit:
         school_year = settings.get('school_year', 'S.Y. 2024-2025')
         
@@ -7289,7 +7360,11 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
         
         db.session.commit()
     
-    update_progress(100, "Generation Complete!")
+    _curriculum_complete = bool(best_solution) and not audit_records
+    if _curriculum_complete:
+        update_progress(100, "Generation Complete!")
+    else:
+        update_progress(99, "Generation Completed with Conflicts")
     
     # FINAL PRE-COMMIT VALIDATION (Invariant Enforcer)
     final_teacher_counts = {}
@@ -7334,6 +7409,5 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
     # Gate success on zero curriculum deficits: every required session must be placed.
     # A schedule is only "successful" when audit_records is empty (no under-delivered
     # subjects). This is the single authoritative source of truth for completeness.
-    _curriculum_complete = bool(best_solution) and not audit_records
     _status_label = "Success" if _curriculum_complete else "Generated with Conflicts"
     return _curriculum_complete, duration, best_failed_count, _status_label, diagnostic_report

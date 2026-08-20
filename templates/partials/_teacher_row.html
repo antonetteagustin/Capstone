@@ -14,7 +14,21 @@
         <div style="display: flex; align-items: center; gap: 0.5rem;">
             <div style="font-weight: 600; color: var(--text-main);">{{ t.name }}</div>
         </div>
-        <div style="font-size: 0.75rem; color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{ t.subjects or 'No subjects' }}</div>
+        <div style="font-size: 0.75rem; color: var(--text-muted); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+            {% if t.subjects %}
+                {% for sub in t.subjects.split(',') %}
+                    {% set s = sub.strip() %}
+                    {% if t.is_hybrid and s == t.assigned_shs_subject %}
+                        <span style="color: #10b981; font-weight: 700; background: #ecfdf5; padding: 1px 4px; border-radius: 4px; border: 1px solid #a7f3d0;" title="Shared SHS Assignment">{{ s }}</span>
+                    {% else %}
+                        {{ s }}
+                    {% endif %}
+                    {% if not loop.last %}, {% endif %}
+                {% endfor %}
+            {% else %}
+                No subjects
+            {% endif %}
+        </div>
     </td>
     <td>
         {% set missing = get_missing_fields(t) %}
