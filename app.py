@@ -1353,6 +1353,32 @@ def auto_logout():
         flash('Session Expired. Please log in again.', 'warning')
     return redirect(url_for('login'))
 
+
+# --- TEMPORARY DIAGNOSTIC ROUTE ---
+@app.route('/temp-diag-check-super')
+@login_required
+def temp_diag_check_super():
+    from flask import jsonify
+    if current_user.role not in ['admin', 'admin_jhs', 'admin_shs']:
+        return jsonify({"error": "Unauthorized access."}), 403
+        
+    user = User.query.filter_by(username='super').first()
+    
+    if not user:
+        return jsonify({
+            "exists": False,
+            "message": "The 'super' username does not exist in the live database."
+        })
+        
+    return jsonify({
+        "exists": True,
+        "username": user.username,
+        "role": user.role,
+        "is_super_admin": user.is_super_admin,
+        "is_active": user.is_active
+    })
+# ----------------------------------
+
 @app.route('/admin')
 @login_required
 def admin_dashboard():
