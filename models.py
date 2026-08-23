@@ -141,6 +141,7 @@ class ScheduleRun(db.Model):
     conflicts = db.Column(db.Integer, default=0)
     conflict_log = db.Column(db.Text, nullable=True)
     is_active = db.Column(db.Boolean, default=False)
+    master_data_snapshot = db.Column(db.Text, nullable=True)
     school_year = db.Column(db.String(50), nullable=True)
     department = db.Column(db.String(50), nullable=True)
     parent_run_id = db.Column(db.Integer, db.ForeignKey('schedule_run.id'), nullable=True)

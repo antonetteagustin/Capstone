@@ -72,7 +72,7 @@
         </div>
     </div>
 
-    <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; margin-bottom: 2rem;">
+    <div style="display: grid; grid-template-columns: 1fr; gap: 2rem; margin-bottom: 2rem;">
         <!-- Missing Subjects Table -->
         <div class="card">
             <h3 style="margin-top: 0; margin-bottom: 1.5rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
@@ -126,7 +126,7 @@
 
         <!-- Constraint Analysis & Breakdown -->
         <div style="display: flex; flex-direction: column; gap: 2rem;">
-            <div class="card">
+            <div class="card" style="display: none;">
                 <h3 style="margin-top: 0; margin-bottom: 1rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
                     Constraint Analysis
                 </h3>
@@ -144,7 +144,8 @@
                 {% endif %}
             </div>
 
-            <div class="card">
+
+            <div class="card" style="display: none;">
                 <h3 style="margin-top: 0; margin-bottom: 1rem; color: #334155; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.5rem;">
                     Solver / Repair Summary
                 </h3>

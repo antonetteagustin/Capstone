@@ -126,6 +126,15 @@ def validate_teacher_placement(t, day, cursor, dur, t_busy_day, check_db=True, i
     Returns (is_valid, soft_penalty) -- soft_penalty is always 0 and kept only for
     call-site compatibility.
     """
+    # 1. HARD CONSTRAINT: Teacher Availability Plan (MWF / TTh)
+    pref = (getattr(t, 'preferred_days', None) or 'Mon-Fri').strip().lower()
+    if pref == 'mwf' and day in ['Tuesday', 'Thursday']:
+        if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Unavailable (MWF restriction)"
+        return False, 0
+    if pref == 'tth' and day in ['Monday', 'Wednesday', 'Friday']:
+        if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Unavailable (TTh restriction)"
+        return False, 0
+
     slots = set(range(cursor, cursor + dur, 5))
     if not slots.isdisjoint(t_busy_day):
         if diagnostics is not None: diagnostics['classification'] = "TEACHER FAILURE: Schedule Conflict"
@@ -732,10 +741,10 @@ def _attempt_cascading_block_relocation(target_sec, target_sub, freq, dur_mins, 
                 scan += 5; continue 
                 
             sim_new = t_busy_sim.union(slots)
-            if len(sim_new) * 5 > t_max_hours_mins:
-                scan += 5; continue
-            if sim_new and (max(sim_new) - min(sim_new) + 5 > t_stay_window_mins):
-                scan += 5; continue
+            if target_t:
+                is_valid, _ = validate_teacher_placement(target_t, day, scan, dur_mins, t_busy_sim, check_db=False, ignore_db_state=True)
+                if not is_valid:
+                    scan += 5; continue
 
             requires_lab = bool(getattr(target_sub, 'lab_room_id', None))
             room_id_to_use = target_sub.lab_room_id if requires_lab else None
@@ -880,15 +889,8 @@ def _teacher_swap_receiver_is_safe(cand, target_sec, target_sub, old_placements,
         day = p['day']
         s_m, e_m = time_to_min(p['start']), time_to_min(p['end'])
         existing = tp_t_busy_matrix.get(cand.id, {}).get(day, set())
-        projected_total_mins = (len(existing) * 5) + (e_m - s_m)
-        if getattr(cand, 'max_hours_per_day', 0) and projected_total_mins > cand.max_hours_per_day:
-            return False
-        if existing:
-            f_s, l_e = min(existing), max(existing) + 5
-            span = max(l_e, e_m) - min(f_s, s_m)
-        else:
-            span = e_m - s_m
-        if getattr(cand, 'stay_window_hours', 0) and span > cand.stay_window_hours:
+        is_valid, _ = validate_teacher_placement(cand, day, s_m, e_m - s_m, existing, check_db=False, ignore_db_state=True)
+        if not is_valid:
             return False
     return True
 
@@ -1026,12 +1028,10 @@ def _attempt_tle_relocation_transactional(blocked_day, blocked_start_min, blocke
                             existing_busy = tp_t_busy_matrix.get(t_id, {}).get(d, set())
                             projected = existing_busy | m_slots
                             projected_load = len(projected) * 5
-                            if t_obj.max_hours_per_day and projected_load > t_obj.max_hours_per_day:
+                            m_s = min(m_slots)
+                            is_valid, _ = validate_teacher_placement(t_obj, d, m_s, len(m_slots)*5, existing_busy, check_db=False, ignore_db_state=True)
+                            if not is_valid:
                                 combo_valid = False; break
-                            if projected:
-                                proj_span = (max(projected) + 5) - min(projected)
-                                if t_obj.stay_window_hours and proj_span > t_obj.stay_window_hours:
-                                    combo_valid = False; break
             if not combo_valid: break
             
         if combo_valid:
@@ -1505,11 +1505,11 @@ def _enhanced_cascading_search_cs(target_sec, target_sub, freq, dur_mins, locked
                 t_busy_sim.difference_update(set(range(p_s, p_e, 5)))
         if not slots.isdisjoint(t_busy_sim):
             continue
-        sim_new = t_busy_sim.union(slots)
-        if len(sim_new) * 5 > t_max_hours_mins:
-            continue
-        if sim_new and (max(sim_new) - min(sim_new) + 5 > t_stay_window_mins):
-            continue
+        
+        if target_t:
+            is_valid, _ = validate_teacher_placement(target_t, day, s_m, dur_mins, t_busy_sim, check_db=False, ignore_db_state=True)
+            if not is_valid:
+                continue
 
         requires_lab = bool(getattr(target_sub, 'lab_room_id', None))
         room_id_to_use = target_sub.lab_room_id if requires_lab else None
@@ -1839,6 +1839,21 @@ def _find_cs_anchor_candidates(sec, sub, locked_t_id, sch_list, t_busy, sec_busy
             t_busy_sim = set(t_busy_day)
             if not slots.isdisjoint(t_busy_sim):
                 scan += 5; continue
+                
+            # First ensure day is allowed
+            if target_t:
+                pref = (getattr(target_t, 'preferred_days', None) or 'Mon-Fri').strip().lower()
+                day_l = day.lower()
+                day_ok = True
+                if pref == 'mwf' and day_l not in ['monday', 'wednesday', 'friday']:
+                    day_ok = False
+                elif pref == 'tth' and day_l not in ['tuesday', 'thursday']:
+                    day_ok = False
+                elif pref == 'mon-fri' and day_l not in ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']:
+                    day_ok = False
+                if not day_ok:
+                    scan += 5; continue
+
             sim_new = t_busy_sim.union(slots)
             if len(sim_new) * 5 > t_max_hours_mins:
                 scan += 5; continue  # load-blocked -- out of scope for Layer 4
@@ -2496,7 +2511,8 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
     tats_raw = TeacherAssignmentTarget.query.all()
     tat_map = {}
     for tat in tats_raw:
-        tat_map[(tat.teacher_id, tat.subject_id)] = tat.target_sections
+        if tat.target_sections is not None and tat.target_sections > 0:
+            tat_map[(tat.teacher_id, tat.subject_id)] = tat.target_sections
 
     def get_tat_load(t_id, sub_id, sch_list):
         load_set = set()
@@ -2580,14 +2596,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                     # only the time-slot conflict + DB lock, never that teacher's resulting
                     # daily load or stay span -- fixed here.
                     existing_busy = fp_t_busy[new_t.id][p_day_s]
-                    projected = existing_busy | slots
-                    projected_load = len(projected) * 5
-                    if new_t.max_hours_per_day and projected_load > new_t.max_hours_per_day:
+                    
+                    is_valid, _ = validate_teacher_placement(new_t, p_day_s, o_s_min, o_e_min - o_s_min, existing_busy, check_db=False, ignore_db_state=True)
+                    if not is_valid:
                         continue
-                    if projected:
-                        proj_span = (max(projected) + 5) - min(projected)
-                        if new_t.stay_window_hours and proj_span > new_t.stay_window_hours:
-                            continue
 
                     if check_resource_availability(new_t.id, p_day_s, min_to_time(o_s_min), 'teacher', min_to_time(o_e_min), ignore_db=ignore_db_state, exclude_department=phase.upper()):
                         found_new_t = new_t.id
@@ -3202,6 +3214,18 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
 
                         chosen_t = None
                         for t in sorted_t_list:
+                            pref = (getattr(t, 'preferred_days', None) or 'Mon-Fri').strip().lower()
+                            day_l = d.lower()
+                            day_ok = True
+                            if pref == 'mwf' and day_l not in ['monday', 'wednesday', 'friday']:
+                                day_ok = False
+                            elif pref == 'tth' and day_l not in ['tuesday', 'thursday']:
+                                day_ok = False
+                            elif pref == 'mon-fri' and day_l not in ['monday', 'tuesday', 'wednesday', 'thursday', 'friday']:
+                                day_ok = False
+                            if not day_ok:
+                                continue
+
                             is_free = True
                             for m in range(start_m, end_m, 5):
                                 if t.id in used_teachers.get((d, m), set()) or t.id in temp_used_t:
@@ -4226,7 +4250,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
     # any section is processed) closes this without weakening either rule.
     _adviser_mandatory_section = {}  # (teacher_id, subject_id) -> section_id
     for _sec_r in target_sections:
-        if _sec_r.department != 'JHS' or not _sec_r.adviser_id:
+        if not _sec_r.adviser_id:
             continue
         for _sub_r in sections_requirements.get(_sec_r.id, []):
             _raw_r = teachers_by_sub_gl.get(_sub_r.id, {}).get(str(_sec_r.grade_level), [])
@@ -4402,7 +4426,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                         penalty = 0 if gl_match(str(sec.grade_level), t.grade_levels) else 100000
                         future_mandatory = unassigned_mandatory_slots.get(t.id, 0)
                         tie_breaker = t.id / 100000.0
-                        return busy_slots + future_mandatory + penalty + tie_breaker
+                        score = busy_slots + future_mandatory + penalty + tie_breaker
+                        if getattr(sec, 'is_section_a', False) and getattr(t, 'is_master', False) and getattr(t, 'prioritize_section_a', False):
+                            score -= 1000000
+                        return score
                     
                     sec_teachers_map[s.id] = sorted(eligible, key=teacher_rank)
                     valid_sec_subs.append(s)
@@ -5153,13 +5180,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                             # checked the teacher's daily load or stay-window span at all, so a
                             # rebalanced placement could land far from the teacher's other
                             # sessions that day with no enforcement whatsoever.
-                            load_ok = (len(t_busy_day) * 5 + duration) <= t.max_hours_per_day
-                            stay_ok = True
-                            if t_busy_day:
-                                f_s = min(t_busy_day)
-                                l_e = max(t_busy_day) + 5
-                                stay_ok = (max(l_e, e_time) - min(f_s, s_time)) <= t.stay_window_hours
-                            if not (load_ok and stay_ok):
+                            is_valid, _ = validate_teacher_placement(t, day, s_time, duration, t_busy_day, check_db=False, ignore_db_state=True)
+
+                            if not is_valid:
+
                                 continue
                             for r in r_list:
                                 if slots.isdisjoint(r_busy.get(r.id, {}).get(day, set())):
@@ -5672,13 +5696,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                                 # validate_teacher_placement). This priority-rebalance pass
                                 # previously only checked the time-slot conflict and the DB hard
                                 # lock, never the candidate teacher's daily load or stay span.
-                                _load_ok = (len(_t_busy_day) * 5 + _sub_obj.duration_mins) <= t.max_hours_per_day
-                                _stay_ok = True
-                                if _t_busy_day:
-                                    _f_s = min(_t_busy_day)
-                                    _l_e = max(_t_busy_day) + 5
-                                    _stay_ok = (max(_l_e, _new_e_min) - min(_f_s, _s_min)) <= t.stay_window_hours
-                                if not (_load_ok and _stay_ok):
+                                is_valid, _ = validate_teacher_placement(t, p['day'], _s_min, _sub_obj.duration_mins, _t_busy_day, check_db=False, ignore_db_state=True, exclude_department=phase.upper())
+
+                                if not is_valid:
+
                                     continue
                                 teacher_avail = check_resource_availability(t.id, p['day'], p['start'], 'teacher', p['end'], ignore_db=ignore_db_state, exclude_department=phase.upper())
                                 if teacher_avail:
@@ -5895,10 +5916,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                     if _placed_on_day:
                         break
 
-                    # Teacher daily load check
-                    _used = len(fp_t_busy[_t.id][_day]) * 5
-                    if _used + _dur_eff > _t.max_hours_per_day:
-                        continue
+                    pass
 
                     # Scan time windows from shift start
                     _scan = _cfg['start']
@@ -5931,15 +5949,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                             _scan += 5
                             continue
 
-                        # Teacher stay-window check (same logic as solve_day_sequence)
-                        if fp_t_busy[_t.id][_day]:
-                            _f_s = min(fp_t_busy[_t.id][_day])
-                            _l_e = max(fp_t_busy[_t.id][_day]) + 5
-                            _span = (max(_l_e, _scan + _dur_eff)
-                                     - min(_f_s, _scan))
-                            if _span > _t.stay_window_hours:
-                                _scan += 5
-                                continue
+                        is_valid, _ = validate_teacher_placement(_t, _day, _scan, _dur_eff, fp_t_busy[_t.id][_day], check_db=False, ignore_db_state=True)
+                        if not is_valid:
+                            _scan += 5
+                            continue
 
                         # Section occupancy: prevents two subjects occupying same timeslot
                         if (_sec.id in fp_sec_busy
@@ -6066,13 +6079,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                                 # stay-window span -- this was the main source of stay-window
                                 # violations surviving into the final schedule.
                                 _l1_busy = fp_t_busy[_t.id][_day]
-                                _l1_load_ok = (len(_l1_busy) * 5 + _dur_eff) <= _t.max_hours_per_day
-                                _l1_stay_ok = True
-                                if _l1_busy:
-                                    _l1_f_s = min(_l1_busy)
-                                    _l1_l_e = max(_l1_busy) + 5
-                                    _l1_stay_ok = (max(_l1_l_e, _scan + _dur_eff) - min(_l1_f_s, _scan)) <= _t.stay_window_hours
-                                if not (_l1_load_ok and _l1_stay_ok):
+                                is_valid, _ = validate_teacher_placement(_t, _day, _scan, _dur_eff, _l1_busy, check_db=False, ignore_db_state=True)
+
+                                if not is_valid:
+
                                     continue
                                 if check_resource_availability(_t.id, _day, min_to_time(_scan), 'teacher', min_to_time(_scan + _dur_eff), ignore_db=ignore_db_state, exclude_department=phase.upper()):
                                     recovered_t = _t.id
@@ -6173,13 +6183,9 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                                     # picked up via the swap above.
                                     _l4_t_obj = next((tx for tx in _elig if tx.id == cand_t), None) or Teacher.query.get(cand_t)
                                     _l4_busy = snap_t[cand_t][_day]
-                                    _l4_load_ok = (not _l4_t_obj) or (len(_l4_busy) * 5 + _dur_eff) <= _l4_t_obj.max_hours_per_day
-                                    _l4_stay_ok = True
-                                    if _l4_t_obj and _l4_busy:
-                                        _l4_f_s = min(_l4_busy)
-                                        _l4_l_e = max(_l4_busy) + 5
-                                        _l4_stay_ok = (max(_l4_l_e, _scan + _dur_eff) - min(_l4_f_s, _scan)) <= _l4_t_obj.stay_window_hours
-                                    _l4_hard_ok = _l4_load_ok and _l4_stay_ok
+                                    _l4_hard_ok = True
+                                    if _l4_t_obj:
+                                        _l4_hard_ok, _ = validate_teacher_placement(_l4_t_obj, _day, _scan, _dur_eff, _l4_busy, check_db=False, ignore_db_state=True)
                                 if _l4_hard_ok:
                                     if check_resource_availability(cand_t, _day, min_to_time(_scan), 'teacher', min_to_time(_scan + _dur_eff), ignore_db=ignore_db_state, exclude_department=phase.upper()):
                                         # Commit snapshot
@@ -6263,10 +6269,7 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                             
                     for _t in _elig:
                         if _t is None or _t.id not in fp_t_busy: continue
-                        _used = len(fp_t_busy[_t.id][_d]) * 5
-                        if _used + _dur_eff > _t.max_hours_per_day:
-                            _fail_counts['t_max_hrs'] += 1
-                            continue
+                        pass
                             
                         _scan = _cfg['start']
                         while _scan + _dur_eff <= _cfg['end']:
@@ -6828,13 +6831,10 @@ def _generate_schedule_single_attempt(phase='all', progress_callback=None, stop_
                                 # HARD stay-window / teaching-load check (same formula as
                                 # validate_teacher_placement). This recovery-pass gap finder
                                 # previously only checked for a time-slot conflict.
-                                load_ok = (len(t_busy_day) * 5 + duration) <= t.max_hours_per_day
-                                stay_ok = True
-                                if t_busy_day:
-                                    f_s = min(t_busy_day)
-                                    l_e = max(t_busy_day) + 5
-                                    stay_ok = (max(l_e, e_time) - min(f_s, s_time)) <= t.stay_window_hours
-                                if not (load_ok and stay_ok):
+                                is_valid, _ = validate_teacher_placement(t, day, s_time, duration, t_busy_day, check_db=False, ignore_db_state=True)
+
+                                if not is_valid:
+
                                     continue
                                 for r in r_list:
                                     if slots.isdisjoint(rec_r_busy.get(r.id, {}).get(day, set())):

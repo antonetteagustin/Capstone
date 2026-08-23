@@ -39,9 +39,9 @@
             <div class="form-group">
                 <label class="form-label">Building / Wing <span style="color: #ef4444;">*</span></label>
                 <select name="building" required class="form-select">
-                    <option value="" selected disabled>-- Select --</option>
-                    <option value="JHS">Junior High Building</option>
-                    <option value="SHS">Senior High Building</option>
+                    <option value="" {% if current_user.role not in ['admin_jhs', 'admin_shs'] %}selected{% endif %} disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High Building</option>
+                    <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High Building</option>
                     <option value="Both">Shared / Both Complexes</option>
                 </select>
             </div>
@@ -84,7 +84,7 @@
             <i data-lucide="filter" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
             <select id="statusFilter" onchange="filterTable()" style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white;">
                 <option value="all">All Status</option>
-                <option value="complete">Complete Only</option>
+                <option value="complete">Complete</option>
                 <option value="incomplete">Incomplete</option>
 
             </select>
@@ -261,8 +261,8 @@
                 <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Building / Wing</label>
                 <select form="bulkForm" name="building" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
                     <option value="">(No Change)</option>
-                    <option value="JHS">Junior High Building</option>
-                    <option value="SHS">Senior High Building</option>
+                    <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High Building</option>
+                    <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High Building</option>
                     <option value="Both">Shared / Both Complexes</option>
                 </select>
             </div>
@@ -311,9 +311,9 @@
                 <div>
                     <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Building / Wing</label>
                     <select name="building" id="edit_building" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
-                        <option value="" selected disabled>-- Select --</option>
-                        <option value="JHS">Junior High Building</option>
-                        <option value="SHS">Senior High Building</option>
+                        <option value="" {% if current_user.role not in ['admin_jhs', 'admin_shs'] %}selected{% endif %} disabled>-- Select --</option>
+                        <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High Building</option>
+                        <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High Building</option>
                         <option value="Both">Shared / Both Complexes</option>
                     </select>
                 </div>

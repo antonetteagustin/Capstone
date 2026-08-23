@@ -31,15 +31,15 @@
             <div class="form-group">
                 <label class="form-label">Department <span style="color: #ef4444;">*</span></label>
                 <select name="department" required class="form-select">
-                    <option value="" selected disabled>-- Select --</option>
-                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
-                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                    <option value="" {% if current_user.role not in ['admin_jhs', 'admin_shs'] %}selected{% endif %} disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High (JHS)</option>
+                    <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High (SHS)</option>
                     <option value="Both" style="display: none;" {% if current_user.role in ['admin_jhs', 'admin_shs'] %}disabled{% endif %}>Both JHS & SHS</option>
                 </select>
             </div>
             
             <div class="form-group">
-                <label class="form-label">Max Teaching Load (minutes) <span style="color: #ef4444;">*</span></label>
+                <label class="form-label">Max Teaching Load (mins per day) <span style="color: #ef4444;">*</span></label>
                 <div class="form-input-wrapper">
                     <input type="number" name="max_hours_per_day" value="0" required class="form-input form-input-suffix-hours">
                     <span class="form-input-suffix-tag">MINS</span>
@@ -47,7 +47,7 @@
             </div>
             
             <div class="form-group">
-                <label class="form-label">Stay Window (minutes) <span style="color: #ef4444;">*</span></label>
+                <label class="form-label">Stay Window (mins per day) <span style="color: #ef4444;">*</span></label>
                 <div class="form-input-wrapper">
                     <input type="number" name="stay_window_hours" value="0" required class="form-input form-input-suffix-window">
                     <span class="form-input-suffix-tag">MINS</span>
@@ -73,7 +73,7 @@
             </div>
             
             <div class="form-group">
-                <label class="form-label">Availability Plan</label>
+                <label class="form-label">Preferred Days</label>
                 <div style="display: flex; gap: 0.75rem; height: 48px;">
                     <label class="form-radio-pill" style="flex: 1;">
                         <input type="radio" name="preferred_days" value="Mon-Fri" checked>
@@ -235,7 +235,7 @@
             <i data-lucide="filter" class="filter-select-icon"></i>
             <select id="statusFilter" onchange="syncAndFilter()" class="filter-select filter-select-with-icon" style="white-space: nowrap;">
                 <option value="all">All Status</option>
-                <option value="complete">Complete Only</option>
+                <option value="complete">Complete</option>
                 <option value="incomplete">Incomplete Only</option>
             </select>
         </div>
@@ -377,15 +377,15 @@
         
         <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
             <div>
-                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Max Teaching Load (minutes)</label>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Max Teaching Load (mins per day)</label>
                 <input type="number" form="bulkForm" name="max_hours_per_day" placeholder="No Change" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;">
             </div>
             <div>
-                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Stay Window (minutes)</label>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Stay Window (mins per day)</label>
                 <input type="number" form="bulkForm" name="stay_window_hours" placeholder="No Change" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px;">
             </div>
             <div>
-                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Availability Plan</label>
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Preferred Days</label>
                 <select form="bulkForm" name="preferred_days" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
                     <option value="">(No Change)</option>
                     <option value="Mon-Fri">Mon-Fri</option>
@@ -399,8 +399,8 @@
             <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
             <select id="bulk_edit_department" form="bulkForm" name="department" onchange="updateBulkEditModalContext()" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
                 <option value="">(No Change)</option>
-                <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
-                <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High (JHS)</option>
+                <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High (SHS)</option>
                 <option value="Both" style="display: none;" {% if current_user.role in ['admin_jhs', 'admin_shs'] %}disabled{% endif %}>Both JHS & SHS</option>
             </select>
         </div>
@@ -508,21 +508,39 @@
                     <input type="text" name="name" id="edit_name" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px;">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Max Teaching Load (minutes)</label>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Max Teaching Load (mins per day)</label>
                     <input type="number" name="max_hours_per_day" id="edit_max_hours" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px;">
                 </div>
                 <div>
-                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Stay Window (minutes)</label>
+                    <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Stay Window (mins per day)</label>
                     <input type="number" name="stay_window_hours" id="edit_stay_window" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px;">
+                </div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Preferred Days</label>
+                <div style="display: flex; gap: 0.75rem; height: 48px;">
+                    <label class="form-radio-pill" style="flex: 1;">
+                        <input type="radio" name="preferred_days" value="Mon-Fri" checked>
+                        <span>Mon-Fri</span>
+                    </label>
+                    <label class="form-radio-pill" style="flex: 1;">
+                        <input type="radio" name="preferred_days" value="MWF">
+                        <span>MWF</span>
+                    </label>
+                    <label class="form-radio-pill" style="flex: 1;">
+                        <input type="radio" name="preferred_days" value="TTH">
+                        <span>TTH</span>
+                    </label>
                 </div>
             </div>
 
             <div style="margin-bottom: 1rem;">
                 <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
                 <select name="department" id="edit_department" onchange="updateEditModalContext()" required style="width: 100%; padding: 0.7rem; border: 1px solid var(--border); border-radius: 10px; background: white;">
-                    <option value="" selected disabled>-- Select --</option>
-                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
-                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                    <option value="" {% if current_user.role not in ['admin_jhs', 'admin_shs'] %}selected{% endif %} disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High (JHS)</option>
+                    <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High (SHS)</option>
                     <option value="Both" style="display: none;" {% if current_user.role in ['admin_jhs', 'admin_shs'] %}disabled{% endif %}>Both JHS & SHS</option>
                 </select>
             </div>
@@ -665,7 +683,7 @@
         </div>
 
         <div id="textImportSection" style="display: none;">
-            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Format: Name | Dept | Is Master (Yes/No) | Max Teaching Load (minutes) | Stay Window (minutes) | Handle Sec A | Pref Days | Subjects | Grade Levels</p>
+            <p style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0.5rem;">Format: Name | Dept | Is Master (Yes/No) | Max Teaching Load (mins per day) | Stay Window (mins per day) | Handle Sec A | Pref Days | Subjects | Grade Levels</p>
             <textarea id="importText" class="import-textarea" placeholder="Example: Maria Clara | JHS | No | 360 | 480 | No | Mon-Fri | English, Math | 7,8"></textarea>
         </div>
 
@@ -839,6 +857,10 @@ document.addEventListener('click', function(e) {
         document.getElementById('edit_is_master').checked = data.is_master === '1' || data.is_master === true;
         document.getElementById('edit_prioritize_section_a').checked = data.prioritize_section_a === '1' || data.prioritize_section_a === true;
         document.getElementById('edit_handle_sec_a').checked = data.handle_sec_a === '1' || data.handle_sec_a === true;
+        
+        const preferredDays = data.preferred_days || 'Mon-Fri';
+        const pdRadio = document.querySelector(`#editTeacherForm input[name="preferred_days"][value="${preferredDays}" i]`);
+        if (pdRadio) { pdRadio.checked = true; }
         
         // Trigger visibility logic for Prioritize Section A
         const evt = new Event('change');
@@ -1390,6 +1412,7 @@ function handleAddTeacherSubmit(e, form) {
                 lucide.createIcons();
             }
             form.reset();
+            renderAssignmentTargets('add_assignment_targets_container', 'add_assignment_targets_list', []);
             const secAContainer = document.getElementById('secA_container');
             if (secAContainer) secAContainer.style.display = 'none';
             showToast(res.msg || 'Teacher successfully added!');

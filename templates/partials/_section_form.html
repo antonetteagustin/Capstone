@@ -3,8 +3,8 @@
     <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
     <select name="department" class="section-department" {% if mode != 'bulk' %}required{% endif %} style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;">
         {% if mode == 'bulk' %}<option value="">(No Change)</option>{% endif %}
-        <option value="JHS" {% if section and section.department == 'JHS' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High School (JHS)</option>
-        <option value="SHS" {% if section and section.department == 'SHS' and mode != 'bulk' %}selected{% endif %} {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High School (SHS)</option>
+        <option value="JHS" {% if section and section.department == "JHS" and mode != "bulk" %}selected{% elif current_user.role == "admin_jhs" and mode != "bulk" and not section %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High School (JHS)</option>
+        <option value="SHS" {% if section and section.department == "SHS" and mode != "bulk" %}selected{% elif current_user.role == "admin_shs" and mode != "bulk" and not section %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High School (SHS)</option>
     </select>
 </div>
 <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
@@ -53,7 +53,10 @@
             {% if mode == 'bulk' %}<option value="">(No Change)</option>{% endif %}
             <option value="none">-- No Room --</option>
             {% for c in classrooms %}
+            {% set is_lab = ((c.room_type or '').strip().lower() in ['laboratory', 'lab']) %}
+            {% if not is_lab %}
             <option value="{{ c.id }}" data-dept="{{ c.building }}" data-shifts="{{ c.occupying_shifts|join(',') }}" data-orig-text="{{ c.name }} ({{ c.building }})" {% if section and section.room_id == c.id and mode != 'bulk' %}selected{% endif %}>{{ c.name }} ({{ c.building }})</option>
+            {% endif %}
             {% endfor %}
         </select>
     </div>

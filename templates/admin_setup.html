@@ -67,10 +67,10 @@
 <div class="dashboard-3col" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; margin-bottom: 2.5rem; align-items: stretch;">
     <!-- Main Generation Card -->
     <div class="card"
-        style="background: linear-gradient(135deg, var(--primary) 0%, #1d4ed8 100%); color: white; border: none; display: flex; flex-direction: column; justify-content: space-between;">
+        style="background: white; color: var(--text-main); border: 1px solid var(--border); display: flex; flex-direction: column; justify-content: space-between;">
         <div>
-            <h3 style="color: white; margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem;">
-                <i data-lucide="zap" style="width: 24px; fill: white;"></i> 
+            <h3 style="color: var(--text-main); margin-bottom: 2rem; display: flex; align-items: center; gap: 0.75rem;">
+                <i data-lucide="zap" style="width: 24px; fill: var(--primary); color: var(--primary);"></i> 
                 <span>AI Engine</span>
                 <i data-lucide="info" style="width: 18px; opacity: 0.8; cursor: pointer; transition: opacity 0.2s;" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.8'" onclick="document.getElementById('aiHelpModal').showModal()"></i>
                 <div style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.85rem; font-weight: normal; margin-left: auto;">
@@ -95,7 +95,7 @@
                 <div style="background: rgba(239, 68, 68, 0.1); border: 1px solid rgba(239, 68, 68, 0.4); padding: 1rem; border-radius: 12px; margin-bottom: 1rem; color: #fecaca; font-size: 0.85rem;">
                     <div style="font-weight: 700; color: #fca5a5; margin-bottom: 0.5rem;"><i data-lucide="alert-circle" style="width: 16px; vertical-align: text-bottom; margin-right: 4px;"></i> Scheduling cannot proceed because required data is missing.</div>
                     <p style="margin: 0 0 0.5rem 0;">Missing Required Data:</p>
-                    <ul style="margin: 0 0 0.5rem 0; padding-left: 1.5rem; color: white;">
+                    <ul style="margin: 0 0 0.5rem 0; padding-left: 1.5rem; color: var(--text-main);">
                         <li style="{% if subject_count == 0 %}color:#fca5a5; font-weight:700;{% endif %}">Subjects ({{ subject_count }} found)</li>
                         <li style="{% if teacher_count == 0 %}color:#fca5a5; font-weight:700;{% endif %}">Teachers ({{ teacher_count }} found)</li>
                         <li style="{% if classroom_count == 0 %}color:#fca5a5; font-weight:700;{% endif %}">Classrooms ({{ classroom_count }} found)</li>
@@ -105,31 +105,31 @@
                 </div>
                 {% endif %}
 
-                <div style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3);">
+                <div style="background: rgba(0,0,0,0.02); padding: 1rem; border-radius: 12px; border: 1px dashed var(--border);">
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
-                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #fdf2f2;">Pre-Check</span>
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);">Pre-Check</span>
                     </div>
                     <button onclick="runGeneratedDiagnostics()" class="btn" id="runGeneratedDiagnosticsBtn"
-                        {% if has_empty_dataset %}disabled style="opacity: 0.5; cursor: not-allowed; background: #1e293b; color: white; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; border: 1px solid rgba(255,255,255,0.2);"
-                        {% else %}style="background: #1e293b; color: white; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; border: 1px solid rgba(255,255,255,0.2);"{% endif %}>
+                        {% if has_empty_dataset %}disabled style="opacity: 0.5; cursor: not-allowed; background: var(--primary); color: white; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm); border: none;"
+                        {% else %}style="background: var(--primary); color: white; width: 100%; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm); border: none;"{% endif %}>
                         Run Dataset Diagnostics
                     </button>
                 </div>
 
                 <div style="text-align: center; position: relative; margin: 0.25rem 0;">
-                    <div style="height: 1px; background: rgba(255,255,255,0.2); width: 100%;"></div>
+                    <div style="height: 1px; background: var(--border); width: 100%;"></div>
                 </div>
 
                 <div
-                    style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3);">
+                    style="background: rgba(0,0,0,0.02); padding: 1rem; border-radius: 12px; border: 1px dashed var(--border);">
                     <div
                         style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
-                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #fdf2f2;"></span>
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);"></span>
                     </div>
                     <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%;">
                         <button onclick="startGeneration('jhs')" class="btn" id="generateBtnJHS"
-                            {% if has_empty_dataset or not can_access_department('JHS') %}disabled style="opacity: 0.5; cursor: not-allowed; background: white; color: var(--primary); flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"
-                            {% else %}style="background: white; color: var(--primary); flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"{% endif %}>
+                            {% if has_empty_dataset or not can_access_department('JHS') %}disabled style="opacity: 0.5; cursor: not-allowed; background: var(--primary); color: white; flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"
+                            {% else %}style="background: var(--primary); color: white; flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"{% endif %}>
                             Generate JHS Schedule
                         </button>
                         <button onclick="openResetSchedulesModal('jhs')" class="btn" id="resetBtnJHS" title="Reset JHS Schedule"
@@ -141,15 +141,15 @@
                 </div>
 
                 <div
-                    style="background: rgba(255,255,255,0.1); padding: 1rem; border-radius: 12px; border: 1px dashed rgba(255,255,255,0.3);">
+                    style="background: rgba(0,0,0,0.02); padding: 1rem; border-radius: 12px; border: 1px dashed var(--border);">
                     <div
                         style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.5rem;">
-                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: #fdf2f2;"></span>
+                        <span style="font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted);"></span>
                     </div>
                     <div style="display: flex; gap: 0.5rem; align-items: center; width: 100%;">
                         <button onclick="startGeneration('shs')" class="btn" id="generateBtnSHS"
-                            {% if has_empty_dataset or not can_access_department('SHS') %}disabled style="opacity: 0.5; cursor: not-allowed; background: white; color: #b91c1c; flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"
-                            {% else %}style="background: white; color: #b91c1c; flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"{% endif %}>
+                            {% if has_empty_dataset or not can_access_department('SHS') %}disabled style="opacity: 0.5; cursor: not-allowed; background: var(--primary); color: white; flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"
+                            {% else %}style="background: var(--primary); color: white; flex: 1; padding: 0.75rem; font-weight: 700; font-size: 0.9375rem; box-shadow: var(--shadow-sm);"{% endif %}>
                             Generate SHS Schedule
                         </button>
                         <button onclick="openResetSchedulesModal('shs')" class="btn" id="resetBtnSHS" title="Reset SHS Schedule"
@@ -163,7 +163,7 @@
                 <div id="genSummaryContainer" style="margin-top: 1rem; padding: 0 0.5rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;">
                     <div style="display: flex; flex-direction: column; gap: 0.25rem; min-width: 0;">
                         <span style="font-size: 0.65rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center;"><i data-lucide="clock" style="width: 12px; margin-right: 4px;"></i> Last Generation</span>
-                        <span style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        <span style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
                             {% if active_run %}
                                 {{ active_run.created_at.strftime('%b %d, %Y %I:%M %p') }}
                             {% else %}
@@ -173,7 +173,7 @@
                     </div>
                     <div style="display: flex; flex-direction: column; gap: 0.25rem; text-align: right; min-width: 0;">
                         <span style="font-size: 0.65rem; color: #94a3b8; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; display: flex; align-items: center; justify-content: flex-end;"><i data-lucide="zap" style="width: 12px; margin-right: 4px;"></i> Processing Time</span>
-                        <span id="live_processing_time" style="font-size: 0.85rem; font-weight: 700; color: #f8fafc; white-space: nowrap;">
+                        <span id="live_processing_time" style="font-size: 0.85rem; font-weight: 700; color: var(--text-main); white-space: nowrap;">
                             {% if active_run %}
                                 {{ "%.1f"|format(active_run.duration) }}s
                             {% else %}
@@ -196,7 +196,7 @@
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem;">
                     <p style="font-size: 0.75rem; opacity: 0.8;">This may take a minute. Do not close this tab.</p>
                     <button onclick="cancelGeneration()" class="btn btn-secondary"
-                        style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: rgba(255,255,255,0.2); color: white; border-color: rgba(255,255,255,0.3);">
+                        style="padding: 0.4rem 0.8rem; font-size: 0.75rem; background: rgba(0,0,0,0.05); color: white; border-color: rgba(255,255,255,0.3);">
                         <i data-lucide="x-circle" style="width: 12px; vertical-align: middle;"></i> Cancel
                     </button>
                 </div>
@@ -380,7 +380,7 @@
                                 {{ run.conflicts }}
                             </span>
                             {% endif %}
-                            {% if run.conflicts > 0 %}
+                            {% if run.has_snapshot and (run.conflicts > 0 or (run.conflicts == 0 and not run.is_active)) %}
                             <button type="button" class="btn btn-secondary"
                                 style="padding: 2px 6px; font-size: 0.65rem;" onclick="showHistoryLog('{{ run.id }}')">
                                 <i data-lucide="scroll-text" style="width: 10px;"></i> Logs
@@ -421,10 +421,10 @@
                             </button>
                         </form>
                         {% endif %}
-                        {% if run.conflicts > 0 %}
+                        {% if run.conflict_log %}
                         <a href="{{ url_for('generation_diagnostics', run_id=run.id) }}" class="btn btn-secondary"
                             style="padding: 6px 12px; font-size: 0.75rem; border-color: #64748b; color: #475569; text-decoration: none;"
-                            title="View diagnostics and generation report for this incomplete run.">
+                            title="View diagnostics and generation report for this run.">
                             <i data-lucide="eye" style="width: 12px;"></i> View
                         </a>
                         {% endif %}
@@ -623,6 +623,7 @@
         position: absolute;
         inset: 0;
         background: var(--primary);
+        color: white;
         display: none;
         flex-direction: column;
         justify-content: center;

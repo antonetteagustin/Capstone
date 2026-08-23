@@ -37,9 +37,9 @@
             <div class="form-group">
                 <label class="form-label">Department <span style="color: #ef4444;">*</span></label>
                 <select name="department" id="deptSelect" required class="form-select">
-                    <option value="" selected disabled>-- Select --</option>
-                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High (JHS)</option>
-                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High (SHS)</option>
+                    <option value="" {% if current_user.role not in ['admin_jhs', 'admin_shs'] %}selected{% endif %} disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High (JHS)</option>
+                    <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High (SHS)</option>
                 </select>
             </div>
             
@@ -169,7 +169,7 @@
             <i data-lucide="filter" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); width: 14px; color: var(--text-muted);"></i>
             <select id="statusFilter" onchange="filterTable()" style="padding: 0.5rem 1rem; padding-left: 2rem; border-radius: 10px; border: 1px solid var(--border); font-size: 0.875rem; background: white;">
                 <option value="all">All Status</option>
-                <option value="complete">Complete Only</option>
+                <option value="complete">Complete</option>
                 <option value="incomplete">Incomplete</option>
             </select>
         </div>
@@ -273,8 +273,8 @@
             <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
             <select name="department" id="bulk_department" form="bulkForm" style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;" onchange="updateGradeOptions(this.value, 'bulk_grade_level', 'bulkTrackContainer'); updateLabOptions(this.value, 'bulk_lab_room_id')">
                 <option value="">-- No Change --</option>
-                <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High School (JHS)</option>
-                <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High School (SHS)</option>
+                <option value="JHS" {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High School (JHS)</option>
+                <option value="SHS" {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High School (SHS)</option>
             </select>
         </div>
         <div style="margin-bottom: 1.5rem;">
@@ -401,9 +401,9 @@
             <div style="margin-bottom: 1.5rem;">
                 <label style="display: block; font-size: 0.875rem; font-weight: 600; margin-bottom: 0.5rem;">Department</label>
                 <select name="department" id="edit_department" required style="width: 100%; padding: 0.75rem; border: 1px solid var(--border); border-radius: 12px; background: white;" onchange="updateGradeOptions(this.value, 'edit_grade_level', 'editTrackContainer')">
-                    <option value="" selected disabled>-- Select --</option>
-                    <option value="JHS" {% if current_user.role == 'admin_shs' %}disabled{% endif %}>Junior High School (JHS)</option>
-                    <option value="SHS" {% if current_user.role == 'admin_jhs' %}disabled{% endif %}>Senior High School (SHS)</option>
+                    <option value="" {% if current_user.role not in ['admin_jhs', 'admin_shs'] %}selected{% endif %} disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High School (JHS)</option>
+                    <option value="SHS" {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High School (SHS)</option>
                 </select>
             </div>
             <div style="margin-bottom: 1.5rem;">

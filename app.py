@@ -690,6 +690,55 @@ def validate_dataset(phase='all'):
         subjects_list = [s for s in subjects_list if s.department == 'SHS']
         sections_list = [s for s in sections_list if s.department == 'SHS']
 
+    active_jhs_grades = set(str(s.grade_level).upper().replace('GRADE', '').strip() for s in sections_list if s.department == 'JHS')
+    active_shs_grades = set(str(s.grade_level).upper().replace('GRADE', '').strip() for s in sections_list if s.department == 'SHS')
+
+    issue_tpl = {
+        'subject': 'System Configuration', 'section': 'Settings', 'grade': 'N/A', 'track': 'N/A',
+        'type': 'Missing Configuration', 'level': 'FAILURE', 'confidence': 'A', 'confidence_label': 'Data Integrity',
+        'hint': 'Please update the system settings.', 'suggestions': [], 'is_estimated': False, 'teacher': 'N/A'
+    }
+
+    if phase in ['all', 'jhs']:
+        am_active = any(k.startswith('jhs_am_grade_') for k, v in settings_dict.items() if str(v).lower() in ['active', 'on'])
+        pm_active = any(k.startswith('jhs_pm_grade_') for k, v in settings_dict.items() if str(v).lower() in ['active', 'on'])
+        
+        if not am_active and not pm_active:
+            jhs_issues.append({**issue_tpl, 'department': 'JHS', 'block_reason': 'Missing JHS shift assignment'})
+            
+        jhs_start_missing = False
+        jhs_end_missing = False
+        if am_active or not pm_active:
+            if not str(settings_dict.get('jhs_am_start', '')).strip(): jhs_start_missing = True
+            if not str(settings_dict.get('jhs_am_end', '')).strip(): jhs_end_missing = True
+        if pm_active:
+            if not str(settings_dict.get('jhs_pm_start', '')).strip(): jhs_start_missing = True
+            if not str(settings_dict.get('jhs_pm_end', '')).strip(): jhs_end_missing = True
+            
+        if jhs_start_missing: jhs_issues.append({**issue_tpl, 'department': 'JHS', 'block_reason': 'Missing JHS class start time'})
+        if jhs_end_missing: jhs_issues.append({**issue_tpl, 'department': 'JHS', 'block_reason': 'Missing JHS class end time'})
+        
+        jhs_break_missing = False
+        for g in active_jhs_grades:
+            if not str(settings_dict.get(f'grade_{g}_break_start', '')).strip() or not str(settings_dict.get(f'grade_{g}_break_end', '')).strip():
+                jhs_break_missing = True
+                break
+        if jhs_break_missing: jhs_issues.append({**issue_tpl, 'department': 'JHS', 'block_reason': 'Missing JHS break time'})
+
+    if phase in ['all', 'shs']:
+        if not str(settings_dict.get('shs_start', '')).strip(): shs_issues.append({**issue_tpl, 'department': 'SHS', 'block_reason': 'Missing SHS class start time'})
+        if not str(settings_dict.get('shs_end', '')).strip(): shs_issues.append({**issue_tpl, 'department': 'SHS', 'block_reason': 'Missing SHS class end time'})
+        
+        shs_break_missing = False
+        for g in active_shs_grades:
+            if not str(settings_dict.get(f'grade_{g}_break_start', '')).strip() or not str(settings_dict.get(f'grade_{g}_break_end', '')).strip():
+                shs_break_missing = True
+                break
+        if shs_break_missing: shs_issues.append({**issue_tpl, 'department': 'SHS', 'block_reason': 'Missing SHS break time'})
+        
+        if not str(settings_dict.get('shs_lunch_start', '')).strip() or not str(settings_dict.get('shs_lunch_end', '')).strip():
+            shs_issues.append({**issue_tpl, 'department': 'SHS', 'block_reason': 'Missing SHS lunch break'})
+
     mapped_subjects_per_section = defaultdict(list)
     mapped_sections_per_subject = defaultdict(list)
     
@@ -1569,7 +1618,8 @@ def admin_teachers():
     # Return teachers in raw database fetch order
     base_query = filter_queryset_by_department(Teacher.query, Teacher)
     teachers = [t for t in base_query.all() if t.name.lower() != 'tba']
-    subjects_list = filter_queryset_by_department(Subject.query, Subject).all()
+    teachers.sort(key=lambda x: natural_sort_key(x.name))
+    subjects_list = filter_queryset_by_department(Subject.query, Subject).filter_by(is_system=False).all()
     subjects_list.sort(key=lambda x: natural_sort_key(x.name))
     
     teacher_targets = {}
@@ -1610,7 +1660,7 @@ def admin_import_preview(module):
             'subjects': ['subjects', 'subject expertise', 'expertise', 'handled subjects'],
             'preferred_days': ['preferred days', 'availability', 'schedule', 'days'],
             'is_master': ['is master', 'master teacher', 'master'],
-            'handle_sec_a': ['handle sec a', 'section a', 'sec a', 'priority sec a'],
+            'handle_sec_a': ['handle sec a', 'section a', 'sec a', 'priority sec a', 'prioritize section a'],
             'assignment_targets': ['assignment targets', 'assignment distribution targets', 'targets', 'assignment distribution']
         },
         'classrooms': {
@@ -1706,7 +1756,7 @@ def admin_import_preview(module):
         for line in lines:
             parts = [p.strip() for p in line.split(separator)]
             if module == 'teachers':
-                # Excel: Name, Department, Is Master, Max Teaching Load (minutes), Stay Window (minutes), Handle Sec A, Preferred Days, Subjects, Grade Levels
+                # Excel: Name, Department, Is Master, Max Teaching Load (minutes), Stay Window (minutes), Handle Sec A, Preferred Days, Subjects, Grade Levels, Assignment Targets
                 row = {
                     'name': parts[0] if len(parts) > 0 and parts[0] else '',
                     'department': parts[1] if len(parts) > 1 and parts[1] else 'JHS',
@@ -1716,7 +1766,8 @@ def admin_import_preview(module):
                     'handle_sec_a': parts[5] if len(parts) > 5 and parts[5] else 'No',
                     'preferred_days': parts[6] if len(parts) > 6 and parts[6] else 'Mon-Fri',
                     'subjects': parts[7] if len(parts) > 7 and parts[7] else '',
-                    'grade_levels': parts[8] if len(parts) > 8 and parts[8] else ''
+                    'grade_levels': parts[8] if len(parts) > 8 and parts[8] else '',
+                    'assignment_targets': parts[9] if len(parts) > 9 and parts[9] else ''
                 }
                 if row['name']: raw_rows.append(row)
             elif module == 'classrooms':
@@ -1857,9 +1908,9 @@ def admin_import_preview(module):
                     del row[bool_field] # Remove it so it counts as missing
                 else:
                     s = str(val).lower().strip()
-                    if s in ['yes', 'true', '1', 'y', 't']:
+                    if s in ['yes', 'true', '1', 'y', 't', 'on']:
                         row[bool_field] = True
-                    elif s in ['no', 'false', '0', 'n', 'f']:
+                    elif s in ['no', 'false', '0', 'n', 'f', 'off']:
                         row[bool_field] = False
                     else:
                         row['_errors'].append(f'Invalid value for {bool_field}: "{val}". Must be Yes or No.')
@@ -2103,14 +2154,29 @@ def admin_import_confirm(module):
                         if dept_val not in ['JHS', 'SHS', 'BOTH']:
                             dept_val = None
                             
+                        def _parse_bool(val):
+                            if val is None or str(val).strip() == '': return False
+                            if isinstance(val, bool): return val
+                            return str(val).strip().lower() in ['true', 'yes', 'on', '1']
+                            
+                        def _parse_pref_days(val):
+                            if val is None or str(val).strip() == '': return 'Mon-Fri'
+                            orig = str(val).strip()
+                            v = orig.upper().replace(' ', '').replace(',', '')
+                            if v in ['MWF']: return 'MWF'
+                            if v in ['TTH']: return 'TTh'
+                            return orig
+
                         kwargs = {
                             'name': str(row.get('name', '')).strip(),
                             'department': dept_val,
                             'max_hours_per_day': int(row.get('max_hours_per_day') or 6),
                             'stay_window_hours': int(row.get('stay_window_hours') or 0),
                             'grade_levels': str(row.get('grade_levels', '')).strip() or None,
-                            'is_master': bool(row.get('is_master')),
-                            'preferred_days': str(row.get('preferred_days', '')).strip() or "Mon-Fri",
+                            'is_master': _parse_bool(row.get('is_master')),
+                            'prioritize_section_a': _parse_bool(row.get('handle_sec_a')),
+                            'handle_sec_a': _parse_bool(row.get('handle_sec_a')),
+                            'preferred_days': _parse_pref_days(row.get('preferred_days')),
                             'subjects': str(row.get('subjects', '')).strip() or None
                         }
                     elif module == 'classrooms':
@@ -4981,6 +5047,9 @@ def admin_edit_user(user_id):
     if not user:
         return jsonify({'success': False, 'error': 'User account not found.'}), 404
         
+    if user.username == 'super':
+        return jsonify({'success': False, 'error': 'The permanent super admin account cannot be renamed.'}), 403
+        
     # Restriction: Regular Admin cannot edit Super Admin accounts
     if getattr(user, 'is_super_admin', False) and not current_user.is_super_admin:
         return jsonify({'success': False, 'error': 'Unauthorized. Regular administrators cannot edit Super Admin accounts.'}), 403
@@ -5036,6 +5105,9 @@ def admin_delete_user(user_id):
     user = User.query.get(user_id)
     if not user:
         return jsonify({'success': False, 'error': 'User account not found.'}), 404
+        
+    if user.username == 'super':
+        return jsonify({'success': False, 'error': 'The permanent super admin account cannot be deleted.'}), 403
         
     if user.id == current_user.id:
         return jsonify({'success': False, 'error': 'You cannot delete your own account.'}), 400
@@ -5191,6 +5263,10 @@ def validate_room_assignment(room_id, incoming_section_id, incoming_shift, setti
     if not room_id:
         return True, ""
         
+    room = Classroom.query.get(room_id)
+    if room and room.room_type and room.room_type.strip().lower() in ['laboratory', 'lab']:
+        return False, f"Room '{room.name}' is a Laboratory and cannot be assigned as a Homeroom/Base Room."
+        
     existing_sections = Section.query.filter(Section.room_id == room_id).all()
     
     for existing in existing_sections:
@@ -5311,16 +5387,24 @@ def normalize_day(d):
     if not d: return ""
     return DAY_MAP.get(d.strip().lower(), d.strip())
 
-def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, force_end=None):
+def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, force_end=None, mock_context=None):
     # Data Adapter logic: Synchronize schedule base by pre-filtering global lists down to entity-specific schedules
     global_schedules = schedules or []
     if schedules is not None:
         if view_type == 'teacher':
             schedules = [s for s in global_schedules if (s.teacher_id is not None and int(s.teacher_id) == int(entity_id)) or (s.teacher_id is None and getattr(s.section, 'adviser_id', None) == int(entity_id))]
         elif view_type == 'section':
-            from models import TLEBatchSection
-            b_secs = TLEBatchSection.query.filter_by(section_id=entity_id).all()
-            b_ids = [bs.batch_id for bs in b_secs]
+            if mock_context and 'tle_batches' in mock_context:
+                b_ids = []
+                for batch in mock_context['tle_batches'].values():
+                    if hasattr(batch, 'sections'):
+                        for bs in batch.sections:
+                            if int(bs.section_id) == int(entity_id):
+                                b_ids.append(batch.id)
+            else:
+                from models import TLEBatchSection
+                b_secs = TLEBatchSection.query.filter_by(section_id=entity_id).all()
+                b_ids = [bs.batch_id for bs in b_secs]
             schedules = [s for s in global_schedules if (s.section_id is not None and int(s.section_id) == int(entity_id)) or (s.batch_id in b_ids)]
         elif view_type == 'classroom':
             schedules = [s for s in global_schedules if s.room_id is not None and int(s.room_id) == int(entity_id)]
@@ -5343,25 +5427,25 @@ def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, for
     # Determine department contexts for break rules
     has_jhs, has_shs = False, False
     if view_type == 'teacher':
-        teacher = Teacher.query.get(entity_id)
+        teacher = (mock_context.get('teachers', {}).get(int(entity_id)) if mock_context else Teacher.query.get(entity_id))
         if teacher:
             department = teacher.department or ''
             has_jhs = 'JHS' in department
             has_shs = 'SHS' in department
     elif view_type == 'section':
-        section = Section.query.get(entity_id)
+        section = (mock_context.get('sections', {}).get(int(entity_id)) if mock_context else Section.query.get(entity_id))
         if section:
             has_jhs = section.department == 'JHS'
             has_shs = section.department == 'SHS'
     elif view_type == 'classroom':
-        classroom = Classroom.query.get(entity_id)
+        classroom = (mock_context.get('classrooms', {}).get(int(entity_id)) if mock_context else Classroom.query.get(entity_id))
         assigned_sec_ids = {s.section_id for s in (schedules or []) if s.section_id is not None}
         has_jhs = any(s.batch_id is not None for s in (schedules or []))
         has_shs = False
         if assigned_sec_ids:
             assigned_depts = set()
             for sid in assigned_sec_ids:
-                sec = Section.query.get(sid)
+                sec = (mock_context.get('sections', {}).get(int(sid)) if mock_context else Section.query.get(sid))
                 if sec: assigned_depts.add(sec.department)
             if 'JHS' in assigned_depts: has_jhs = True
             if 'SHS' in assigned_depts: has_shs = True
@@ -5374,7 +5458,7 @@ def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, for
         
     if view_type == 'teacher':
         entity_schedules = [s for s in schedules if (s.teacher_id is not None and int(s.teacher_id) == int(entity_id)) or (s.teacher_id is None and getattr(s.section, 'adviser_id', None) == int(entity_id))]
-        teacher = Teacher.query.get(entity_id)
+        teacher = (mock_context.get('teachers', {}).get(int(entity_id)) if mock_context else Teacher.query.get(entity_id))
         break_times = []
         if teacher:
             if not entity_schedules:
@@ -5420,13 +5504,24 @@ def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, for
     elif view_type == 'section':
         raw_entity_schedules = []
         if section:
-            from models import TLEBatchSection, TLEBatch
-            b_secs = TLEBatchSection.query.filter_by(section_id=entity_id).all()
-            b_ids = [bs.batch_id for bs in b_secs]
-            
-            if not b_ids and section.grade_level:
-                fallback_batches = TLEBatch.query.filter_by(grade_level=section.grade_level).all()
-                b_ids = [b.id for b in fallback_batches]
+            if mock_context and 'tle_batches' in mock_context:
+                b_ids = []
+                for batch in mock_context['tle_batches'].values():
+                    if hasattr(batch, 'sections'):
+                        for bs in batch.sections:
+                            if int(bs.section_id) == int(entity_id):
+                                b_ids.append(batch.id)
+                if not b_ids and getattr(section, 'grade_level', None):
+                    fallback_batches = [b for b in mock_context['tle_batches'].values() if str(getattr(b, 'grade_level', '')) == str(section.grade_level)]
+                    b_ids = [b.id for b in fallback_batches]
+            else:
+                from models import TLEBatchSection, TLEBatch
+                b_secs = TLEBatchSection.query.filter_by(section_id=entity_id).all()
+                b_ids = [bs.batch_id for bs in b_secs]
+                
+                if not b_ids and section.grade_level:
+                    fallback_batches = TLEBatch.query.filter_by(grade_level=section.grade_level).all()
+                    b_ids = [b.id for b in fallback_batches]
                 
             for s in schedules:
                 if (s.section_id is not None and int(s.section_id) == int(entity_id)) or (s.batch_id in b_ids):
@@ -5453,7 +5548,7 @@ def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, for
 
         break_times = []
         if view_type == 'section':
-            section = Section.query.get(entity_id)
+            section = (mock_context.get('sections', {}).get(int(entity_id)) if mock_context else Section.query.get(entity_id))
             if not section: return {}
             department = section.department
             grade_level = section.grade_level
@@ -5494,7 +5589,7 @@ def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, for
                 break_times.append((l_s, l_e))
     elif view_type == 'classroom':
         entity_schedules = [s for s in schedules if s.room_id == entity_id]
-        classroom = Classroom.query.get(entity_id)
+        classroom = (mock_context.get('classrooms', {}).get(int(entity_id)) if mock_context else Classroom.query.get(entity_id))
         break_times = []
         
         # Determine room shift range from assignments
@@ -5505,7 +5600,7 @@ def prepare_schedule_grid(entity_id, view_type, schedules, force_start=None, for
             rm_min_m = time_to_min('18:00')
             rm_max_m = time_to_min('06:00')
             for sid in assigned_sec_ids:
-                sec = Section.query.get(sid)
+                sec = (mock_context.get('sections', {}).get(int(sid)) if mock_context else Section.query.get(sid))
                 if sec:
                     st, en = get_shift_bounds(sec.department, sec.grade_level, settings_dict)
                     st_m, en_m = time_to_min(st), time_to_min(en)
@@ -5991,7 +6086,7 @@ def compress_grid_for_export(grid_data):
         'assigned_sections': grid_data.get('assigned_sections', [])
     }
 
-def prepare_condensed_grid(entity_id, view_type, schedules, force_start=None, force_end=None):
+def prepare_condensed_grid(entity_id, view_type, schedules, force_start=None, force_end=None, mock_context=None):
     g_start, g_end = get_global_schedule_bounds()
     # 1. Generate the standard reliable 5-minute grid
     standard_grid = prepare_schedule_grid(
@@ -5999,7 +6094,8 @@ def prepare_condensed_grid(entity_id, view_type, schedules, force_start=None, fo
         view_type, 
         schedules, 
         force_start=force_start or g_start, 
-        force_end=force_end or g_end
+        force_end=force_end or g_end,
+        mock_context=mock_context
     )
     # 2. Compress it purely for export formatting
     compressed = compress_grid_for_export(standard_grid)
@@ -6626,6 +6722,7 @@ def admin_setup():
             self.is_active = run.is_active
             self.schedules = run.schedules
             self.department = run.department
+            self.has_snapshot = bool(run.master_data_snapshot)
 
     raw_runs = ScheduleRun.query.order_by(ScheduleRun.id.desc()).all()
     runs = [RunUIWrapper(r) for r in raw_runs]
@@ -6772,14 +6869,14 @@ def get_sch_shift(sch, settings_dict):
         return get_section_shift('JHS', sch.batch.grade_level, settings_dict)
     return 'AM'
 
-def get_classroom_shift_grids(classroom, schedules, settings_dict, is_condensed=True, default_force_start=None, default_force_end=None):
+def get_classroom_shift_grids(classroom, schedules, settings_dict, is_condensed=True, default_force_start=None, default_force_end=None, mock_context=None):
     room_schedules = [s for s in schedules if s.room_id is not None and int(s.room_id) == int(classroom.id)]
     
     if classroom.building != 'JHS':
         if is_condensed:
-            return [{'grid': prepare_condensed_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end), 'shift': ''}]
+            return [{'grid': prepare_condensed_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end, mock_context=mock_context), 'shift': ''}]
         else:
-            return [{'grid': prepare_schedule_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end), 'shift': ''}]
+            return [{'grid': prepare_schedule_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end, mock_context=mock_context), 'shift': ''}]
             
     am_schedules = []
     pm_schedules = []
@@ -6799,13 +6896,13 @@ def get_classroom_shift_grids(classroom, schedules, settings_dict, is_condensed=
             grids.append({'grid': prepare_condensed_grid(classroom.id, 'classroom', am_schedules, force_start=am_start, force_end=am_end), 'shift': 'AM Shift'})
             grids.append({'grid': prepare_condensed_grid(classroom.id, 'classroom', pm_schedules, force_start=pm_start, force_end=pm_end), 'shift': 'PM Shift'})
         else:
-            grids.append({'grid': prepare_schedule_grid(classroom.id, 'classroom', am_schedules, force_start=am_start, force_end=am_end), 'shift': 'AM Shift'})
-            grids.append({'grid': prepare_schedule_grid(classroom.id, 'classroom', pm_schedules, force_start=pm_start, force_end=pm_end), 'shift': 'PM Shift'})
+            grids.append({'grid': prepare_schedule_grid(classroom.id, 'classroom', am_schedules, force_start=am_start, force_end=am_end, mock_context=mock_context), 'shift': 'AM Shift'})
+            grids.append({'grid': prepare_schedule_grid(classroom.id, 'classroom', pm_schedules, force_start=pm_start, force_end=pm_end, mock_context=mock_context), 'shift': 'PM Shift'})
     else:
         if is_condensed:
-            grids.append({'grid': prepare_condensed_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end), 'shift': ''})
+            grids.append({'grid': prepare_condensed_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end, mock_context=mock_context), 'shift': ''})
         else:
-            grids.append({'grid': prepare_schedule_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end), 'shift': ''})
+            grids.append({'grid': prepare_schedule_grid(classroom.id, 'classroom', room_schedules, force_start=default_force_start, force_end=default_force_end, mock_context=mock_context), 'shift': ''})
             
     return grids
 
@@ -7602,6 +7699,9 @@ def admin_toggle_user_status(id):
         
     user_to_toggle = User.query.get_or_404(id)
     
+    if user_to_toggle.username == 'super':
+        return jsonify({'error': 'The permanent super admin account cannot be deactivated.'}), 403
+        
     # Prevent disabling oneself or super admins
     if user_to_toggle.id == current_user.id:
         return jsonify({'error': 'Cannot disable your own account'}), 400
@@ -7656,10 +7756,10 @@ def download_import_template(module):
         
     templates = {
         'teachers': {
-            'headers': ['Name', 'Department', 'Is Master', 'Max Teaching Load (minutes)', 'Stay Window (minutes)', 'Handle Sec A', 'Preferred Days', 'Subjects', 'Grade Levels'],
+            'headers': ['Name', 'Department', 'Is Master', 'Max Teaching Load (minutes)', 'Stay Window (minutes)', 'Prioritize Section A', 'Preferred Days', 'Subjects', 'Grade Levels', 'Assignment Targets'],
             'rows': [
-                ['--- INSTRUCTIONS ---', 'JHS | SHS | Both', 'Yes | No', 'Number (e.g. 360)', 'Number (e.g. 540)', 'Yes | No', 'E.g. Mon-Fri, M,W,F', 'Comma separated (e.g. Math, Science)', 'Comma separated (e.g. 7,8)'],
-                ['Sample Teacher', 'JHS', 'No', '360', '540', 'No', 'M,T,W,Th,F', 'Math, Science', '7,8']
+                ['--- INSTRUCTIONS ---', 'JHS | SHS | Both', 'Yes | No', 'Number (e.g. 360)', 'Number (e.g. 540)', 'Yes | No', 'E.g. Mon-Fri, M,W,F', 'Comma separated (e.g. Math, Science)', 'Comma separated (e.g. 7,8)', 'Subject:Count (e.g. Math:2, Science:1)'],
+                ['Sample Teacher', 'JHS', 'No', '360', '540', 'No', 'Mon-Fri', 'Math, Science', '7,8', 'Math:2, Science:1']
             ]
         },
         'classrooms': {
@@ -7728,10 +7828,19 @@ def download_live_data(module):
     headers = []
     rows = []
     
+    def dept_weight(dept):
+        d = str(dept or "").strip().upper()
+        if d == 'JHS': return 1
+        if d == 'SHS': return 2
+        return 3
+    
     if module == 'teachers':
-        headers = ['Name', 'Department', 'Is Master', 'Max Teaching Load (minutes)', 'Stay Window (minutes)', 'Handle Sec A', 'Preferred Days', 'Subjects', 'Grade Levels']
-        teachers = Teacher.query.order_by(Teacher.name).all()
+        headers = ['Name', 'Department', 'Is Master', 'Max Teaching Load (minutes)', 'Stay Window (minutes)', 'Handle Sec A', 'Preferred Days', 'Subjects', 'Grade Levels', 'Assignment Targets']
+        query = filter_queryset_by_department(Teacher.query, Teacher)
+        teachers = [t for t in query.all() if t.name.lower() != 'tba']
+        teachers.sort(key=lambda x: dept_weight(x.department))
         for t in teachers:
+            targets_str = ", ".join([f"{tgt.subject.name}:{tgt.target_sections}" for tgt in getattr(t, 'assignment_targets', [])]) if getattr(t, 'assignment_targets', None) else ""
             rows.append([
                 t.name,
                 t.department or '',
@@ -7741,12 +7850,15 @@ def download_live_data(module):
                 'Yes' if getattr(t, 'handle_sec_a', False) else 'No',
                 t.preferred_days or '',
                 t.subjects or '',
-                t.grade_levels or ''
+                t.grade_levels or '',
+                targets_str
             ])
             
     elif module == 'classrooms':
         headers = ['Room Name', 'Building', 'Type']
-        classrooms = Classroom.query.order_by(Classroom.name).all()
+        query = filter_queryset_by_department(Classroom.query, Classroom)
+        classrooms = query.all()
+        classrooms.sort(key=lambda x: (dept_weight(x.building), str(x.building or ""), natural_sort_key(x.name)))
         for c in classrooms:
             rows.append([
                 c.name,
@@ -7756,7 +7868,9 @@ def download_live_data(module):
             
     elif module == 'sections':
         headers = ['Section Name', 'Department', 'Grade Level', 'Track', 'Adviser', 'Room', 'Is Section A']
-        sections = Section.query.order_by(Section.name).all()
+        query = filter_queryset_by_department(Section.query, Section)
+        sections = query.all()
+        sections.sort(key=lambda x: (dept_weight(x.department), str(x.department or ""), natural_sort_key(x.grade_level), natural_sort_key(x.name)))
         for s in sections:
             adviser_name = s.adviser.name if s.adviser else ''
             room_name = s.room.name if s.room else ''
@@ -7772,7 +7886,9 @@ def download_live_data(module):
             
     elif module == 'subjects':
         headers = ['Subject Name', 'Department', 'Duration', 'Requires Lab', 'TLE Specialization', 'Meetings Per Week', 'Grade Level', 'Track']
-        subjects = Subject.query.filter_by(is_system=False).order_by(Subject.name).all()
+        query = filter_queryset_by_department(Subject.query, Subject)
+        subjects = query.filter_by(is_system=False).all()
+        subjects.sort(key=lambda x: (dept_weight(x.department), natural_sort_key(x.name)))
         for s in subjects:
             rows.append([
                 s.name, 
@@ -7848,21 +7964,38 @@ def generation_diagnostics(run_id):
     if failed_completeness:
         missing_count = sum(item.get('deficit', 1) for item in failed_completeness)
 
-    schedules = get_all_active_schedules([run.id])
-    persisted_count = len(schedules)
-    
-    # Materialize partial best_solution as transient objects if rollback occurred
-    best_solution = diag_data.get('best_solution', [])
-    if persisted_count == 0 and best_solution:
-        from models import Schedule, TLEBatch, Section, Subject, Teacher, Classroom
-        all_sections = {s.id: s for s in Section.query.all()}
-        all_subjects = {s.id: s for s in Subject.query.all()}
-        all_teachers = {t.id: t for t in Teacher.query.all()}
-        all_rooms = {r.id: r for r in Classroom.query.all()}
-        all_batches = {b.id: b for b in TLEBatch.query.all()}
+    if getattr(run, 'master_data_snapshot', None):
+        import json
+        snap = json.loads(run.master_data_snapshot)
         
+        class SnapshotEntity:
+            def __init__(self, **kwargs):
+                if 'is_tle' in kwargs and 'is_tle_specialization' not in kwargs:
+                    kwargs['is_tle_specialization'] = kwargs['is_tle']
+                self.__dict__.update(kwargs)
+            def __getattr__(self, name):
+                raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+                
+        all_sections = {int(k): SnapshotEntity(**v) for k, v in snap.get('sections', {}).items()}
+        all_subjects = {int(k): SnapshotEntity(**v) for k, v in snap.get('subjects', {}).items()}
+        all_teachers = {int(k): SnapshotEntity(**v) for k, v in snap.get('teachers', {}).items()}
+        all_rooms = {int(k): SnapshotEntity(**v) for k, v in snap.get('classrooms', {}).items()}
+        all_batches = {int(k): SnapshotEntity(**v) for k, v in snap.get('tle_batches', {}).items()}
+        
+        for batch in all_batches.values():
+            batch.sections = []
+        for bs_data in snap.get('tle_batch_sections', []):
+            batch_id = bs_data['batch_id']
+            section_id = bs_data['section_id']
+            bs_proxy = SnapshotEntity(batch_id=batch_id, section_id=section_id)
+            bs_proxy.section = all_sections.get(section_id)
+            if batch_id in all_batches:
+                all_batches[batch_id].sections.append(bs_proxy)
+                
+        schedules = []
+        best_solution = diag_data.get('best_solution', [])
         for sch in best_solution:
-            transient_sch = Schedule(
+            transient_sch = SnapshotEntity(
                 section_id=sch.get('section_id'),
                 batch_id=sch.get('batch_id'),
                 subject_id=sch.get('subject_id'),
@@ -7873,58 +8006,127 @@ def generation_diagnostics(run_id):
                 end_time=sch.get('end', sch.get('end_time')),
                 is_soft_break_override=sch.get('is_soft_break_override', False)
             )
-            if transient_sch.section_id: transient_sch.section = all_sections.get(transient_sch.section_id)
-            if transient_sch.batch_id: transient_sch.batch = all_batches.get(transient_sch.batch_id)
-            if transient_sch.subject_id: transient_sch.subject = all_subjects.get(transient_sch.subject_id)
-            if transient_sch.teacher_id: transient_sch.teacher = all_teachers.get(transient_sch.teacher_id)
-            if transient_sch.room_id: transient_sch.room = all_rooms.get(transient_sch.room_id)
+            transient_sch.section = all_sections.get(transient_sch.section_id) if transient_sch.section_id else None
+            transient_sch.batch = all_batches.get(transient_sch.batch_id) if transient_sch.batch_id else None
+            transient_sch.subject = all_subjects.get(transient_sch.subject_id) if transient_sch.subject_id else None
+            transient_sch.teacher = all_teachers.get(transient_sch.teacher_id) if transient_sch.teacher_id else None
+            transient_sch.room = all_rooms.get(transient_sch.room_id) if transient_sch.room_id else None
+            
+            # Additional attributes for TLE rendering that timetable renderer expects
+            if transient_sch.batch_id and transient_sch.batch:
+                transient_sch.concurrent_tle = [transient_sch] # mocking
+                
             schedules.append(transient_sch)
-    
-    # Calculate total required from dataset to accurately reflect completeness
-    sections = filter_queryset_by_department(Section.query, Section).all()
-    complete_section_ids = [s.id for s in sections if s.data_status == 'Complete' or not s.data_status]
-    
-    from models import Subject
-    subjects = Subject.query.filter(Subject.data_status.in_(['Complete', '']) | (Subject.data_status == None)).all()
-    
-    total_required = 0
-    for s in sections:
-        if s.id not in complete_section_ids: continue
-        for sub in subjects:
-            if sub.grade_level == s.grade_level:
-                if not sub.tracks or (s.track and s.track in sub.tracks):
-                    total_required += sub.meetings_per_week or 0
-
-    if persisted_count > 0:
-        scheduled_count = persisted_count
-    else:
-        # If no rows persisted (rollback), simulate how much was scheduled before failure
-        # by subtracting missing_count from total_required.
+            
+        persisted_count = len(best_solution) # since they are backed by snapshot, we have them all
+        
+        # Calculate total required from snapshot
+        total_required = 0
+        for s in all_sections.values():
+            for sub in all_subjects.values():
+                if sub.grade_level == s.grade_level:
+                    total_required += getattr(sub, 'meetings_per_week', 0) or 0
+                    
         scheduled_count = max(0, total_required - missing_count)
 
-    completion_pct = 0
-    if total_required > 0:
-        completion_pct = (scheduled_count / total_required) * 100
+        completion_pct = 0
+        if total_required > 0:
+            completion_pct = (scheduled_count / total_required) * 100
+            
+        constraint_counts = {}
+        for item in trace:
+            cls = item.get('classification', 'Unknown')
+            constraint_counts[cls] = constraint_counts.get(cls, 0) + 1
+            
+        sections = list(all_sections.values())
+        sections.sort(key=lambda x: (str(x.department or ""), natural_sort_key(str(x.grade_level)), natural_sort_key(x.name)))
+        teachers = [t for t in all_teachers.values() if t.name.lower() != 'tba']
+        teachers.sort(key=lambda x: (str(x.department or ""), natural_sort_key(x.name)))
+        classrooms = list(all_rooms.values())
+        classrooms.sort(key=lambda x: (str(getattr(x, 'building', "") or ""), natural_sort_key(x.name)))
         
-    constraint_counts = {}
-    for item in trace:
-        cls = item.get('classification', 'Unknown')
-        constraint_counts[cls] = constraint_counts.get(cls, 0) + 1
-    sections = filter_queryset_by_department(Section.query, Section).all()
-    sections.sort(key=lambda x: (str(x.department or ""), natural_sort_key(str(x.grade_level)), natural_sort_key(x.name)))
-    teachers = [t for t in filter_queryset_by_department(Teacher.query, Teacher).all() if t.name.lower() != 'tba']
-    teachers.sort(key=lambda x: (str(x.department or ""), natural_sort_key(x.name)))
-    classrooms = filter_queryset_by_department(Classroom.query, Classroom).all()
-    classrooms.sort(key=lambda x: (str(x.building or ""), natural_sort_key(x.name)))
+        jhs_grades = sorted(list(set(s.grade_level for s in sections if getattr(s, 'department', '') == 'JHS')), key=natural_sort_key)
+        shs_grades = sorted(list(set(s.grade_level for s in sections if getattr(s, 'department', '') == 'SHS')), key=natural_sort_key)
+
+    else:
+        schedules = get_all_active_schedules([run.id])
+        persisted_count = len(schedules)
+        
+        # Materialize partial best_solution as transient objects if rollback occurred
+        best_solution = diag_data.get('best_solution', [])
+        if persisted_count == 0 and best_solution:
+            from models import Schedule, TLEBatch, Section, Subject, Teacher, Classroom
+            all_sections = {s.id: s for s in Section.query.all()}
+            all_subjects = {s.id: s for s in Subject.query.all()}
+            all_teachers = {t.id: t for t in Teacher.query.all()}
+            all_rooms = {r.id: r for r in Classroom.query.all()}
+            all_batches = {b.id: b for b in TLEBatch.query.all()}
+            
+            for sch in best_solution:
+                transient_sch = Schedule(
+                    section_id=sch.get('section_id'),
+                    batch_id=sch.get('batch_id'),
+                    subject_id=sch.get('subject_id'),
+                    teacher_id=sch.get('teacher_id'),
+                    room_id=sch.get('room_id'),
+                    day_of_week=sch.get('day'),
+                    start_time=sch.get('start', sch.get('start_time')),
+                    end_time=sch.get('end', sch.get('end_time')),
+                    is_soft_break_override=sch.get('is_soft_break_override', False)
+                )
+                if transient_sch.section_id: transient_sch.section = all_sections.get(transient_sch.section_id)
+                if transient_sch.batch_id: transient_sch.batch = all_batches.get(transient_sch.batch_id)
+                if transient_sch.subject_id: transient_sch.subject = all_subjects.get(transient_sch.subject_id)
+                if transient_sch.teacher_id: transient_sch.teacher = all_teachers.get(transient_sch.teacher_id)
+                if transient_sch.room_id: transient_sch.room = all_rooms.get(transient_sch.room_id)
+                schedules.append(transient_sch)
+        
+        # Calculate total required from dataset to accurately reflect completeness
+        sections = filter_queryset_by_department(Section.query, Section).all()
+        complete_section_ids = [s.id for s in sections if s.data_status == 'Complete' or not s.data_status]
+        
+        from models import Subject
+        subjects = Subject.query.filter(Subject.data_status.in_(['Complete', '']) | (Subject.data_status == None)).all()
+        
+        total_required = 0
+        for s in sections:
+            if s.id not in complete_section_ids: continue
+            for sub in subjects:
+                if sub.grade_level == s.grade_level:
+                    if not sub.tracks or (s.track and s.track in sub.tracks):
+                        total_required += sub.meetings_per_week or 0
     
-    jhs_grades = sorted(list(set(s.grade_level for s in sections if s.department == 'JHS')), key=natural_sort_key)
-    shs_grades = sorted(list(set(s.grade_level for s in sections if s.department == 'SHS')), key=natural_sort_key)
+        if persisted_count > 0:
+            scheduled_count = persisted_count
+        else:
+            # If no rows persisted (rollback), simulate how much was scheduled before failure
+            # by subtracting missing_count from total_required.
+            scheduled_count = max(0, total_required - missing_count)
+    
+        completion_pct = 0
+        if total_required > 0:
+            completion_pct = (scheduled_count / total_required) * 100
+            
+        constraint_counts = {}
+        for item in trace:
+            cls = item.get('classification', 'Unknown')
+            constraint_counts[cls] = constraint_counts.get(cls, 0) + 1
+        sections = filter_queryset_by_department(Section.query, Section).all()
+        sections.sort(key=lambda x: (str(x.department or ""), natural_sort_key(str(x.grade_level)), natural_sort_key(x.name)))
+        teachers = [t for t in filter_queryset_by_department(Teacher.query, Teacher).all() if t.name.lower() != 'tba']
+        teachers.sort(key=lambda x: (str(x.department or ""), natural_sort_key(x.name)))
+        classrooms = filter_queryset_by_department(Classroom.query, Classroom).all()
+        classrooms.sort(key=lambda x: (str(x.building or ""), natural_sort_key(x.name)))
+        
+        jhs_grades = sorted(list(set(s.grade_level for s in sections if s.department == 'JHS')), key=natural_sort_key)
+        shs_grades = sorted(list(set(s.grade_level for s in sections if s.department == 'SHS')), key=natural_sort_key)
     
     g_start, g_end = get_global_schedule_bounds()
-    section_grids = {s.id: prepare_condensed_grid(s.id, 'section', schedules, force_start=g_start, force_end=g_end) for s in sections}
-    teacher_grids = {t.id: prepare_condensed_grid(t.id, 'teacher', schedules, force_start=g_start, force_end=g_end) for t in teachers}
+    mock_context = {'sections': all_sections, 'teachers': all_teachers, 'classrooms': all_rooms, 'subjects': all_subjects, 'tle_batches': all_batches} if getattr(run, 'master_data_snapshot', None) else None
+    section_grids = {s.id: prepare_condensed_grid(s.id, 'section', schedules, force_start=g_start, force_end=g_end, mock_context=mock_context) for s in sections}
+    teacher_grids = {t.id: prepare_condensed_grid(t.id, 'teacher', schedules, force_start=g_start, force_end=g_end, mock_context=mock_context) for t in teachers}
     settings_dict = {s.key: s.value for s in Setting.query.all()}
-    room_grids = {r.id: get_classroom_shift_grids(r, schedules, settings_dict, is_condensed=True, default_force_start=g_start, default_force_end=g_end) for r in classrooms}
+    room_grids = {r.id: get_classroom_shift_grids(r, schedules, settings_dict, is_condensed=True, default_force_start=g_start, default_force_end=g_end, mock_context=mock_context) for r in classrooms}
         
     return render_template('generation_diagnostics.html', 
                            run=run, 

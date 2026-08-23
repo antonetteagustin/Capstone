@@ -164,7 +164,7 @@
                 <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.75rem;">Target Days</label>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     {% set j_days = settings.get('jhs_special_days', 'Friday').split(',') %}
-                    {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] %}
+                    {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] %}
                         <label style="font-size: 0.75rem; font-weight: 600; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                             <input type="checkbox" name="jhs_special_days" value="{{ day }}" {{ 'checked' if day in j_days }} style="accent-color: #10b981;" {% if current_user_department() == 'SHS' %}disabled{% endif %}> {{ day[:3] }}
                         </label>
@@ -235,7 +235,7 @@
                 <label style="display: block; font-size: 0.75rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 0.75rem;">Target Days</label>
                 <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                     {% set s_days = settings.get('shs_special_days', 'Friday').split(',') %}
-                    {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] %}
+                    {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'] %}
                         <label style="font-size: 0.75rem; font-weight: 600; padding: 0.4rem 0.8rem; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 4px;">
                             <input type="checkbox" name="shs_special_days" value="{{ day }}" {{ 'checked' if day in s_days }} style="accent-color: #a855f7;" {% if current_user_department() == 'JHS' %}disabled{% endif %}> {{ day[:3] }}
                         </label>

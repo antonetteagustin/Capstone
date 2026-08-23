@@ -35,24 +35,26 @@
             <div class="form-group">
                 <label class="form-label">Department <span style="color: #ef4444;">*</span></label>
                 <select name="department" id="deptSelect" required class="form-select">
-                    <option value="" selected disabled>-- Select --</option>
-                    <option value="JHS">Junior High (JHS)</option>
-                    <option value="SHS">Senior High (SHS)</option>
+                    <option value="" {% if current_user.role not in ['admin_jhs', 'admin_shs'] %}selected{% endif %} disabled>-- Select --</option>
+                    <option value="JHS" {% if current_user.role == "admin_jhs" %}selected{% endif %} {% if current_user.role == "admin_shs" %}disabled{% endif %}>Junior High (JHS)</option>
+                    <option value="SHS" {% if current_user.role == "admin_shs" %}selected{% endif %} {% if current_user.role == "admin_jhs" %}disabled{% endif %}>Senior High (SHS)</option>
                 </select>
             </div>
             
             <div class="form-group">
                 <label class="form-label">Grade Level <span style="color: #ef4444;">*</span></label>
-                <select name="grade_level" id="gradeSelect" required class="form-select">
+                <select name="grade_level" id="gradeSelect" required class="form-select section-grade">
                     <option value="" selected disabled>-- Select --</option>
-                    <option value="7">Gr 7</option>
-                    <option value="8">Gr 8</option>
-                    <option value="9">Gr 9</option>
-                    <option value="10">Gr 10</option>
+                    <option value="7" data-dept="JHS">Gr 7</option>
+                    <option value="8" data-dept="JHS">Gr 8</option>
+                    <option value="9" data-dept="JHS">Gr 9</option>
+                    <option value="10" data-dept="JHS">Gr 10</option>
+                    <option value="11" data-dept="SHS">Gr 11</option>
+                    <option value="12" data-dept="SHS">Gr 12</option>
                 </select>
             </div>
             
-            <div id="trackContainer" class="form-group" style="display:none;">
+            <div id="trackContainer" class="form-group section-track-container" style="display:none;">
                 <label class="form-label">Academic Track <span style="color: #ef4444;">*</span></label>
                 <select name="track_select" id="trackSelect" class="form-select">
                     <option value="none">None</option>
@@ -95,16 +97,19 @@
                     <option value="">-- No Room Assigned --</option>
                     {% set default_shift = grade_shift_map.get('7') %}
                     {% for c in classrooms %}
-                        {% set is_valid_dept = (c.building in ['JHS', 'Both']) %}
-                        {% set shifts = c.occupying_shifts %}
-                        {% set conflict = ('FULL_DAY' in shifts) or (default_shift == 'FULL_DAY' and shifts|length > 0) or (default_shift in shifts) %}
-                        <option value="{{ c.id }}" 
-                                data-dept="{{ c.building }}" 
-                                data-shifts="{{ c.occupying_shifts|join(',') }}" 
-                                data-orig-text="{{ c.name }} ({{ c.building }})"
-                                {% if not is_valid_dept or conflict %}style="display: none;" hidden disabled{% endif %}>
-                            {{ c.name }} ({{ c.building }})
-                        </option>
+                        {% set is_lab = ((c.room_type or '').strip().lower() in ['laboratory', 'lab']) %}
+                        {% if not is_lab %}
+                            {% set is_valid_dept = (c.building in ['JHS', 'Both']) %}
+                            {% set shifts = c.occupying_shifts %}
+                            {% set conflict = ('FULL_DAY' in shifts) or (default_shift == 'FULL_DAY' and shifts|length > 0) or (default_shift in shifts) %}
+                            <option value="{{ c.id }}" 
+                                    data-dept="{{ c.building }}" 
+                                    data-shifts="{{ c.occupying_shifts|join(',') }}" 
+                                    data-orig-text="{{ c.name }} ({{ c.building }})"
+                                    {% if not is_valid_dept or conflict %}style="display: none;" hidden disabled{% endif %}>
+                                {{ c.name }} ({{ c.building }})
+                            </option>
+                        {% endif %}
                     {% endfor %}
                 </select>
             </div>
@@ -174,7 +179,7 @@
             <i data-lucide="filter" class="filter-select-icon"></i>
             <select id="statusFilter" onchange="syncAndFilter()" class="filter-select filter-select-with-icon">
                 <option value="all">All Status</option>
-                <option value="complete">Complete Only</option>
+                <option value="complete">Complete</option>
                 <option value="incomplete">Incomplete</option>
             </select>
         </div>
@@ -375,9 +380,12 @@
                     <p style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">Supported: .csv, .xlsx, .xls</p>
                 </label>
             </div>
-            <div style="margin-top: 1rem; text-align: center;">
+            <div style="margin-top: 1rem; text-align: center; display: flex; justify-content: center; gap: 0.5rem;">
                 <a href="{{ url_for('download_import_template', module='sections') }}" class="btn btn-secondary" style="font-size: 0.875rem;">
                     <i data-lucide="download" style="width: 16px;"></i> Download Excel Template
+                </a>
+                <a href="{{ url_for('download_live_data', module='sections') }}" class="btn btn-primary" style="font-size: 0.875rem;">
+                    <i data-lucide="download" style="width: 16px;"></i> Download Live Data
                 </a>
             </div>
         </div>
@@ -916,6 +924,7 @@ function updateGradeOptionsForWrapper(wrapper, dept) {
         } else {
             opt.disabled = false;
         }
+        opt.style.display = opt.disabled ? 'none' : '';
     });
     
     // Ensure the currently selected option is still valid, if not, reset it
@@ -962,7 +971,7 @@ function initSectionFormWrapper(wrapper) {
     const deptSelect = document.getElementById('deptSelect');
     if (deptSelect) {
         deptSelect.addEventListener('change', function() {
-            updateGradeOptions(this.value, 'gradeSelect', 'trackContainer');
+            
             filterAdvisersByDept(this.value, 'add_adviser_id');
             updateRoomsForAddForm();
         });
@@ -1087,6 +1096,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 filterAdvisersByDept(this.value, 'add_adviser_id');
                 updateRoomsForAddForm();
             });
+            updateGradeOptionsForWrapper(addForm, deptSelect.value);
             filterAdvisersByDept(deptSelect.value, 'add_adviser_id');
         }
         if (gradeSelect) gradeSelect.addEventListener('change', updateRoomsForAddForm);
